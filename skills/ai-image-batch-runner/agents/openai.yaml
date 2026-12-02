@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI Image Batch Runner"
+  short_description: "Run draft and final image manifests through image APIs."
+  default_prompt: "Use $ai-image-batch-runner to generate drafts or finalize approved drafts through an OpenAI-compatible image API."
