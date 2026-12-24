@@ -16,6 +16,15 @@ The default provider is Xingtu AI at https://www.xingtudeep.cloud, with API base
 
 The dedicated `XINGTU_IMAGE_API_KEY` setting is always routed to Xingtu and takes precedence over generic API settings. To use another OpenAI-compatible API, supply both `OPENAI_BASE_URL` (including its API prefix) and `OPENAI_API_KEY` together in the process environment or the same private file, with no Xingtu key configured. Use `--env-file` to select an alternative private config for a batch. A standalone `OPENAI_API_KEY` does not fall back to Xingtu.
 
+## Image delivery
+
+Use the bundled scripts for both generation and edits. Update the entire skill directory together. The scripts use Python 3.9+ and the standard library.
+
+- Leave `--response-format auto` in place for normal runs. It requests `response_format=url` for the Xingtu HTTPS bases `www.xingtudeep.cloud/v1` and `xingtudeep.cloud/v1`. Other providers receive no response_format field unless requested.
+- To override the provider default, use `--response-format url` for a link, `b64_json` for inline bytes, or `omit` to send the original request without the field. `--output-format` still chooses the image file format.
+- The runner accepts either URL or Base64 results. It downloads signed HTTPS links without the API key, validates the image and saves it under the manifest filename. Never print, persist or share signed URLs. Keep the private config and API key out of downloads.
+- After a transient download failure, retry only the original GET (up to three retries, handled by the runner). Never automatically repeat a paid generation or edit POST. For HTTP 424, a timeout, or a failure during download or save, check the provider record and obtain approval before any new billable submission. A missing file alone does not prove that generation failed.
+
 ## Batch Generation
 
 Use a tab-separated manifest without a header. Each row has two columns: `prompt-file<TAB>output-file`. Prompt paths are relative to the manifest unless `--prompt-dir` is set. Output paths are relative to `--out-dir`.
@@ -44,6 +53,7 @@ Editing defaults to `--size 2048x3072 --quality high --concurrency 2` and submit
 
 ## After a Run
 
-- Check `batch-results.json` and confirm the expected images exist and open. Use `--skip-existing` when resuming and `--force` only for intentional overwrites.
+- Check `batch-results.json` and confirm the expected images exist and open. For approved reruns, use `--skip-existing` to preserve saved images. Use `--force` only for intentional overwrites.
+- Report each item's actual `delivery` (`url` or `b64_json`) and the stage of any failure. `api_seconds` measures the POST through the full API response. `download_seconds` includes download retries and image validation. `elapsed_seconds` covers the whole item. `download_attempts` includes the first GET. `cos_delivery` is recorded only when the gateway confirms COS. Missing timing for skipped or unsubmitted items is expected.
 - If the API rejects authentication or the model, report the error without exposing credentials. Confirm the key is for image generation and check access to the selected model before retrying.
 - Use `visual-continuity-qa` if installed and relevant. Keep private config, prompts, and request logs out of deliverables.

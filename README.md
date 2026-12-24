@@ -14,6 +14,16 @@
 
 > 用 $ai-image-batch-runner 帮我配置星途生图 Key，再跑一张示例图。
 
+## 图片交付与升级
+
+星途 AI 的文生图和改图默认通过 COS 下载图片。脚本会自动保存到清单指定的位置，不需要手动打开链接。使用其他兼容服务时，默认沿用服务本身的返回方式。
+
+已安装用户请备份原 Skill 目录，再更新整个 `skills/ai-image-batch-runner`，保留工作区的清单、图片和私有配置。不要只替换两个入口脚本。分别运行两个脚本的 `--help`，看到 `--response-format` 即可确认新参数已安装。查看帮助不调用生图接口。
+
+- 默认参数 `--response-format auto` 适用于星途。需要内嵌图片时用 `--response-format b64_json`。需要恢复旧版请求时用 `--response-format omit`。
+- 下载遇到临时错误时，脚本只重试原链接，最多重试 3 次。下载失败、HTTP 424 或请求超时后，先核对任务和计费记录。重新运行未保存的条目可能再次扣费。
+- 查看输出目录中的 `batch-results.json`，用 `api_seconds`、`download_seconds` 和 `elapsed_seconds` 分别核对接口往返、图片下载和单张总耗时。接口耗时包含收到完整响应所需的时间。
+
 ## 首次使用
 
 - 准备 Python 3.9 或更新版本，以及星途 AI 的**生图专属 Key**。Python 脚本只使用标准库。

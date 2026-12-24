@@ -2,20 +2,17 @@
 from __future__ import annotations
 
 import argparse
-import base64
 import concurrent.futures
-import ipaddress
 import json
 import mimetypes
 import os
 from pathlib import Path
 import sys
 import time
-import urllib.error
-import urllib.parse
 import urllib.request
 import uuid
 
+from image_delivery import add_response_format, request_image, response_fields
 from provider_config import default_env_file, die, provider_credentials, redact
 
 
@@ -63,43 +60,6 @@ def read_manifest(path: Path, prompt_dir: Path | None, image_dir: Path | None) -
     if not rows:
         die(f"Manifest has no rows: {path}")
     return rows
-
-
-def ensure_safe_download_url(url: str) -> str:
-    parsed = urllib.parse.urlparse(url)
-    if parsed.scheme.lower() != "https":
-        raise RuntimeError("image URL response must use https")
-    if not parsed.hostname:
-        raise RuntimeError("image URL response did not include a hostname")
-    host = parsed.hostname.lower()
-    if host in {"localhost"} or host.endswith(".localhost") or host.endswith(".local"):
-        raise RuntimeError("image URL response points to a local hostname")
-    try:
-        ip = ipaddress.ip_address(host)
-    except ValueError:
-        return url
-    if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
-        raise RuntimeError("image URL response points to a non-public IP address")
-    return url
-
-
-def decode_image_item(item: dict) -> bytes:
-    if item.get("b64_json"):
-        return base64.b64decode(item["b64_json"])
-    if item.get("url"):
-        with urllib.request.urlopen(ensure_safe_download_url(item["url"]), timeout=180) as response:
-            return response.read()
-    raise RuntimeError("image response did not contain b64_json or url")
-
-
-def validate_image_bytes(data: bytes, output_format: str) -> None:
-    signatures = {
-        "png": lambda raw: raw.startswith(b"\x89PNG\r\n\x1a\n"),
-        "jpeg": lambda raw: raw.startswith(b"\xff\xd8"),
-        "webp": lambda raw: raw.startswith(b"RIFF") and len(raw) >= 12 and raw[8:12] == b"WEBP",
-    }
-    if not signatures[output_format](data):
-        raise RuntimeError(f"response bytes do not look like a {output_format} image")
 
 
 def safe_output_path(out_dir: Path, raw_name: Path) -> Path:
@@ -200,16 +160,18 @@ def edit_one(
     quality: str,
     output_format: str,
     image_field: str,
+    response_format: dict[str, str],
     timeout: int,
     force: bool,
     skip_existing: bool,
 ) -> dict[str, object]:
-    started = time.time()
+    started = time.monotonic()
     result: dict[str, object] = {
         "prompt": str(prompt_file),
         "reference_image": str(image_file),
         "output": str(out_file),
         "ok": False,
+        "stage": "preflight",
         "elapsed_seconds": None,
         "error": "",
     }
@@ -226,6 +188,7 @@ def edit_one(
                 raise RuntimeError(f"refusing to skip symlink output: {out_file}")
             result["ok"] = True
             result["skipped"] = True
+            result["stage"] = "skipped"
             result["elapsed_seconds"] = 0
             return result
         if out_file.exists() and out_file.is_symlink():
@@ -244,6 +207,7 @@ def edit_one(
                 "size": size,
                 "quality": quality,
                 "output_format": output_format,
+                **response_format,
             },
             image_field,
             image_file,
@@ -257,23 +221,16 @@ def edit_one(
             method="POST",
         )
         request.add_unredirected_header("Authorization", f"Bearer {api_key}")
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            response_body = response.read().decode("utf-8")
-        parsed = json.loads(response_body)
-        data = parsed.get("data")
-        if not isinstance(data, list) or not data:
-            raise RuntimeError("response JSON did not include data[0]")
-        image_bytes = decode_image_item(data[0])
-        validate_image_bytes(image_bytes, output_format)
+        image_bytes = request_image(request, timeout, output_format, result)
+        result["image_bytes"] = len(image_bytes)
+        result["stage"] = "save"
         write_atomic(out_file, image_bytes, force=force)
         result["ok"] = True
-    except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="replace")
-        result["error"] = f"HTTP {exc.code}: {redact(body, api_key)[-1000:]}"
+        result["stage"] = "complete"
     except Exception as exc:  # noqa: BLE001 - CLI should report item-level failures.
         result["error"] = redact(exc, api_key)
     finally:
-        result["elapsed_seconds"] = round(time.time() - started, 2)
+        result["elapsed_seconds"] = round(time.monotonic() - started, 3)
     return result
 
 
@@ -287,6 +244,7 @@ def main() -> None:
     parser.add_argument("--model", default="gpt-image-2.6-sunburst")
     parser.add_argument("--size", default="2048x3072")
     parser.add_argument("--quality", default="high")
+    add_response_format(parser)
     parser.add_argument("--output-format", default="png")
     parser.add_argument("--image-field", default="image")
     parser.add_argument("--concurrency", type=int, default=2)
@@ -314,6 +272,7 @@ def main() -> None:
     rows = read_manifest(manifest_path, prompt_dir, image_dir)
     resolved_rows = preflight_rows(rows, out_dir, output_format)
     endpoint = endpoint_from_base(base_url)
+    fields = response_fields(base_url, args.response_format)
 
     print(f"Editing {len(resolved_rows)} images with concurrency={args.concurrency}", file=sys.stderr)
     results: list[dict[str, object]] = []
@@ -333,6 +292,7 @@ def main() -> None:
                 quality=args.quality,
                 output_format=output_format,
                 image_field=args.image_field,
+                response_format=fields,
                 timeout=args.timeout,
                 force=args.force,
                 skip_existing=args.skip_existing,
@@ -358,6 +318,7 @@ def main() -> None:
         "quality": args.quality,
         "output_format": output_format,
         "image_field": args.image_field,
+        "response_format": fields.get("response_format", "omit"),
         "count": len(results),
         "failures": failures,
         "results": sorted(results, key=lambda row: str(row["output"])),
