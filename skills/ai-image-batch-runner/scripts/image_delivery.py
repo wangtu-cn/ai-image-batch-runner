@@ -101,13 +101,21 @@ def request_image(request: urllib.request.Request, timeout: int, output_format: 
     started = time.monotonic()
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
+            header_time = time.monotonic()
+            result["headers_seconds"] = round(header_time - started, 3)
             headers = getattr(response, "headers", {})
+            result["http_status"] = getattr(response, "status", None)
+            for stage, ms in re.findall(r"(?:^|,)[ ]*(upstream|resize|process);dur=([0-9]+(?:[.][0-9]+)?)",
+                                        headers.get("Server-Timing", "")):
+                if len(ms) < 16:
+                    result[stage + "_ms"] = float(ms)
             if headers.get("X-Image-Delivery") == "cos":
                 result["cos_delivery"] = True
             request_id = headers.get("X-Image-Gateway-Request-ID", "")
             if re.fullmatch(r"igw_[0-9a-f]{32}", request_id):
                 result["gateway_request_id"] = request_id
             body = response.read()
+            result["body_seconds"] = round(time.monotonic() - header_time, 3)
             result["api_response_bytes"] = len(body)
     except urllib.error.HTTPError as exc:
         exc.close()

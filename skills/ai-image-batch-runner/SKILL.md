@@ -1,9 +1,16 @@
 ---
 name: ai-image-batch-runner
-description: Generate and edit images in batches from prompt manifests. Defaults to the Xingtu AI image API and gpt-image-2.6-sunburst. Use for a first sample, low-quality drafts, or high-quality edits of approved drafts.
+description: Generate and edit images in batches from prompt manifests. Defaults to the Xingtu AI image API and gpt-image-2.6-sunburst. Use for first samples, batch drafts, approved edits, version checks, interrupted batch recovery and image speed diagnostics. 支持批量生图、批量改图、继续上次任务、只补下载、查版本和排查生图慢。
 ---
 
-# AI Image Batch Runner
+# AI Image Batch Runner v1.1.0
+
+## Route the request first
+
+- “什么版本 / 检查安装” — run `python3 scripts/runner_info.py` in this installed directory. Show version, path, Python, and missing or mismatched files. If incomplete, stop and advise updating the whole skill together. This checks local files only. Never infer the latest remote version or account readiness.
+- “这批图为什么慢” — run `python3 scripts/runner_info.py --diagnose /path/to/batch-results.json` on the relevant existing report. Explain the measured stages and failures. Never generate a paid test image for diagnostics without authorization.
+- “继续上次 / 只补下载 / 断网了” — follow Recovery below. Identify the original project, manifest, output directory and mode. Clarify if multiple batches match. Never interpret a request to recover files as authorization for new generation.
+- For new Xingtu work use `--async` with the original scripts for recoverable URL delivery. The bare CLI remains synchronous for backward compatibility. Other providers or explicitly requested inline responses use synchronous mode. Never silently fall back after submission.
 
 ## First Use
 
@@ -33,7 +40,7 @@ The following command uses the built-in one-image sample. Run it from the instal
 
 ```bash
 python3 scripts/run_image_batch.py \
-  --manifest examples/manifest.tsv \
+  --async --manifest examples/manifest.tsv \
   --out-dir /path/to/workspace/generated
 ```
 
@@ -45,15 +52,28 @@ Use a three-column tab-separated manifest without a header: `prompt-file<TAB>dra
 
 ```bash
 python3 scripts/run_image_edit_batch.py \
-  --manifest /path/to/final-edit-manifest.tsv \
+  --async --manifest /path/to/final-edit-manifest.tsv \
   --out-dir /path/to/workspace/final
 ```
 
 Editing defaults to `--size 2048x3072 --quality high --concurrency 2` and submits the approved draft as the reference image. When refining an approved draft, specify which composition, subjects, palette, and text-safe areas to preserve.
 
+## Recovery
+
+1. Reuse the original command, inputs, model, size, quality, account, output directory and submission mode. Remove any overwrite or skip flags and add `--resume`. Example for a batch originally run with the example above:
+
+   ```bash
+   python3 scripts/run_image_batch.py --async --manifest examples/manifest.tsv --out-dir /path/to/workspace/generated --resume
+   ```
+
+2. This operation never submits a generation or edit. For Xingtu async it looks up the original job by ID or by the locally recorded order UUID and retrieves the full-size image. Keep the private `.image-batch/` directories beside outputs. Never delete records to retry. A prior approved replacement can finish only if the old file is unchanged. Do not change the output path to bypass a blocked job.
+3. Report verified local files, recovered images, planned but unsent items, and unresolved orders separately. Inspect each row even when exit status is 1. A missing receipt, HTTP 404, expired result, timeout, unknown charge or failed job needs reconciliation. Never treat these as free. Synchronous jobs and pre-v1.1 jobs without receipts cannot be retrieved by this runner. Do not promise recovery based on idempotency retention alone.
+4. Only within explicit authorization to generate the remaining items, use the original command with `--submit-pending` instead of `--resume`. This can incur fees. It selects matching recorded plans that never reached submission and writes `pending-results.json`. Its count covers only that selection. Reconcile the whole manifest again with `--resume`. If the task or output changed, stop and review.
+5. Use `--skip-existing` only for separately approved runs, as untracked missing files can trigger paid generation. Use `--force` only for an explicitly requested new paid replacement. Neither can resubmit a known unresolved item. After 401 or 403 check access and review in-flight results before continuing.
+
 ## After a Run
 
-- Check `batch-results.json` and confirm the expected images exist and open. For approved reruns, use `--skip-existing` to preserve saved images. Use `--force` only for intentional overwrites.
-- Report each item's actual `delivery` (`url` or `b64_json`) and the stage of any failure. `api_seconds` measures the POST through the full API response. `download_seconds` includes download retries and image validation. `elapsed_seconds` covers the whole item. `download_attempts` includes the first GET. `cos_delivery` is recorded only when the gateway confirms COS. Missing timing for skipped or unsubmitted items is expected.
-- If the API rejects authentication or the model, report the error without exposing credentials. Confirm the key is for image generation and check access to the selected model before retrying.
-- Use `visual-continuity-qa` if installed and relevant. Keep private config, prompts, and request logs out of deliverables.
+- Verify that the requested outputs actually open. Use the report path printed by the runner. Keep private config, prompts, task journals, signed URLs and logs out of deliverables.
+- Report the actual delivery and failure stage. `api_seconds` includes the sync response or the current async wait and polling. On resume it measures the new retrieval attempt only. `download_seconds` includes GET retries and validation. `save_seconds` covers local publication. `wall_seconds` measures this batch invocation. Never sum concurrent items as wall time.
+- Diagnostics summarize successful non-skipped items only. Include sample size, failures and stage medians. Server timing is optional and overlaps API waiting. Compare like-for-like sizes, quality, model, operation and concurrency. Prefer the original report for speed analysis. Use a separate `--results` path if an earlier report must be retained.
+- Use `visual-continuity-qa` if installed and relevant.
