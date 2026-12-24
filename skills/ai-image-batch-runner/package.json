@@ -18,7 +18,7 @@
     "scripts/batch_runner.py": "e10d56b4510984c21cc7f21d56ff15c9bc65cbe173581292021f9d8e195b1bb3",
     "scripts/batch_state.py": "878a9fae67f75cc6230817d196eae0d3b850bb3414a6b5e0488f33982246e8d6",
     "scripts/batch_timing.py": "bd07b37e68284a8c40ee6e8a4c18c5f44277ac2a66842ca5a1b8223a73ac8b04",
-    "scripts/checksums.json": "3612bae9df80cc3c5da3a2ee1157e94de402b53ccf6a172b985b07f66591ea79",
+    "scripts/checksums.json": "3145d559b2ed31690d6b42d013f2f10935d65011dae0ac32ab18ecd840257a52",
     "scripts/image_delivery.py": "de2e384537f8f39a4863ec62b5fb0a7bc50df44214490345affbe528109b6c10",
     "scripts/image_validation.py": "880afc7972b3cf6977e2657a244a127e5f83904fd24b6273dd2419a7e2c15683",
     "scripts/provider_config.py": "eecacb78cc8798babb4d8020cebc16700f7e23b3ed727e2e348a2569e30b4501",
@@ -26,7 +26,7 @@
     "scripts/run_image_batch.py": "3eb3a6ffa26248eb7e2c911375482b28695afdf1104a40d93fff2c147b228696",
     "scripts/run_image_edit_batch.py": "382bdfaca25c68dae616679d0b31e7325d09fc4c9c6eaaf51e78e40b059e52eb",
     "scripts/runner_info.py": "9f578ac63987f6657718f7c00826bd8343e9e82cc6e22c41a0c5130f8ce54c2c",
-    "scripts/update.py": "eed460d4630979648994d5d3bbed29e697792a3b521917dd679a82836a157e12",
+    "scripts/update.py": "97133adf78d0eeb66c50993550cff6cb7f8ccee193da0a69a89aacef4e7ecc6a",
     "scripts/welcome.py": "98c8b292886213c75bada8062d06ea8452f3156551a3a1b6b88f6d16e7adb48a"
   },
   "version": "1.2.0"

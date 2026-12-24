@@ -255,15 +255,16 @@ def main():
     for action in ("apply", "rollback"):
         sub = parsers.add_parser(action, allow_abbrev=False)
         sub.add_argument("--target", required=action == "apply")
-        sub.add_argument("--sha256")
+        sub.add_argument("--sha256", dest="checksum")
         sub.add_argument("--yes", action="store_true")
     try:
         result = run(ROOT, **vars(parser.parse_args()))
     except UpdateError as error:
         print(json.dumps(dict(ok=False, error=str(error))))
         return 1
-    except Exception:
-        print(json.dumps(dict(ok=False, error="Check network, package integrity, directory conflicts and backups.")))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, zipfile.BadZipFile) as error:
+        print(json.dumps(dict(ok=False, kind=type(error).__name__,
+                              error="Check network, package integrity, directory conflicts and backups.")))
         return 1
     print(json.dumps(dict(ok=True, **result)))
     return 0

@@ -70,6 +70,30 @@ class UpdateTests(unittest.TestCase):
     def apply(self):
         return update.run(self.root, "apply", "1.2.1", self.zip_sha, True)
 
+    def test_public_cli_preview_upgrade_and_rollback(self):
+        def cli(*argv):
+            with patch.object(sys, "argv", ["update.py", *argv]), patch.object(update, "ROOT", self.root), \
+                    patch.object(sys, "stdout", io.StringIO()) as stream:
+                code = update.main()
+            self.assertEqual(code, 0, stream.getvalue())
+            result = json.loads(stream.getvalue())
+            self.assertTrue(result["ok"])
+            return result
+
+        self.assertFalse(cli("rollback")["available"])
+        next_version = cli("check")["target"]
+        upgrade = cli("apply", "--target", next_version)
+        self.assertFalse(upgrade["changed"])
+        result = cli("apply", "--target", next_version, "--sha256", upgrade["sha256"], "--yes")
+        self.assertEqual(result["installed"], "1.2.1")
+        self.http.reset_mock()
+        back = cli("rollback")
+        self.assertFalse(back["changed"])
+        result = cli("rollback", "--target", back["target"], "--sha256", back["sha256"], "--yes")
+        self.assertEqual(result["installed"], "1.2.0")
+        self.http.assert_not_called()
+        self.assertFalse(cli("rollback")["available"])
+
     def test_preview_and_explicit_confirmation(self):
         for operation in ("check", "apply"):
             preview = update.run(self.root, operation, "v1.2.1")
