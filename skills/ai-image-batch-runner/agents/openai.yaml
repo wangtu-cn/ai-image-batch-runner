@@ -1,4 +1,4 @@
 interface:
-  display_name: "AI Image Batch Runner"
-  short_description: "Run draft and final image manifests through image APIs."
-  default_prompt: "Use $ai-image-batch-runner to generate drafts or finalize approved drafts through an OpenAI-compatible image API."
+  display_name: "星途批量生图"
+  short_description: "先看免费案例，预览费用，再批量生图、改图或恢复上次任务。"
+  default_prompt: "用 $ai-image-batch-runner 带我看看免费案例，介绍怎么做样图和预览费用。先不配置密钥，也不提交图片。"

@@ -10,7 +10,7 @@ from pathlib import Path
 import statistics
 import sys
 
-VERSION = "1.1.1"
+VERSION = "1.2.0"
 SCRIPTS = Path(__file__).resolve().parent
 
 
@@ -29,6 +29,14 @@ def installation():
                 info["mismatched"].append(name)
     except (OSError, TypeError, ValueError):
         info["mismatched"].append("checksums.json")
+    if not info["mismatched"]:
+        try:
+            from update import verify_package
+            release, info["package_sha256"] = verify_package(SCRIPTS.parent)
+            if release != VERSION:
+                raise ValueError
+        except (ImportError, OSError, ValueError, TypeError, KeyError):
+            info["mismatched"].append("package.json")
     info["ok"] = not info["mismatched"] and info["python_supported"]
     return info
 
@@ -66,5 +74,5 @@ if __name__ == "__main__":
             parser.error("Cannot read batch results")
     else:
         data = installation()
-    print(json.dumps(data, indent=2, ensure_ascii=False))
+    print(json.dumps(data, indent=2, ensure_ascii=getattr(sys.stdout, "encoding", None) != "utf-8"))
     sys.exit(0 if data.get("ok", True) else 1)

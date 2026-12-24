@@ -1,20 +1,51 @@
-# AI Image Batch Runner v1.1.1
+# 星途批量生图 · AI Image Batch Runner v1.2.0
 
-一个用于 Codex 的 Skill。支持按清单批量生图，也支持把已确认的草稿作为参考图批量精修。
+用 Codex 把一组提示词做成图片，或用一张参考图试多个版本。**先看成品，再决定是否生成。** 查看本地案例和预览费用无需 API Key。默认使用[星途 AI](https://www.xingtudeep.cloud) 的 `https://www.xingtudeep.cloud/v1` 与 `gpt-image-2.6-sunburst`。
 
-默认使用[星途 AI](https://www.xingtudeep.cloud)的生图接口，API 地址是 `https://www.xingtudeep.cloud/v1`，模型是 `gpt-image-2.6-sunburst`。
+[打开 Skill 目录](skills/ai-image-batch-runner) · [查看正式发布版本](https://github.com/wangtu-cn/ai-image-batch-runner/releases)
 
-## 安装
+| 原图 | 薄荷绿 | 蔷薇粉 | 薰衣草紫 |
+|---|---|---|---|
+| ![深海蓝原图](skills/ai-image-batch-runner/examples/gallery/orange.png) | ![薄荷绿改图](skills/ai-image-batch-runner/examples/gallery/mint.png) | ![蔷薇粉改图](skills/ai-image-batch-runner/examples/gallery/pink.png) | ![薰衣草紫改图](skills/ai-image-batch-runner/examples/gallery/lavender.png) |
 
-打开 [Skill 目录](skills/ai-image-batch-runner)，复制该页面的 GitHub 地址，在本机的 Codex 中发送下面这条消息。
+## 第一次使用
 
-> 帮我安装这个 Skill（粘贴 GitHub 地址）。安装后引导我配置星途 AI 的生图专属 Key，先检查版本和安装完整性，暂不生成图片。
+复制 [Skill 目录](skills/ai-image-batch-runner) 的 GitHub 地址，发给 Codex。
 
-如果 Codex 提示 Skill 从下一条消息起可用，在当前聊天继续发送：
+> 帮我安装这个 Skill（粘贴地址），检查本地版本和文件完整性。先打开免费案例，暂不配置密钥、不生图。
 
-> 用 $ai-image-batch-runner 帮我配置星途生图 Key，先检查本地配置，暂不生成图片。
+安装后如果需要，重新加载 Skill。你也可以双击安装目录中的 `examples/gallery/index.html`，离线切换配色并复制指令。要试试自己的图，附上原图后直接说。
 
-## v1.1.1 如何查看进度和排查耗时
+> 保留产品和光影，背景分别换成薄荷绿、粉色和薰衣草紫。帮我预览要做几张、预计多少钱，先不上传、不提交。
+
+## 预览费用
+
+从安装目录运行。需要 Python 3.9 或更新版本，Windows 可用 `py -3 -X utf8`。下面的命令不读取 Key、不联网、不创建输出目录。
+
+```bash
+python3 -B scripts/welcome.py
+python3 -B scripts/run_image_edit_batch.py --async --manifest examples/edits.tsv --out-dir /path/to/workspace/colors --size 1024x1536 --quality low --preview
+```
+
+- 在空输出目录中，内置三色案例计划新提交 3 张，预览实际提交 0 张。按 2026-12-24 星途同规格历史样本折扣前每张 0.201 美元估算，合计约 0.603 美元。此参考值仅用于星途异步 `gpt-image-2.6-sunburst`、1024×1536、low、PNG 的生图或改图。账户费率、折扣与服务价格可能变化，以账单为准。
+- 其他规格单价未知时不显示金额。提供每张美元单价可加 `--unit-price-usd 0.15`，这时 3 张预计 0.45 美元。预览默认按星途 www 地址规划，其他兼容服务请用 `--preview-base-url` 指定公开 HTTPS API 基址。
+- 两个入口均支持预览。使用与正式执行相同的选项，包含跳过、覆盖、补交或参考图复用。核对费用和授权后，移除预览专用参数，加 `--expect-plan <本次 plan_id>`。清单内容、目标、请求方式或新提交范围变化时会停止。预览不锁定费率或账户。为兼容旧脚本，直接运行原命令仍可收费提交。
+- 原单恢复 `--resume` 不新提交。需要核实的旧订单和未发出的行单独列出。没有新费用估算不能说明历史订单免费。
+
+## 更新与回退
+
+**从 v1.1.x 升级**需要先停止相关任务，备份旧版，再安装整个新版目录并自检。保留私人配置、素材和输出目录。若需退回 v1.1.x，使用这份手工备份。
+
+**从 v1.2 开始**可对独立安装目录直接说“检查有没有正式新版，先别安装”，或“看看能退回哪个版本”。检查更新只访问官方 GitHub，回退预览只读本地。确认目标与校验值后才换目录。升级前版本保留在同级 `.ai-image-batch-runner-backups/`。不要修改运行中的安装，也不要将工作资料放进 Skill 目录。源码仓库请使用 Git 管理。
+
+```bash
+python3 -B "/path/to/ai-image-batch-runner/scripts/update.py" check
+python3 -B "/path/to/ai-image-batch-runner/scripts/update.py" rollback
+```
+
+更多操作见 [Skill 使用说明](skills/ai-image-batch-runner/SKILL.md)。开发维护时，在仓库根目录先暂存准备随包交付的新文件，运行 `python3 tools/refresh_manifest.py` 更新两份校验清单，再执行 `python3 -B -m unittest discover -s tests`。
+
+## 进度和耗时排查
 
 运行中会显示清单序号、已用时间和当前阶段。长时间等待时会定期更新。异步任务有回执后才能知道是否排队或运行中。进度以网关实际返回为准。
 
@@ -35,7 +66,7 @@
 星途异步改图可选择 `--reuse-references`。默认仍随每张改图提交原图。如果同一批需要多次使用相同内容的素材，可在同意将素材上传至星途私有存储后启用。
 
 ```bash
-python3 scripts/run_image_edit_batch.py --async --reuse-references --manifest edits.tsv --out-dir ./generated
+python3 scripts/run_image_edit_batch.py --async --reuse-references --manifest edits.tsv --out-dir /path/to/workspace/generated --preview
 ```
 
 - 按实际待提交项的图片内容判断。重复图片在同一进程内上传一次，各行单独提交、按各自订单计费。单次使用的图片沿用原流程。仅支持星途 `gpt-image-` 系列异步改图。
@@ -46,7 +77,7 @@ python3 scripts/run_image_edit_batch.py --async --reuse-references --manifest ed
 
 升级时备份原 Skill 目录，整目录更新。保留工作区、原始素材、私有配置以及输出目录下的隐藏文件夹 `.image-batch/`。请勿将这些文件夹发给客户。下列命令均从已安装的 Skill 目录运行，Windows 可将 `python3` 换成 `py -3`。
 
-**免费自检和速度诊断**。第一条显示本机加载路径、版本、Python 和脚本校验结果。第二条只分析已有报告，不联网、不读取密钥、不生图。
+**免费自检和速度诊断**。第一条显示本机加载路径、版本、Python 和整包校验结果。第二条只分析已有报告，不联网、不读取密钥、不生图。
 
 ```bash
 python3 scripts/runner_info.py

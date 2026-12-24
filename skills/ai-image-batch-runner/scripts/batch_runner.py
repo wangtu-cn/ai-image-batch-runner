@@ -15,6 +15,7 @@ import urllib.request
 import uuid
 
 import async_jobs
+from batch_preview import add_preview, plan_id, preview, validate_preview
 from batch_state import (PRIVATE_DIR, check_path, comparable, digest, journal_path, load_state,
                          locked, new_state, safe_path, write_atomic, write_json)
 from image_delivery import XINGTU_BASES, add_response_format, request_image, response_fields
@@ -76,7 +77,9 @@ def parse_args(edit):
                        help="Billable: submit only matching jobs previously recorded as planned")
     group.add_argument("--force", action="store_true", help="Replace verified outputs with new paid requests")
     group.add_argument("--skip-existing", action="store_true", help="Skip valid matching images")
+    add_preview(parser)
     args = parser.parse_args()
+    validate_preview(parser, args)
     if not 1 <= args.concurrency <= 8 or args.timeout < 1:
         parser.error("Concurrency must be 1-8, timeout must be positive")
     args.output_format = normalize(args.output_format)
@@ -104,7 +107,14 @@ def plan(args):
     report = safe_path(root, args.results or default_report)
     if report.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
         raise RuntimeError("Results path cannot replace an image")
-    inputs = {args.manifest, args.env_file.resolve(), default_env_file().resolve()}
+    configs = {args.env_file.resolve(), default_env_file().resolve()}
+
+    def is_config(path):
+        return path in configs or (path.is_file() and any(c.is_file() and c.samefile(path) for c in configs))
+
+    if is_config(args.manifest):
+        raise RuntimeError("Private configuration cannot be a manifest")
+    inputs = {args.manifest}
     items = []
     for number, line in enumerate(args.manifest.read_text(encoding="utf-8-sig").splitlines(), 1):
         if not line.strip() or line.lstrip().startswith("#"):
@@ -124,6 +134,10 @@ def plan(args):
         items.append(Item(prompt, ref, output, index=len(items) + 1))
     if not items:
         raise RuntimeError("Empty manifest")
+    if (any(is_config(path) for path in inputs)
+            or any(is_config(i.output) or is_config(journal_path(i.output)) for i in items)):
+        raise RuntimeError("Private configuration cannot be batch input")
+    inputs.update(configs)
     # Compare case-insensitively, including file vs directory conflicts.
     paths = sorted(comparable(p) for p in [report, *inputs, *(i.output for i in items)])
     for first, second in zip(paths, paths[1:]):
@@ -213,7 +227,7 @@ def build_request(endpoint, key, payload, image, item, args):
         body = b"".join(chunks)
         mime = "multipart/form-data; boundary=" + boundary
     else:
-        body = json.dumps(payload, ensure_ascii=False).encode()
+        body = json.dumps(payload, ensure_ascii=getattr(sys.stdout, "encoding", None) != "utf-8").encode()
         mime = "application/json"
     req = urllib.request.Request(endpoint, data=body, headers={"Content-Type": mime}, method="POST")
     req.add_unredirected_header("Authorization", "Bearer " + key)
@@ -343,7 +357,7 @@ def schedule(items, concurrency, worker):
 def execute(args):
     started = time.monotonic()
     items, report = plan(args)
-    base, key = provider_credentials(args.env_file)
+    base, key = (args.preview_base_url, None) if args.preview else provider_credentials(args.env_file)
     base = base.rstrip("/")
     fields = response_fields(base, args.response_format)
     endpoint = base + ("/images/edits" if args.edit else "/images/generations")
@@ -356,7 +370,8 @@ def execute(args):
         # Lock the report directory and every output folder, including nested paths.
         for folder in sorted({args.out_dir, report.parent, *(i.output.parent for i in items)}, key=comparable):
             check_path(args.out_dir, folder)
-            stack.enter_context(locked(folder / PRIVATE_DIR))
+            if not args.preview:
+                stack.enter_context(locked(folder / PRIVATE_DIR))
         for item in items:
             try:
                 prepare(item, args, endpoint, fields)
@@ -365,14 +380,20 @@ def execute(args):
                     raise
                 item.action = "blocked"
                 item.reason = str(error)
-        if args.submit_pending:
-            items = [item for item in items if item.action != "excluded"]
-            if not items:
-                raise RuntimeError("No planned items to submit. No new requests sent.")
         counts = Counter(i.reference_digest for i in items if i.reference_digest and i.action == "submit")
         shared = {k for k, n in counts.items() if n > 1}
         if any(i.reference_digest in shared and i.reference_size > MAX_REFERENCE for i in items):
             raise RuntimeError("Repeated reference exceeds 8 MiB. Remove --reuse-references for multipart.")
+        if args.preview:
+            data = preview(args, base, items, report, shared)
+            print(json.dumps(data, ensure_ascii=getattr(sys.stdout, "encoding", None) != "utf-8", indent=2))
+            return 0
+        if args.expect_plan and args.expect_plan != plan_id(args, items, report):
+            raise RuntimeError("Plan changed. Run --preview again before authorizing any submissions.")
+        if args.submit_pending:
+            items = [item for item in items if item.action != "excluded"]
+            if not items:
+                raise RuntimeError("No planned items to submit. No new requests sent.")
         references = ReferenceCache(base, key, args.timeout) if shared else None
         for item in items:
             if item.action != "submit":

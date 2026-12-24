@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>一颗橙子的三种配色 · 星途批量生图</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f6ef;color:#172c39;font:16px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{width:min(1120px,92%);margin:auto;padding:26px 0 32px}header,footer,figcaption,.colors{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{font-weight:700;padding-bottom:20px;border-bottom:1px solid #d4d5cb}
+small,figcaption,footer{font-size:13px;color:#525f60;font-weight:500}header small{color:#1a604c}header small:before{content:'●';margin-right:7px}
+.brand{display:flex;align-items:center;gap:10px}.brand:before{content:'✳';font-size:28px;color:#c34b13;line-height:1}
+section{display:grid;grid-template-columns:1fr 1.85fr;align-items:center;gap:5%;margin:clamp(28px,5vw,74px) 0}
+h1{font-size:clamp(34px,3.6vw,54px);line-height:1.19;letter-spacing:-.04em;margin:15px 0 20px}b{color:#b64510}p{margin:0 0 24px;color:#49565d}
+.eyebrow{font:600 12px monospace;letter-spacing:.14em;color:#995232}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}figure{margin:0;min-width:0}img{display:block;width:100%;height:auto;aspect-ratio:2/3;border-radius:12px}
+figcaption{margin-top:10px}a{color:inherit;text-underline-offset:4px}button{font:inherit;font-size:14px;color:inherit;cursor:pointer;background:none;border:1px solid #c5c8c2;border-radius:30px;min-height:44px}
+.colors{gap:6px}.colors button{padding:8px 3px;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+button:before{content:'';width:14px;height:14px;background:var(--tone);border-radius:50%;border:1px solid #0001}
+button[aria-pressed=true]{background:white;border-color:#172c39;box-shadow:inset 0 0 0 1px}
+button:hover{border-color:#172c39}button:focus-visible,a:focus-visible{outline:3px solid #b64510;outline-offset:3px}
+aside{margin:24px 0 12px;border-left:3px solid #df6826;padding:0 0 0 14px;font-size:15px;line-height:1.7}
+#copy{width:100%;font-weight:600;background:#172c39;color:white;border:none;border-radius:9px}
+#copy:hover{background:#294656}#copy:before{display:none}
+footer{border-top:1px solid #d4d5cb;padding-top:18px;flex-wrap:wrap}footer button{border:0;text-decoration:underline;text-underline-offset:4px;padding:0 4px}footer button:before{display:none}
+@media(max-width:900px){section{grid-template-columns:1fr 1.38fr;gap:3%}.colors button{font-size:13px}}
+@media(max-width:740px){main{width:min(92%,520px);padding-top:18px}section{display:flex;flex-direction:column;align-items:stretch;gap:0}article{display:contents}
+h1{font-size:clamp(28px,7vw,37px);margin:8px 0 12px}br{display:none}p{font-size:14px;margin-bottom:18px}.pair{margin:0 0 18px;grid-row:1}.colors,aside,#copy{order:1}header{font-size:14px}small,header small,figcaption{font-size:12px}.pair{gap:8px}aside{margin-top:18px}}
+</style>
+<main>
+<header><span class="brand">星途批量生图</span><small>离线案例 · 免费查看</small></header>
+<section>
+<article>
+<span class="eyebrow">COLOR STUDY &nbsp; / &nbsp; 01</span>
+<h1>一颗橙子<br><b>三种配色</b></h1>
+<p>用同一张插画做参考，保留橙子、叶片和纸张质感。选个颜色，看看换了背景的效果。</p>
+<div class="colors" role="group" aria-label="背景颜色">
+<button style="--tone:#abdbc1" aria-pressed="true" data-file="mint">薄荷绿</button>
+<button style="--tone:#f6c3ce" aria-pressed="false" data-file="pink">蔷薇粉</button>
+<button style="--tone:#cabbea" aria-pressed="false" data-file="lavender">薰衣草紫</button>
+</div>
+<aside id="prompt">参考我的原图，只把背景换成薄荷绿，保留主体、构图和光影。先预览 1 张的费用，暂不生成。</aside>
+<button id="copy" aria-live="polite">复制给 Codex</button>
+</article>
+<div class="pair">
+<figure><a href="orange.png"><img src="orange.png" alt="深蓝色背景上的橙子原图"></a><figcaption>原图 · 深海蓝<a href="../prompt.txt">生图提示词</a></figcaption></figure>
+<figure><a id="full" href="mint.png"><img id="after" src="mint.png" alt="薄荷绿背景的橙子"></a><figcaption><span id="color" aria-live="polite">改图 · 薄荷绿</span><a id="edit" href="../mint.txt">改图提示词</a></figcaption></figure>
+</div>
+</section>
+<footer><span>点击图片查看原尺寸。实际生图或改图按账户计费。</span><span><button id="batch">复制三色改图预览指令</button></span></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id), buttons=document.querySelectorAll('.colors button');
+for(const button of buttons)button.onclick=()=>{
+  for(const other of buttons)other.setAttribute('aria-pressed',String(other===button));
+  const tone=button.textContent, file=button.dataset.file;
+  el('after').src=el('full').href=file+'.png';
+  el('after').alt=tone+'背景的橙子';
+  el('edit').href='../'+file+'.txt';
+  el('color').textContent='改图 · '+tone;
+  el('prompt').textContent='参考我的原图，只把背景换成'+tone+'，保留主体、构图和光影。先预览 1 张的费用，暂不生成。';
+  el('copy').textContent='复制给 Codex';
+};
+el('copy').onclick=()=>copy(el('copy'),el('prompt').textContent,'已复制，粘贴到 Codex 并附上原图');
+el('batch').onclick=()=>copy(el('batch'),'请用 $ai-image-batch-runner 内置的三色改图清单 examples/edits.tsv，按星途异步、1024x1536、low、PNG 预览费用，不上传、不提交。','已复制，粘贴到 Codex 即可预览');
+async function copy(button,text,success){
+  try{
+    await navigator.clipboard.writeText(text);
+    button.textContent=success;
+  }catch{
+    const field=button.nextElementSibling || document.createElement('span');
+    field.textContent=text;
+    button.after(field);
+    const range=document.createRange();range.selectNodeContents(field);
+    const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+    button.textContent='已选中，请手动复制';
+    button.onblur=()=>field.remove();
+  }
+};
+</script>
+</html>

@@ -1,9 +1,40 @@
 ---
 name: ai-image-batch-runner
-description: Generate and edit images in batches from prompt manifests. Defaults to the Xingtu AI image API and gpt-image-2.6-sunburst. Use for first samples, batch drafts, approved edits, version checks, interrupted batch recovery and image speed diagnostics. 支持批量生图、批量改图、继续上次任务、只补下载、查版本和排查生图慢、同图多版和参考图复用。
+description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
 ---
 
-# AI Image Batch Runner v1.1.1
+# 星途批量生图 v1.2.0
+
+用用户的语言回复，先说会得到什么、是否产生新费用、下一步怎么做。自己处理路径、命令、计划编号和校验值。以下命令基于本次实际加载的 Skill 目录，Windows 用 `py -3 -X utf8` 替换 `python3`。清单、用户素材、输出和任务记录都放在安装目录以外。
+
+## 第一次使用与免费案例
+
+- 用户刚安装并希望开始、问“能做什么”“看案例”或没有具体任务时，先运行 `python3 -B scripts/runner_info.py`，通过后运行 `python3 -B scripts/welcome.py --json`。展示本地画册链接和三个选项，可用返回的 gallery 绝对路径。客户也可以直接看 examples/gallery/orange.png 与 mint.png、pink.png、lavender.png。一次介绍即可，用户说“第二个”时沿用刚才的选项。
+- 用户只要求安装、升级、诊断、恢复，或已提供明确目标时，直接处理对应需求。不要反复介绍、索要 Key 或自动生成测试图。案例为本地成品，查看、复制指令、预览清单均免费。案例文件缺失时先提示修复。
+- 用户想做样图时先整理一行清单。多图任务可先选一张确认风格，再对原输出路径用 `--skip-existing` 预览剩余项。不要把“看案例”或“估一下”当成提交授权。
+
+## 提交前预览
+
+给每次新生图、改图、补交或覆盖使用同一个实际入口和最终参数，加 `--preview`。无需配置密钥。以下两条只做本地检查，输出目录替换为用户工作区的具体位置。
+
+```bash
+python3 -B scripts/run_image_batch.py --async --manifest examples/manifest.tsv --out-dir /path/to/workspace/draft --preview
+python3 -B scripts/run_image_edit_batch.py --async --manifest examples/edits.tsv --out-dir /path/to/workspace/colors --size 1024x1536 --quality low --preview
+```
+
+1. 核对提供商、模型、尺寸、质量、输出位置，说明新提交、跳过、替换、待核对和临时上传数量。出错先解释哪一项需要处理。检查 review_rows 与每行 action，recover 需查原单，pending 尚未提交，verify 或 blocked 需核实，excluded 不在本次补交范围。
+2. 预览不读取密钥或自动识别账户，默认按星途 www 地址规划。其他服务用 `--preview-base-url` 明确指定不含凭据的公开 HTTPS API 基址。只在用户给出单价时加 `--unit-price-usd`，如实说明 cost.source。星途历史样本须注明日期、折扣前及非实时报价。未知费用请明确说明，不填零。零新提交也不能推断原单免费。
+3. 如已有明确覆盖该范围的授权，直接继续。否则展示费用预览后等待确认。仅在实际请求需要时检查本地配置。保持同一账户、路径、参数和输入，移除 `--preview`、`--unit-price-usd`、`--preview-base-url`，加 `--expect-plan` 和原 plan_id 执行。计划不一致时停止，重新预览并核对授权。计划可检测配置路径和请求内容变化，无法检测环境中的账户替换或费率变化。不要去掉校验绕过冲突。
+4. 仅恢复原单按下文 Recovery 执行，不带先前的计划编号。无需为恢复而授权新生成。批量上传、覆盖和新增收费始终遵循用户已明确的范围。
+
+## 检查更新与回退
+
+本机版本和完整性用 runner_info.py。只有用户要求检查新版或升级才访问官方 GitHub。以工作区为当前目录，使用安装路径的绝对脚本名。确认没有正在运行的任务，保留配置、工作区和任务记录。
+
+- `python3 -B "<安装目录>/scripts/update.py" check` 只读查询最新正式版。报告 current、target 和 available。网络失败时明确说明尚未确定最新版本。
+- `apply --target <目标版本>` 只预览升级，仅支持当前最新且更高的正式版。`rollback` 只预览本机可恢复的上一版。预览不带 `--yes`。
+- 仅在用户明确同意对应操作及目标后，使用同一个脚本执行 `apply --target <版本> --sha256 <预览值> --yes` 或 `rollback --target <版本> --sha256 <预览值> --yes`。版本和摘要均来自本次预览。更换后重新运行本地自检，核对版本与备份目录。提示重新加载 Skill 后再用新功能。
+- 源码仓库、符号链接、本地修改、清单不一致或存在冲突时停止，不清理用户文件。更新中断时先核实安装位置与同级 .ai-image-batch-runner-backups/ 下的版本目录、failed-* 和 updating 锁，避免盲目继续。v1.1.x 首次迁移须备份再整目录安装，旧版回退使用保留的手工备份。
 
 ## Route the request first
 
@@ -12,7 +43,7 @@ description: Generate and edit images in batches from prompt manifests. Defaults
 - “继续上次 / 只补下载 / 断网了” — follow Recovery below. Identify the original project, manifest, output directory and mode. Clarify if multiple batches match. Never interpret a request to recover files as authorization for new generation.
 - For new Xingtu work use `--async` with the original scripts for recoverable URL delivery. The bare CLI remains synchronous for backward compatibility. Other providers or explicitly requested inline responses use synchronous mode. Never silently fall back after submission.
 
-## First Use
+## Credentials for authorized requests
 
 The default provider is Xingtu AI at https://www.xingtudeep.cloud, with API base `https://www.xingtudeep.cloud/v1`. Both scripts use `gpt-image-2.6-sunburst` by default. Use `--model gpt-image-2.6-flare` when the provider supports it and the user prefers faster iteration.
 
@@ -36,12 +67,12 @@ Use the bundled scripts for both generation and edits. Update the entire skill d
 
 Use a tab-separated manifest without a header. Each row has two columns: `prompt-file<TAB>output-file`. Prompt paths are relative to the manifest unless `--prompt-dir` is set. Output paths are relative to `--out-dir`.
 
-The following command uses the built-in one-image sample. Run it from the installed skill directory and choose an output path in the user's workspace.
+Only after the preview and fee authorization, append the approved --expect-plan ID to the actual command. The following command uses the built-in one-image sample. Run it from the installed skill directory and choose an output path in the user's workspace.
 
 ```bash
 python3 scripts/run_image_batch.py \
   --async --manifest examples/manifest.tsv \
-  --out-dir /path/to/workspace/generated
+  --out-dir /path/to/workspace/generated --preview
 ```
 
 For a user-supplied batch, verify which manifest to run and confirm its size, quality, and concurrency with the user when these affect cost or output. Generation defaults to `--size 1024x1536 --quality low --concurrency 2`. If installed, `image-prompt-director` can help prepare prompts before a batch.
@@ -53,7 +84,7 @@ Use a three-column tab-separated manifest without a header: `prompt-file<TAB>dra
 ```bash
 python3 scripts/run_image_edit_batch.py \
   --async --manifest /path/to/final-edit-manifest.tsv \
-  --out-dir /path/to/workspace/final
+  --out-dir /path/to/workspace/final --preview
 ```
 
 Editing defaults to `--size 2048x3072 --quality high --concurrency 2` and submits the approved draft as the reference image. When refining an approved draft, specify which composition, subjects, palette, and text-safe areas to preserve.
