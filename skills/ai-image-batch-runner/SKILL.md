@@ -9,23 +9,30 @@ description: Batch image generation and reference editing, offline examples, cos
 
 ## 第一次使用与免费案例
 
-- 用户刚安装并希望开始、问“能做什么”“看案例”或没有具体任务时，先运行 `python3 -B scripts/runner_info.py`，通过后运行 `python3 -B scripts/welcome.py --json`。用 gallery 的绝对路径给出本地画册链接，并直接展示 previews 中的实测作品和三个选项。一次介绍即可，用户说“第二个”时展示礼服设定稿。第三项默认按下方 campaign.tsv 做离线预览。
-- 用户只要求安装、升级、诊断、恢复，或已提供明确目标时，直接处理对应需求。不要反复介绍、索要 Key 或自动生成测试图。案例为本地成品，查看、复制指令、预览清单均免费。案例文件缺失时先提示修复。
-- 用户想做样图时先整理一行清单。多图任务可先选一张确认风格，再对原输出路径用 `--skip-existing` 预览剩余项。不要把“看案例”或“估一下”当成提交授权。
+- 用户刚安装并希望开始、问“能做什么”“看案例”或没有具体任务时，先运行 `python3 -B scripts/runner_info.py`，通过后运行 `python3 -B scripts/welcome.py --json`。用 gallery 的绝对路径给出本地画册链接，按 previews 顺序展示三张封面与 options 的三个选项。用户说“第二个”时展示人物组。只介绍一次。
+- 用户只要求安装、升级、诊断、恢复，或已提供明确目标时，直接处理对应需求。不要反复介绍、索要 Key 或自动生成测试图。浏览、复制提示词和预览清单均免费。文件缺失时先提示修复。
+- 想试一张时，只取所选作品对应的一行，在工作区创建清单，使用绝对路径指向提示词和必要的参考图。不要默认提交整组。多图任务可先选一张确认风格，再对原输出路径用 `--skip-existing` 预览剩余项。不要把“看案例”或“估一下”当成提交授权。
 
-### 实测作品和批量延展
+### 八张实测作品
 
-- 选择饮品广告或角色设定时，展示原图及对应提示词。两张均为星途 Sunburst 实测单张作品。使用下方实际尺寸，提示词中的 8K 是创作要求。角色三视图在同一张图里。
-- 想用自己的产品时，先收集参考图和需要保留的品牌细节。把 campaign.tsv 及三条改图提示词复制到工作区，按商品改写，核对参考路径。内置示例用 harbor.jpg 作为参考。上新海报、微距特写、菜单配图是未生成的延展提案，不要当成案例实拍或宣称跨图一致性。
-- 清单只记录输入与输出。下方前两条按作品原规格预览，第三条按低成本草稿规格预览。没有明确授权时禁止发起生成。保留原始 examples/manifest.tsv 和 examples/edits.tsv 供旧批次恢复。
+按 works 中的编号展示预览，对应提示词在 `examples/gallery/prompts/<编号>.txt`。模型为 `gpt-image-2.6-sunburst`，画质 max。竖图交付 2400 × 3456，横图交付 3456 × 2400。星途网关有裁切与缩放，提示词里的 8K 仅为创作要求。
+
+1. 商业广告含 07-harbor、01-tide 和 05-campaign。后两张对照香水产品照与四宫格广告。
+2. 人物含 03-orbit、04-return 和横图 08-couture。前两张对照角色与三联分镜。四宫格与三联分镜各是一张图。
+3. 中文图文含 02-tea 和横图 06-atlas。正式使用前复核文字与科普内容。
+
+高清包 `Sunburst-Max-8.zip` 可独立解压至工作区，打开 `portfolio/index.html`。只有复用两张改图的原始参考或查看高清原图时才需要它。找不到时请用户提供作品包，或在[发布页](https://github.com/wangtu-cn/ai-image-batch-runner/releases)查找对应附件。不要把预览 JPEG 当成原始参考图，也不要将作品包解压到安装目录。
+
+用户要用自己的产品时，先确认参考图和要保留的品牌细节。可将 `examples/campaign.tsv` 与三条提示词复制到工作区，改用用户的素材路径。它使用旧版 harbor.jpg 规划上新、特写和菜单三张草稿，尚未生成。旧版 manifest.tsv、edits.tsv、harbor.tsv、couture.tsv 保留供兼容使用。
 
 ## 提交前预览
 
-给每次新生图、改图、补交或覆盖使用同一个实际入口和最终参数，加 `--preview`。无需配置密钥。以下三条只做本地检查，输出目录替换为用户工作区的具体位置。
+给每次新生图、改图、补交或覆盖使用同一个实际入口和最终参数，加 `--preview`。无需密钥。以下分别预览四张竖图、两张横图、两张参考改图和三张低成本草稿。按需求选用，替换作品包和输出目录路径。
 
 ```bash
-python3 -B scripts/run_image_batch.py --async --manifest examples/harbor.tsv --out-dir /path/to/workspace/harbor --size 2560x3200 --quality max --preview
-python3 -B scripts/run_image_batch.py --async --manifest examples/couture.tsv --out-dir /path/to/workspace/couture --size 3456x2400 --quality max --preview
+python3 -B scripts/run_image_batch.py --async --manifest examples/gallery/generate.tsv --out-dir /path/to/workspace/portrait --size 2400x3456 --quality max --preview
+python3 -B scripts/run_image_batch.py --async --manifest examples/gallery/landscape.tsv --out-dir /path/to/workspace/landscape --size 3456x2400 --quality max --preview
+python3 -B scripts/run_image_edit_batch.py --async --manifest /path/to/portfolio/edits.tsv --out-dir /path/to/workspace/edits --size 2400x3456 --quality max --preview
 python3 -B scripts/run_image_edit_batch.py --async --manifest examples/campaign.tsv --out-dir /path/to/workspace/campaign --size 1024x1536 --quality low --preview
 ```
 

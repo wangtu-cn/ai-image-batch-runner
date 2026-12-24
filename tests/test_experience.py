@@ -167,13 +167,42 @@ class ExperienceTests(unittest.TestCase):
                 self.assertRaisesRegex(RuntimeError, "Plan changed"):
             runner.execute(self.args("--async", "--expect-plan", approved, edit=True))
 
-    def test_showcase_preview_only_and_original_specs(self):
+    def test_showcase_catalog_previews_and_manifests(self):
+        welcome_data = welcome.welcome()
+        folder = welcome.EXAMPLES / "gallery"
+        page = (folder / "index.html").read_text(encoding="utf-8")
+        items = json.loads(page.split('id="catalog">')[1].split("</script>")[0])
+        names = [item["id"] for item in items]
+        self.assertEqual(len(set(names)), 8)
+        self.assertEqual(names, list(welcome_data["works"]))
+        self.assertEqual([Path(p).stem for p in welcome_data["previews"]], names[:3])
+        self.assertEqual([item["group"] for item in items[:3]], ["brand", "film", "art"])
+        self.assertIn(welcome_data["hd_pack"], page)
+        self.assertEqual({i["id"]: i["ref"] for i in items if i["ref"]},
+                         {"05-campaign": "01-tide", "04-return": "03-orbit"})
+        for item in items:
+            name = item["id"]
+            image = folder / "previews" / (name + ".jpg")
+            self.assertEqual(image, Path(welcome_data["works"][name]))
+            self.assertTrue(image.read_bytes().startswith(b"\xff\xd8\xff"))
+            self.assertEqual((folder / "prompts" / (name + ".txt")).read_text(encoding="utf-8").strip(),
+                             item["prompt"])
+            self.assertEqual(item["size"], "3456 × 2400" if item["wide"] else "2400 × 3456")
+        self.assertEqual(set(folder.glob("*.png")), {folder / "orange.png"})
+        for filename, wide, size, count in (("generate.tsv", False, "2400x3456", 4),
+                                            ("landscape.tsv", True, "3456x2400", 2)):
+            manifest = folder / filename
+            wanted = [i["id"] for i in items if not i["ref"] and i["wide"] == wide]
+            self.assertEqual(manifest.read_text(encoding="utf-8").splitlines(),
+                             [f"prompts/{n}.txt\t{n}.png" for n in wanted])
+            plan = self.plan("--async", "--manifest", str(manifest), "--size", size, "--quality", "max")
+            self.assertEqual(plan["new_submissions"], count)
+            self.assertIsNone(plan["cost"]["estimated_total_usd"])
+        self.assertFalse(self.out.exists())
+
+    def test_legacy_showcase_preview_only(self):
         examples = welcome.EXAMPLES
-        self.assertEqual([Path(p).stem for p in welcome.welcome()["previews"]], ["harbor", "couture"])
         for name, size in (("harbor", "2560x3200"), ("couture", "3456x2400")):
-            original = (examples / "gallery" / (name + ".png")).read_bytes()
-            actual = "x".join(str(int.from_bytes(original[i:i+4], "big")) for i in (16, 20))
-            self.assertEqual(actual, size)
             sample = self.plan("--async", "--manifest", str(examples / (name + ".tsv")),
                                "--size", size, "--quality", "max")
             self.assertEqual(sample["new_submissions"], 1)

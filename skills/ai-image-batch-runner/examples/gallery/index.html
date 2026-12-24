@@ -3,208 +3,264 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>星途影集 · Sunburst 实测作品</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>星途影集 · Sunburst 作品选</title>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--ink:#f7f6ef;--muted:#adc4c3;--accent:#ffdf65;--line:#ffffff2a;--paper:#09252a;--wash:#17494b}
-body.rose{--paper:#241d2d;--wash:#593b50;--muted:#d6bfd0;--accent:#ffc2d4}
-body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 78% 25%,var(--wash),transparent 60%),var(--paper);font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
-button,a{font:inherit;color:inherit;cursor:pointer}
-button{background:none;border:0;padding:0}
+:root{color-scheme:dark;--ground:#101212;--fg:#fcf7eb;--gray:#b6b9b7;--gold:#ffda8d;--rule:#ffffff24}
+body{margin:0;background:var(--ground);color:var(--fg);font:15px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{width:min(1240px,93%);margin:auto;padding:24px 0 30px}
+header,nav,.brand,.line,.controls,footer,.bar,.action{display:flex;align-items:center;gap:12px}
+header,.line,footer,.bar{justify-content:space-between}
+header{padding-bottom:18px;border-bottom:1px solid var(--rule)}
+.brand{font-size:20px;letter-spacing:.14em;font-weight:600}
+svg{width:29px;fill:var(--gold)}
+.small,em,footer,.hint{font-size:13px;font-style:normal;color:var(--gray)}
+.overline{font:500 12px/1.5 ui-monospace,monospace;letter-spacing:.13em;color:var(--gold)}
+h1,h2,p,figure{margin:0}
+h1,h2{font:600 clamp(32px,3.5vw,50px)/1.24 "Songti SC","Noto Serif CJK SC",serif}
+h1 span{font:italic 400 1.12em Georgia,serif;letter-spacing:-.04em}
+h2{font-size:34px;margin:10px 0}
+.bar{margin:22px 0;align-items:baseline}
+nav{gap:5px}
+button,a{color:inherit;font:inherit;cursor:pointer}
 a{text-underline-offset:4px}
-button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
-img{display:block;width:100%}
-main{width:min(1170px,92%);margin:auto}
-header,nav,.brand,.meta,.actions,.details,.folio,footer,.controls{display:flex;align-items:center}
-header,footer,.folio,.controls{justify-content:space-between}
-header{min-height:82px;border-bottom:1px solid var(--line);gap:18px}
-.brand{gap:11px;font-weight:700;font-size:19px;letter-spacing:.06em}
-.brand svg{width:32px;fill:var(--accent)}
-nav{gap:6px;padding:4px;border-radius:40px;background:#0003;border:1px solid var(--line)}
-nav button{min-height:36px;padding:0 22px;color:var(--muted);font-size:14px;border-radius:30px}
-nav button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:650}
-.local{font-size:13px;color:var(--muted)}
-.local:before{content:"";display:inline-block;background:var(--accent);width:7px;height:7px;border-radius:50%;margin-right:8px}
-article{display:grid;grid-template-columns:42% 52%;justify-content:space-between;align-items:center;padding:clamp(24px,4vh,54px) 0}
-.intro{display:contents}
-.copy{grid-column:1;grid-row:1;align-self:end}
-.choices{grid-column:1;grid-row:2;align-self:start}
-figure{margin:0;grid-row:1/3;grid-column:2;justify-self:center;max-width:100%;width:min(100%,max(425px,59vh))}
-#art{overflow:hidden;border-radius:16px;display:block;cursor:zoom-in;position:relative}
-#art img{aspect-ratio:4/5}
-#art span{position:absolute;right:16px;bottom:15px;background:#07191dc9;color:white;padding:7px 14px;border-radius:30px;font-size:13px;backdrop-filter:blur(10px)}
-.meta{gap:11px;font:600 12px/1.6 ui-monospace,monospace;letter-spacing:.1em;color:var(--accent)}
-.meta:before{content:"";width:30px;height:1px;background:currentColor}
-h1{font-family:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",serif;font-size:clamp(42px,5.1vw,72px);font-weight:700;line-height:1.18;letter-spacing:.02em;margin:18px 0 16px}
-h1 span{display:block;color:var(--accent)}
-p{margin:0;font-size:16px;line-height:1.85;color:var(--muted)}
-.folio,footer{font-size:13px;color:var(--muted);gap:12px}
-.folio{margin-top:12px}
-.folio a:hover,footer a:hover,.actions a:hover{color:var(--accent)}
-h2{font-weight:500;font-size:13px;letter-spacing:.07em;margin:26px 0 10px}
-.details{gap:12px}
-.details button{flex:1;min-width:0;text-align:left;font-size:13px;line-height:1.7}
-.crop{display:block;position:relative;overflow:hidden;background:#0002;border-radius:9px;aspect-ratio:1.56;margin-bottom:6px}
-.crop img{position:absolute;width:var(--scale);left:var(--x);top:var(--y);transform:translate(calc(-1 * var(--x)),calc(-1 * var(--y)))}
-.details button:hover{color:var(--accent)}
-.details button:hover .crop{outline:2px solid var(--accent)}
-.details button:after{content:" ↗";color:var(--muted)}
-.actions{margin:25px 0 10px;gap:24px}
-.primary{padding:13px 22px;border-radius:9px;background:var(--accent);font-weight:700;color:var(--paper);font-size:15px}
-.primary:hover{filter:brightness(1.07)}
-.actions a{font-size:14px}
-#note,#status{font-size:13px;color:var(--muted);line-height:1.6}
-#status:not(:empty){display:block;color:var(--accent);margin-top:10px;overflow-wrap:anywhere}
-#manual{width:100%;min-height:95px;margin-top:10px;padding:10px}
-footer{border-top:1px solid var(--line);padding:18px 0 24px;flex-wrap:wrap}
-footer b{font:500 12px ui-monospace,monospace;letter-spacing:.04em}
-.rose article{grid-template-columns:36% 60%;min-height:min(76vh,750px)}
-.rose figure{width:100%}
-.rose #art img{aspect-ratio:3456/2400}
-dialog{background:var(--paper);border:1px solid var(--line);padding:14px;border-radius:16px;width:min(90vw,980px);max-width:100%;color:var(--ink)}
-dialog::backdrop{background:#030a0dcf}
-.controls{gap:10px;padding-bottom:10px}
-.controls button{min-height:40px;min-width:44px;padding:0 12px;border-radius:8px;background:#fff1}
-.controls strong{flex:1;font-size:16px}
-dialog .crop{margin:0;max-width:100%;width:min(100%,98vh);margin-inline:auto}
-dialog p{padding:10px 0 0;font-size:14px}
-@media(max-width:970px){
-  .local{display:none}article,.rose article{grid-template-columns:44% 52%}h1{font-size:46px}
-  .actions{gap:16px}.primary{padding:12px}p{font-size:15px}.details{gap:8px}.details button{font-size:12px}
-  .folio{font-size:12px}.actions a{font-size:13px}
+button{padding:0;background:none;border:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+nav button,.pill,.controls button,.cta{font-size:14px;min-height:38px;border-radius:30px;padding:7px 16px;border:1px solid var(--rule);color:var(--gray);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+nav button[aria-pressed=true],.cta{background:var(--fg);color:var(--ground);font-weight:600}
+nav button:hover,.pill:hover,.controls button:hover{border-color:var(--gold)}
+#works{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:26px 18px}
+.card{display:block;grid-column:span 2;align-self:start;text-align:left}
+.card.horizontal{grid-column:span 3}
+.card[hidden]{display:none}
+.frame{position:relative;display:block;background:#212320;border-radius:10px;overflow:hidden;aspect-ratio:25/36}
+.horizontal .frame{aspect-ratio:36/25}
+.frame img{width:100%;height:100%;display:block;object-fit:contain}
+.card:hover .frame{outline:2px solid var(--gold);outline-offset:3px}
+.card:hover b{color:var(--gold)}
+.line{margin-top:10px;gap:6px}
+.line b{font-size:17px;font-weight:550}
+.line em{flex-shrink:0}
+footer{border-top:1px solid var(--rule);padding-top:18px;margin-top:25px;flex-wrap:wrap}
+dialog{width:min(1400px,96vw);max-width:100%;max-height:95vh;padding:0;color:var(--fg);background:#171919;border:none;border-radius:14px}
+dialog::backdrop{background:#050606ed}
+.controls{position:sticky;top:0;background:#171919;padding:10px 16px;border-bottom:1px solid var(--rule);z-index:3}
+.controls #counter{margin-right:auto}
+#detail{display:grid;grid-template-columns:58% 42%}
+#studio{display:flex;align-items:center;justify-content:center;background:#0a0b0b;position:relative;min-height:340px}
+
+#studio img{display:block;width:100%;height:80vh;object-fit:contain}
+aside{padding:clamp(18px,3vw,42px);max-height:80vh;overflow:auto}
+aside p{color:#dddcd6;line-height:1.85}
+.hint{margin:14px 0}
+.action{flex-wrap:wrap;margin:22px 0 16px;gap:8px}
+#ref[hidden]{display:none}
+.action .cta,.action .pill{font-size:13px;padding:8px 13px}
+#note{color:var(--gold);font-size:13px}
+details{border-top:1px solid var(--rule);padding-top:12px}
+summary{cursor:pointer;font-size:15px;letter-spacing:.02em}
+pre{white-space:pre-wrap;font:14px/1.95 system-ui;overflow-wrap:anywhere;color:#d0d0c9}
+#source{color:var(--gray);font-size:13px;display:block;margin-top:14px}
+#source[hidden]{display:none}
+@media(max-width:850px){
+ .bar{align-items:flex-start;flex-direction:column;gap:12px}
+ #works{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+ .card{grid-column:span 1}.card.horizontal{grid-column:span 2}
+ #detail{display:block}aside{overflow:visible;max-height:none}
+ #studio img{height:auto;max-height:65vh}#studio{min-height:0}
+ .controls{gap:6px}.controls button,nav button{font-size:13px;padding:7px 12px}
 }
-@media(max-width:760px){
-  main{width:min(92%,550px)}header{min-height:68px;gap:4px}.brand{font-size:16px;gap:5px}.brand svg{width:25px}
-  nav{gap:1px;padding:3px}nav button{padding:0 12px;font-size:13px}
-  article,.rose article{display:flex;flex-direction:column;align-items:stretch;gap:16px;padding:22px 0;min-height:0}
-  .copy,.choices,figure{align-self:stretch;width:100%}.copy p{font-size:14px}
-  h1{font-size:clamp(26px,7vw,39px);margin:8px 0}h1 span{display:inline}
-  .meta{font-size:11px}h2{margin:0 0 8px}
-  figure{width:100%}.folio{margin-top:8px}.actions{margin-top:18px;gap:16px}
-  footer{gap:6px}dialog{width:96vw;padding:10px}.controls{gap:6px}.controls button{padding:0 8px}
+@media(max-width:560px){
+ main{padding-top:15px}.brand{gap:6px;font-size:16px}.small{font-size:11px}header{padding-bottom:13px}
+ .bar{margin:16px 0}h1{font-size:30px}h2{font-size:26px}.line{display:block;margin-top:6px}
+ .line b{display:block;font-size:14px}.line em{font-size:12px}
+ .controls{padding:8px}.controls button{padding:7px 10px}
+ footer{font-size:12px}.overline{font-size:11px}
 }
-@media(max-width:370px){
-  .brand{letter-spacing:0;font-size:14px}nav button{padding:0 8px}
-  .details button{font-size:11px}.details button:after{content:""}h1{font-size:24px}.actions{gap:10px}.primary{font-size:13px}
-}
+.intro{display:flex;justify-content:space-between;color:var(--gray);margin:-5px 0 16px;font-size:14px}
+.intro a,#pack summary{color:var(--gold)}
+#pack p{margin-top:12px;color:var(--gray);max-width:76ch}
 </style>
 </head>
 <body>
 <main>
-<header>
-<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 0C20 13 23 16 36 18C23 20 20 23 18 36C16 23 13 20 0 18C13 16 16 13 18 0Z"/><circle cx="29" cy="6" r="3"/></svg>星途影集</div>
-<nav aria-label="实测案例"><button data-case="harbor" aria-pressed="true">饮品广告</button><button data-case="couture" aria-pressed="false">角色设定</button></nav>
-<span class="local">离线查看 · 免费</span>
-</header>
-<article>
-<div class="copy">
-<div class="meta" id="number"></div>
-<h1 id="title" aria-live="polite"></h1>
-<p id="brief"></p>
-</div>
-<figure>
-<a id="art" href="harbor.png" target="_blank" rel="noopener"><img id="hero" src="harbor.jpg" alt="柠檬海港饮品广告"><span>查看原图 ↗</span></a>
-<figcaption class="folio"><span id="spec"></span><a id="source" href="../harbor.txt" target="_blank" rel="noopener">原始提示词 ↗</a></figcaption>
-</figure>
-<div class="choices">
-<h2>点击放大原图细节</h2>
-<div class="details" id="details"></div>
-<div class="actions"><button class="primary" id="copy">复制给 Codex</button><a id="list" href="../campaign.tsv" target="_blank" rel="noopener">查看清单 ↗</a></div>
-<p id="note"></p>
-<output id="status" aria-live="polite"></output>
-<textarea readonly hidden id="manual" aria-label="可手动复制的指令"></textarea>
-</div>
-</article>
-<footer><b>gpt-image-2.6-sunburst &nbsp; / &nbsp; max</b><span>实测作品 · 查看与预览免费，实际生成按账户计费</span></footer>
+<header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 0C20 13 23 16 36 18C23 20 20 23 18 36C16 23 13 20 0 18C13 16 16 13 18 0Z"/><circle cx="29" cy="6" r="3"/></svg>星途影集</div><span class="small">gpt-image-2.6-sunburst　·　max</span></header>
+<div class="bar"><h1><span>Sunburst</span>　作品选</h1><nav aria-label="分类"><button data-group="all" aria-pressed="true">全部</button><button data-group="brand">商业</button><button data-group="film">人物</button><button data-group="art">图文</button></nav></div>
+<div class="intro"><span>8 张实测作品　·　离线预览</span><a href="#pack" id="hd">高清原图包 ↓</a></div>
+<div id="works"></div>
+<footer><span>离线预览 · 点击作品查看提示词，改图可切换参考图</span>
+<span>星途交付尺寸含裁切与缩放，提示词中的 8K 为风格要求。</span></footer>
+<details id="pack"><summary>如何获取高清原图和改图清单？</summary>
+<p>将独立作品包 Sunburst-Max-8.zip 解压到工作区，在 portfolio 中打开 index.html。images 包含八张交付 PNG，edits.tsv 使用其中两张作为参考。请将原图保存在 Skill 安装目录之外。</p>
+<p>可在 <a href="https://github.com/wangtu-cn/ai-image-batch-runner/releases" target="_blank" rel="noopener noreferrer">GitHub 发布页 ↗</a> 查找对应版本的作品包。浏览和复制免费，重新生成可能收费。</p>
+<p>《潮汐 03》改编自 API Models 商品摄影提示结构，调整了商品、场景和布光，原资料采用 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 ↗</a>。各作品的创意参考见详情。</p></details>
 </main>
-<dialog id="zoom" aria-labelledby="caption">
-<div class="controls"><strong id="caption"></strong><button id="prev" aria-label="上一处细节">←</button><button id="next" aria-label="下一处细节">→</button><button id="close" aria-label="关闭">✕</button></div>
-<div id="focus"></div><p id="why"></p>
+<dialog id="panel" aria-label="作品详情">
+<div class="controls"><span id="counter" class="overline"></span><button id="prev">上一张</button><button id="next">下一张</button><button id="close">关闭 ×</button></div>
+<div id="detail">
+<div id="studio"><img alt="" id="art"></div>
+<aside><span class="overline" id="category"></span><h2 id="title"></h2><p id="desc"></p><div id="spec" class="hint"></div>
+<div class="action"><button id="copy" class="cta">复制提示词</button><button id="ref" class="pill">对照参考图</button></div>
+<div id="note" role="status"></div>
+<details open><summary>实际提交的提示词</summary><pre id="prompt"></pre></details>
+<a id="source" target="_blank" rel="noopener noreferrer"></a>
+</aside></div>
 </dialog>
-<noscript>请在浏览器中启用 JavaScript 切换案例，也可直接打开同目录的 harbor.png 和 couture.png。</noscript>
-<script>
-const cases = {
-  harbor: {
-    number:'01   /   PRODUCT CAMPAIGN', title:['一颗柠檬，','一座海港。'],
-    brief:'果肉变成梯田，帆船驶过汽水海湾。沿着水流看下去，港湾里的柠檬汽水正好落进了杯口。',
-    spec:'2560 × 3200 px · PNG', alt:'柠檬剖面里有一座微缩海港，汽水流进 LIMORA 玻璃杯',
-    details:[
-      ['码头招牌',22,44,355,'咖啡馆的 PORTO 印在布篷上。再看码头边，两个果农正在交接一筐柠檬。'],
-      ['帆船与尾波',75,41,320,'白帆后面留下一道弯弯的尾波，右侧小船的船身上还能读到 07。'],
-      ['冰杯字标',91,81,260,'杯壁上的 LIMORA、冰块边缘、薄荷叶和杯中的小气泡，分别呈现出不同的质感。']
-    ],
-    manifest:'campaign',button:'复制三张广告预览指令',
-    note:'上新海报、微距特写、菜单配图均为待生成方案。粘贴到 Codex 后先预览费用。',
-    request:'请用 $ai-image-batch-runner 的 examples/campaign.tsv，以内置柠檬海港图为参考，预览上新海报、微距特写和菜单配图三张改图。星途异步，1024x1536、low、PNG，使用新的工作区目录。先说明每张的设计和预计费用，不上传、不提交。'
+<script type="application/json" id="catalog">
+[
+  {
+    "id": "07-harbor",
+    "title": "柠檬海港",
+    "kind": "饮品广告",
+    "group": "brand",
+    "desc": "果肉之间藏着一座港口。找找咖啡馆布篷上的 PORTO、船上的 07，再沿着水流看向印有 LIMORA 的玻璃杯。",
+    "credit": "",
+    "url": "",
+    "ref": "",
+    "wide": false,
+    "size": "2400 × 3456",
+    "prompt": "创作一幅 竖版、单画面的 写实饮料广告摄影作品。创意是“一颗柠檬，藏着一整座夏天的海港”。让人第一眼认出一颗巨大的新鲜黄柠檬，第二眼发现果肉里住着一座地中海小镇，放大后还能看清居民正在忙什么。\n\n镜头从海边白色石灰岩桌面上方约 25 度俯拍。一颗横放的西西里柠檬占画面宽度的四分之三，左端连着两片透光绿叶，右端保留尖尖的果脐。朝向镜头的一侧被挖开一个拱形窗口，完整的金黄果皮沿四周连续包边，切口依次露出油亮的黄色表皮、带纤维的白色海绵层、半透明的果肉。务必保留柠檬的完整外轮廓，海港就长在果实内部。\n\n从窗口望进去，三瓣饱满的柠檬果肉层层抬升，形成天然梯田。乳白色石屋沿果瓣的弧线错落而建，青绿色百叶窗、陶瓦屋顶、窄石阶一路通往中央的小海湾。果瓣之间的薄膜在逆光里像发亮的山脊。海湾盛满清透的淡金色气泡柠檬水，一艘白帆小船划出弯弯的尾波。码头上，两位穿亚麻衣服的成年果农正在交接一筐柠檬。左侧咖啡馆只写“PORTO”，右侧小船的船身只写“07”。两处小字都要附着在真实物体表面，近看可读。\n\n画面右前方放一杯真实尺寸的冰镇柠檬汽水，高度约占画面的三分之一，与巨型柠檬轻微重叠，避开海湾和小船。杯壁正面清晰印着白色大写无衬线字标“LIMORA”，只出现一次。杯中一片薄柠檬、一枝薄荷、三块透明冰块。让一小股汽水从海湾边缘越过果皮缺口，恰好落进杯口，溅起一圈细小水珠。水流必须从高处落到低处，入水点与杯口透视准确。\n\n采用高端微缩实景搭建与商业微距摄影的质感。左后方的夏日阳光穿过果粒和帆布，在桌面投下明亮的玻璃焦散。焦点堆栈让果皮、港口和杯身都清楚，远处的蓝绿色海面和天空柔和虚化。放大时能分辨果皮油腺、果粒内的汁囊、帆布经纬、麻绳绞纹、磨损的石阶、冰块内部的细裂纹，以及一颗倒映白帆的杯壁凝露。每种材质都呈现不同的细节，保留安静的大色块和自然阴影。\n\n整幅画面只出现“LIMORA”“PORTO”“07”三处文字。不要拼贴、分格、额外标题、水印、塑料玩具质感、重复建筑、漂浮物体或锐化白边。\n\n主角水果、海港、落入杯中的透明水流三者构成连贯的视线。保持水平海平线和自然透视。小镇像照片中真实的建筑，杜绝塑料模型感。\n竖幅安全区要求：上下边缘各留至少百分之八的呼吸空间，所有关键文字与主体在此范围内完整呈现。保留天然微观纹理，克制锐化，最高精度输出。"
   },
-  couture: {
-    number:'02   /   CHARACTER DESIGN',title:['一袭花裙，','三个视角。'],
-    brief:'把同一件礼服转过来看看。正面的珠链、侧面的薄纱层次和背后的交叉绑带，都画在这一张设定稿里。',
-    spec:'3456 × 2400 px · PNG',alt:'浅粉礼服角色的面部特写、发饰细节与正侧背三视图',
-    details:[
-      ['珠花发饰',0,13,450,'看花瓣的半透明边缘、垂下来的珍珠与发丝之间的层次。'],
-      ['蕾丝珠链',56,15,500,'领口的蝴蝶结与胸前的珠链，在局部特写和正面造型里都能找到。'],
-      ['后背绑带',97,20,460,'背面视角露出交叉绑带和蝴蝶结，侧边还给出了一组服装配色。']
-    ],
-    manifest:'couture',button:'复制设定稿预览指令',
-    note:'按原图规格预览一张设定稿的费用。三视图在同一张图里，重新生成时细节可能不同。',
-    request:'请用 $ai-image-batch-runner 的 examples/couture.tsv，按原作 gpt-image-2.6-sunburst、3456x2400、max、PNG，预览一张含正侧背三视图的角色设定稿。使用星途异步和新工作区目录，单价未知请明确说明，不提交。'
+  {
+    "id": "03-orbit",
+    "title": "最后一班飞船",
+    "kind": "电影剧照",
+    "group": "film",
+    "desc": "盐湖上有两道火光。一道从发射塔升空，另一道落在工程师的瞳孔里。短发、雀斑和眉尾的伤痕也成为下一组镜头的参考。",
+    "credit": "@iam_miharbi · Case 2",
+    "url": "https://github.com/mrchen1225/awesome-gpt-image-2-prompts/blob/2256224db4374b414dcefaf643d6552d9f7affe7/README.md#L187",
+    "ref": "",
+    "wide": false,
+    "size": "2400 × 3456",
+    "prompt": "竖幅 近似 2:3，单帧真人科幻电影剧照，无字。故事发生在盐湖上的轨道电梯港，风暴来临前的最后一班飞船刚刚升空。一位虚构的 34 岁东亚女性飞行工程师占画面左侧近景，从胸口以上入镜，脸占画面高度约三分之一。她站在浅浅的镜面盐湖里，从画面左侧微微仰头，瞳孔朝右上方升起的飞船，三分之二正脸，双眼都清楚。她有一张棱角清楚的短方脸、深棕色杏眼、平直粗眉、黑色齐下颌的短直发、左眉尾一小道竖直旧疤、鼻梁横跨一片淡雀斑，一只小银色圆环耳饰。她穿高领墨蓝飞行夹克，肩上并排两条窄橙色织带。脸颊挂着咸湿雾气，风吹乱额发，表情震惊而克制。\n远景右侧，一座向上直抵云层的巨型发射塔立在湖面，横向悬浮的发射轨道环绕塔身，远处的维修车只有芝麻大小。一枚飞船沿圆环中心刺入低垂的暗红云层，尾焰在水面拖出一条亮橙色的光路。强烈的橙红色逆光勾勒头发边缘，天空青灰色的反光照亮五官，眼眸中映着飞船的橙色亮点。35毫米电影摄影，保留真实皮肤纹理、雾中透视、细颗粒和大场面尺度，脸最清楚，远景可辨。不要头盔、护目镜、文字、标题、字幕、画框、其他近景人物或游戏渲染感。\n\n竖幅安全区要求：上下边缘各留至少百分之八的呼吸空间，所有关键文字与主体在此范围内完整呈现。保留天然微观纹理，克制锐化，最高精度输出。"
+  },
+  {
+    "id": "02-tea",
+    "title": "春山有信",
+    "kind": "中文海报",
+    "group": "art",
+    "desc": "沿着烫金的溪水，从白墙黛瓦一路走进茶杯。竖排的“春山有信”和右下角的品名、日期都由模型直接生成。",
+    "credit": "@liyue_ai · Case 4",
+    "url": "https://github.com/mrchen1225/awesome-gpt-image-2-prompts/blob/2256224db4374b414dcefaf643d6552d9f7affe7/README.md#L443",
+    "ref": "",
+    "wide": false,
+    "size": "2400 × 3456",
+    "prompt": "为一场虚构的江南春茶首发会设计一张美术馆级竖版中文品牌海报。近似 2:3 满版，视觉像真正印在压纹棉纸上的限量版画。米白纸面中央，一片细长的茶叶从左下斜向右上掀起，叶子的边缘有真实纸雕厚度与细小投影。整片叶子内部是一座微缩的青绿山水世界，层层茶田沿叶脉展开，一条暖金色的溪水以柔和的 S 形串起远山、白墙黑瓦的村落和左下角一只盛着淡绿茶汤的白瓷杯。茶山里只有一位戴草帽的采茶人在弯腰采茶。深松绿与青瓷色的细腻套色木刻，少量哑金烫印，大片干净留白，构图有呼吸感。\n中文排版本身就是画面的重要部分。左上留白区用极有力量的墨绿色行楷竖排四个大字，从上到下依次为“春山有信”。右下角在干净米白纸上横排两行清晰的深绿宋体小字，第一行“明前龙井”，第二行“四月六日”。文字必须逐字正确，不能重复，不能添加其他文字、印章或英文。标题不可挡住茶叶中的细节。不用外框、样机、桌面、二维码或水印。\n\n一眼先看清四个标题字和一整片茶叶，第二眼才发现山村与金色茶汤相连。金箔只做几处细小点睛，不可整片泛黄。枝头有极少的白茶花。\n竖幅安全区要求：上下边缘各留至少百分之八的呼吸空间，所有关键文字与主体在此范围内完整呈现。保留天然微观纹理，克制锐化，最高精度输出。"
+  },
+  {
+    "id": "01-tide",
+    "title": "潮汐 03",
+    "kind": "商品摄影",
+    "group": "brand",
+    "desc": "波峰在瓶盖之后停住。看一看粗糙石灰岩、金属颈环和透亮玻璃对同一束光的不同反应。这张图也是系列广告的参考图。",
+    "credit": "API Models · ecommerce-1",
+    "url": "https://github.com/apimodels/gpt-image-2-prompts/blob/980d100f3bd0f2cde4cf38835daeb742bf1cac65/prompts.json#L2-L16",
+    "ref": "",
+    "wide": false,
+    "size": "2400 × 3456",
+    "prompt": "为虚构香水品牌 TIDRA 拍摄一幅可以直接投放电商首屏的高端真实棚拍，竖版 近似 2:3，单品全身，镜头几乎与瓶身平齐，画面干净、明亮、有克制的雕塑感。唯一主角是一瓶浅海蓝色香水，瓶身正对镜头，占画面高度约六成，连瓶底和瓶盖完整入镜。它是厚底透明玻璃的扁平拱门形瓶，平直双侧，半圆形肩线，厚玻璃外缘折射出青色的光；瓶内极浅的水蓝色液体有清楚的液面。瓶口一圈细金色金属，顶上一颗宽扁、带天然细孔的米白色石灰岩圆柱盖。正面正中仅印一行深海军蓝无衬线大写字母“TIDRA”，下面极小一行“03”。绝不出现第三行文字或纸标签。\n瓶子稳稳立在一块湿润的乳白色石灰石上，周围是一指深的波光浅水。画面左上穿入一束清晨硬光，在白色背景和桌上折射出清晰流动的水波光斑，右侧用黑旗勾勒清晰玻璃边缘。石灰岩粗糙、玻璃锐利、水珠通透。色调限于清浅青蓝、海军蓝、暖象牙白和一丝金色。准确的接触阴影，真实焦散与轻微胶片颗粒。不放花、手、其他瓶子、外盒、海报大字或角标。拒绝磨皮塑料质感。\n\n让香水瓶正后方有一片弧形的、如海浪般弯起的薄透水幕，波峰在瓶盖左侧方悬停，幕边缘散成几颗定格的珍珠状水珠。主光穿越水幕，给石台留下一道波浪形亮纹。瓶身最重要，背景清透简洁，水不能挡住文字。\n竖幅安全区要求：上下边缘各留至少百分之八的呼吸空间，所有关键文字与主体在此范围内完整呈现。保留天然微观纹理，克制锐化，最高精度输出。"
+  },
+  {
+    "id": "05-campaign",
+    "title": "一瓶香水，四种光",
+    "kind": "系列广告",
+    "group": "brand",
+    "desc": "海浪、陶土拱门、裂冰和白兰花围绕同一款香水。用参考图对照四格里的 TIDRA、03、金色颈环和石质瓶盖。四种提案来自一张四宫格。",
+    "credit": "az9713 · Template 4",
+    "url": "https://github.com/az9713/nano-banana-prompts/blob/f8bc8c6e6e811b649c5ba95ce8947ddbf9ff85c0/README.md#L558",
+    "ref": "01-tide",
+    "wide": false,
+    "size": "2400 × 3456",
+    "prompt": "将参考图中同一瓶 TIDRA 03 香水拍摄为四张相互独立的品牌广告，装在一张竖版 近似 2:3 的四宫格样片上。严格两列两行，大小完全相等，每格均为竖幅成片，画面之间用极细白缝分开。每格只出现一瓶完整香水，正标朝向镜头，镜头与产品的相对高度逐格变化，瓶高分别占单格高度的六成左右。逐格精确还原原物的拱形厚底透明玻璃瓶身、石灰岩圆柱盖、细金颈环、淡青色液面。四瓶正面分别都要能逐字看清海军蓝“TIDRA”及其下小一号的“03”。不改变原包装轮廓、文字、字号比例和瓶盖材质。禁止额外排版。\n左上「潮汐」低角度，香水立在湿润的黑色火山岩上，背后一堵真实蓝绿色海浪像弧形玻璃定格，白色浪沫与飞溅水珠闪耀，不遮瓶身。\n右上「日晷」正面，香水放在赭石色石膏圆台上，暖陶色地中海拱门和一片棕榈叶的硬阴影构成简洁几何图形，强烈午后阳光投下金色玻璃焦散。\n左下「雪线」相机从正上方严格九十度俯拍，香水平躺在一块开裂的冰蓝浮冰上，瓶子自然地向右倾斜约二十度，碎冰晶和一支冷杉枝围绕边缘，深海蓝裂隙与白色冰霜质感清晰。\n右下「夜兰」深黑背景，香水立于深色反光桌面，一朵巨大的象牙白兰花像雕塑在背景舒展，窄束琥珀色轮廓光穿过透明瓶身，轻微凝露。\n四组光线和机位必须有明显差别，统一高级商业摄影，真实阴影、玻璃反射与接触点。标签以外绝不出现任何中文、场景名、编号或水印。\n\n不要沿用原图的弧形水幕和白色石台。每一格保留标签周围的净空，干净锐利的真实玻璃折射，不同环境在玻璃边缘投下不同颜色的反光。"
+  },
+  {
+    "id": "04-return",
+    "title": "归途",
+    "kind": "人物分镜",
+    "group": "film",
+    "desc": "雨夜车窗、维修间与雪山日出。用上一幕的工程师作参考，观察她的眉疤、短发和雀斑怎样随表情、角度和光线变化。三个镜头来自一张分镜稿。",
+    "credit": "@mehvishs25 · Case 80",
+    "url": "https://github.com/PhiMaker5/awesome-gpt-image-2.5-prompts/blob/925ff7131471d6841b505eb5d16f57b2e04a8bd3/README.md#L1661",
+    "ref": "03-orbit",
+    "wide": false,
+    "size": "2400 × 3456",
+    "prompt": "以所附科幻电影剧照中这位虚构的成年女性飞行工程师为唯一人物参考，创作同一部电影接下来的三帧。必须是一张竖版 近似 2:3 的电影摄影接触印样，从上至下三个等高横幅镜头，边缘水平对齐，镜头之间只有一条很细的黑色分隔线。三帧是同一位34岁的东亚女性，严格保留原图脸型、鼻唇比例、眼型、浅雀斑、参考图中人物右眉靠眉尾处的竖向旧伤痕（正面看在画面左侧，切勿镜像）、小银圈耳环和齐下巴黑短发。原图只提供人物身份，不要复用原图构图、回头姿势或发射塔背景。每帧都要清楚看到五官，每张脸的高度超过单格一半。每帧只有她一个人。\n上格，一辆穿越雨夜老城区的老式蓝色电车内部，窗外仅有沿街店铺暖光和石墙。她仍穿带双橙色肩条的墨蓝夹克，身体侧向车窗，三分之二侧脸贴近玻璃，眼神失落地向下，脸在画面右方，窗外雨珠与远处路灯的拖影分明，绝无高塔、圆环、火箭。\n中格，深夜温暖的旧机械维修间。她脱下夹克，身着灰白工作背心外搭军绿工装衬衫，俯身靠近台灯，近乎正脸在画面中央，视线越过手里一枚黄铜罗盘，神情专注。钨丝灯照亮雀斑，后方散焦工具架。\n下格，暴风雪后的清晨雪山顶。她穿橙色保暖冲锋衣，帽子垂在背后，人物在画面左侧，短发被风吹起，三分之二正脸抬头朝镜头右上方，露出终于释怀的轻微笑容，右后方一架远去的飞行器与粉金色日出。\n统一35毫米实拍、自然皮肤、细胶片颗粒，但光线和动作随剧情变化。三格不要重复相同脸部贴图，不要头盔、遮眼装备、字幕、标题、文字、边框或其他人。\n\n三帧都要像在不同外景地实际拍摄，横向分割，禁止克隆同一张人脸贴上去。第一格头顶与第三格面部不要靠近画布最外缘。保留皮肤表面细节和自然光影。"
+  },
+  {
+    "id": "06-atlas",
+    "title": "可可的一生",
+    "kind": "知识图解",
+    "group": "art",
+    "desc": "用一幅植物剖面与六幅工艺小画，把从果实到可可浆的过程放进一页图鉴。可对照原提示词检查标题、标签和排布。正式科普使用前还需专业校审。",
+    "credit": "@MrLarus · Case 39",
+    "url": "https://github.com/mrchen1225/awesome-gpt-image-2-prompts/blob/2256224db4374b414dcefaf643d6552d9f7affe7/README.md#L757",
+    "ref": "",
+    "wide": true,
+    "size": "3456 × 2400",
+    "prompt": "横向构图，接近 3:2，精美的可可植物学博物图鉴，整幅是一张完整、平展、正视的横版奶油色细纹纸。直接输出画面，绝不要桌面或书本样机。所有内容都要包裹在纸面内部。画幅四周留宽阔的空白，距离画布四边各约十分之一处有一圈完整的极细橄榄绿装帧线，四角是极小的金棕色可可花纹饰，所有字和图都在细线以内。\n\n左半部分为十九世纪手绘自然史植物插图，用精细钢笔刻线和通透的水彩层层罩染。上部居中印一行稳重而醒目的墨棕色宋体标题“可可的一生”，给标题上下各留足一行空白。标题下方占据左侧大部分空间的是结在树干上的两颗可可果，一颗完整的深酒红色成熟果，一颗金橙色纵向剖开，清晰展示厚实的纵棱果壳和紧密排列的乳白果肉，再切开其中一粒，露出紫褐色种子内芯。配深祖母绿色的可可树叶与几朵细小粉白花，精确的叶脉和自然立体阴影，具有收藏级老版植物图谱的美感。左侧除了标题绝无文字。\n\n右半部分排成严格两列、三行的小型工艺插图。每格只有一幅独立、刻画具体的水彩小画和画面正下方一行规范清晰、大小统一的深褐宋体标签。各自四周留白，不接触装帧线。第一行左，一只戴帆布手套的手从树上摘下金黄熟果，标签“01 采收”。第一行右，盛满湿豆的木箱盖着半掀的宽大香蕉叶，标签“02 发酵”。第二行左，竹晒架上铺满成排棕色可可豆，标签“03 干燥”。第二行右，旋转的金属烘豆滚筒里可见可可豆，标签“04 烘焙”。第三行左，一粒烘焙豆旁散落几片薄壳和深褐色碎粒，标签“05 去壳”。第三行右，一台手摇石磨向小陶碗流出亮泽浓稠的巧克力色可可浆，标签“06 研磨”。\n\n整张画只允许这一个标题与六个短标签，不添加其他汉字、英文、说明、编号、注释、商标或水印。以结构清楚、文字精确和纸张留白为第一要求，最后一行小字下方仍有宽阔留白，标题和标签绝不贴边。"
+  },
+  {
+    "id": "08-couture",
+    "title": "花与薄纱",
+    "kind": "角色设定",
+    "group": "film",
+    "desc": "从发饰的珠链到背部交叉绑带，细节和正、侧、背三视图同页呈现。观察同一件礼服的裙摆层次如何随着视角展开。",
+    "credit": "",
+    "url": "",
+    "ref": "",
+    "wide": true,
+    "size": "3456 × 2400",
+    "prompt": "一位仙气优雅的少女角色设计图,黑色秀发盘成慵懒发髻,几缕碎发垂落,发间点缀淡粉立体花朵与珍珠流苏发饰。灰紫色朦胧大眼睛,眼神温柔,脸颊晕染淡淡腮红,眼下有小泪痣,唇色淡粉,皮肤白皙通透。佩戴精致珍珠吊坠耳环。身穿淡粉色挂脖吊带连衣裙,领口系蕾丝蝴蝶结,胸前缀珠链与花朵装饰,裙身层叠荷叶边薄纱,前短后长的不对称裙摆轻盈飘逸,露背绑带设计。脚穿同色系系带厚底高跟鞋,脚踝缠绕珍珠链。整体色调柔和的浅粉与淡紫灰,纯色背景,画面包含面部特写与正面、侧面、背面全身三视图,角色设定图风格,超高清细节,精致唯美,仙气梦幻,8k。"
   }
-};
-const el=id=>document.getElementById(id),zoom=el('zoom');
-let scene,position;
-function crop(detail){
-  const [label,x,y,scale]=detail, frame=document.createElement('span'),img=document.createElement('img');
-  frame.className='crop';
-  frame.style.setProperty('--x',x+'%');
-  frame.style.setProperty('--y',y+'%');
-  frame.style.setProperty('--scale',scale+'%');
-  img.src=scene+'.png';img.alt='';frame.append(img);
-  return frame;
-}
-function inspect(i){
-  const details=cases[scene].details;
-  position=(i+details.length)%details.length;
-  const item=details[position];
-  el('caption').textContent=item[0];el('why').textContent=item[4];
-  el('focus').replaceChildren(crop(item));
-  if(!zoom.open)zoom.showModal();
-}
-function select(key){
-  const data=cases[key];scene=key;
-  document.body.classList.toggle('rose',key==='couture');
-  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.case===key)));
-  const line=document.createElement('span');line.textContent=data.title[1];
-  el('title').replaceChildren(data.title[0],line);
-  for(const id of ['number','brief','spec','note'])el(id).textContent=data[id];
-  el('art').href=key+'.png';el('hero').src=key+'.jpg';el('hero').alt=data.alt;
-  el('source').href='../'+key+'.txt';el('list').href='../'+data.manifest+'.tsv';
-  el('copy').textContent=data.button;el('status').textContent='';el('manual').hidden=true;
-  el('details').replaceChildren(...data.details.map((item,i)=>{
-    const button=document.createElement('button');button.append(crop(item),item[0]);button.onclick=()=>inspect(i);return button;
-  }));
-}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>select(b.dataset.case));
-el('close').onclick=()=>zoom.close();
-el('prev').onclick=()=>inspect(position-1);
-el('next').onclick=()=>inspect(position+1);
-zoom.onkeydown=event=>{
-  if(event.key==='ArrowLeft')inspect(position-1);
-  if(event.key==='ArrowRight')inspect(position+1);
-};
-el('copy').onclick=async()=>{
-  const key=scene,text=cases[key].request;
-  try{
-    await navigator.clipboard.writeText(text);
-    if(scene===key)el('status').textContent='已复制。粘贴到 Codex 即可预览。';
-  }catch{
-    if(scene!==key)return;
-    el('manual').hidden=false;el('manual').value=text;el('manual').select();
-    el('status').textContent='已选中指令，请手动复制。';
-  }
-};
-select('harbor');
+]
 </script>
-</body>
-</html>
+<script>
+const items=JSON.parse(document.getElementById("catalog").textContent);
+const el=id=>document.getElementById(id),panel=el('panel'),all=el('works');
+let group='all',active,refShown;
+const path=item=>'previews/'+item.id+'.jpg';
+el('hd').onclick=()=>{el('pack').open=true};
+const shown=()=>items.filter(a=>group==='all'||a.group===group);
+for(const item of items){
+ const card=document.createElement('button');
+ card.className='card'+(item.wide?' horizontal':'');card.dataset.group=item.group;
+ const frame=document.createElement('span'),image=document.createElement('img');
+ frame.className='frame';image.alt=item.title;image.src=path(item);frame.append(image);
+ const line=document.createElement('span'),name=document.createElement('b'),kind=document.createElement('em');
+ line.className='line';name.textContent=item.title;kind.textContent=item.kind;line.append(name,kind);
+ card.append(frame,line);card.onclick=()=>select(item);all.append(card);
+}
+for(const button of document.querySelectorAll('nav button'))button.onclick=()=>{
+ group=button.dataset.group;
+ for(const card of all.children)card.hidden=group!=='all'&&group!==card.dataset.group;
+ for(const other of document.querySelectorAll('nav button'))other.setAttribute('aria-pressed',String(other===button));
+};
+function showArt(){
+ const item=refShown?items.find(i=>i.id===active.ref):active;
+ el('art').src=path(item);el('art').alt=item.title;
+ el('ref').textContent=refShown?'返回改图':'对照参考图';
+ el('spec').textContent=(refShown?'参考图 · ':'')+item.title+'　/　原图 '+item.size+' px　/　max';
+}
+function select(item){
+ active=item;refShown=false;showArt();
+ const a=shown();el('counter').textContent=String(a.indexOf(item)+1).padStart(2,'0')+' / '+String(a.length).padStart(2,'0');
+ el('title').textContent=item.title;el('desc').textContent=item.desc;
+ el('category').textContent=item.kind+'　/　'+(item.ref?'参考图改图':'文生图');
+ el('copy').textContent=item.ref?'复制改图提示词':'复制提示词';
+ el('ref').hidden=!item.ref;el('prompt').textContent=item.prompt;el('note').textContent='';
+ el('source').hidden=!item.url;el('source').href=item.url;el('source').textContent='创意参考　'+item.credit+' ↗';
+ if(!panel.open)panel.showModal();
+ panel.scrollTop=0;document.querySelector('aside').scrollTop=0;
+}
+el('ref').onclick=()=>{refShown=!refShown;showArt()};
+function shift(delta){const list=shown();select(list[(list.indexOf(active)+delta+list.length)%list.length])}
+el('prev').onclick=()=>shift(-1);el('next').onclick=()=>shift(1);el('close').onclick=()=>panel.close();
+panel.onkeydown=e=>{if(e.key==='ArrowLeft')shift(-1);if(e.key==='ArrowRight')shift(1)};
+el('copy').onclick=async()=>{
+ const item=active;
+ const hint=item.ref?'，请附上高清包里的 '+item.ref+'.png 作为参考图。':'。';
+ try{await navigator.clipboard.writeText(item.prompt);if(item===active)el('note').textContent='已复制'+hint}
+ catch{if(item!==active)return;document.querySelector('aside details').open=true;const r=document.createRange();r.selectNodeContents(el('prompt'));getSelection().removeAllRanges();getSelection().addRange(r);el('note').textContent='已选中，请手动复制'+hint}
+};
+</script></body></html>

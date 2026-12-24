@@ -94,6 +94,19 @@ class UpdateTests(unittest.TestCase):
         self.http.assert_not_called()
         self.assertFalse(cli("rollback")["available"])
 
+    def test_separate_portfolio_does_not_change_update_target(self):
+        for name in ("Sunburst-Max-8.zip", "SHA256SUMS"):
+            self.metadata["assets"].insert(0, dict(name=name, state="uploaded", digest="sha256:" + "1" * 64,
+                                                   browser_download_url=self.url.rsplit("/", 1)[0] + "/" + name))
+        self.assertEqual(update.run(self.root, "check")["sha256"], self.zip_sha)
+        self.metadata["body"] += " " + "1" * 64
+        with self.assertRaises(update.UpdateError):
+            self.apply()
+        self.assertTrue(all(c.args[0] == update.LATEST for c in self.http.call_args_list))
+        self.metadata["body"] = self.zip_sha
+        self.assertEqual(self.apply()["installed"], "1.2.1")
+        self.assertEqual(self.http.call_args.args[0], self.url)
+
     def test_preview_and_explicit_confirmation(self):
         for operation in ("check", "apply"):
             preview = update.run(self.root, operation, "v1.2.1")

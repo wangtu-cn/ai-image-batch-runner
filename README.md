@@ -4,21 +4,35 @@
 
 [打开 Skill 目录](skills/ai-image-batch-runner) · [查看正式发布版本](https://github.com/wangtu-cn/ai-image-batch-runner/releases)
 
-## 两张 Sunburst 实测作品
+## Sunburst 实测画册 · 8 张作品
 
-### 一颗柠檬，一座海港
+走进柠檬里的海港，看看工程师瞳孔中的火光，再沿着金色茶溪读一幅中文海报。点图看大图，点标题看实际提示词。
 
-[<img src="skills/ai-image-batch-runner/examples/gallery/harbor.jpg" width="480" alt="柠檬里藏着一座微缩海港，汽水从港湾落入玻璃杯">](skills/ai-image-batch-runner/examples/gallery/harbor.png)
+| 饮品广告 | 电影剧照 | 中文海报 |
+| :---: | :---: | :---: |
+| [![柠檬海港](skills/ai-image-batch-runner/examples/gallery/previews/07-harbor.jpg)](skills/ai-image-batch-runner/examples/gallery/previews/07-harbor.jpg) | [![最后一班飞船](skills/ai-image-batch-runner/examples/gallery/previews/03-orbit.jpg)](skills/ai-image-batch-runner/examples/gallery/previews/03-orbit.jpg) | [![春山有信](skills/ai-image-batch-runner/examples/gallery/previews/02-tea.jpg)](skills/ai-image-batch-runner/examples/gallery/previews/02-tea.jpg) |
+| [柠檬海港 · 提示词](skills/ai-image-batch-runner/examples/gallery/prompts/07-harbor.txt) | [最后一班飞船 · 提示词](skills/ai-image-batch-runner/examples/gallery/prompts/03-orbit.txt) | [春山有信 · 提示词](skills/ai-image-batch-runner/examples/gallery/prompts/02-tea.txt) |
 
-放大找找咖啡馆的 **PORTO**、船身的 **07** 和杯壁的 **LIMORA**。三处文字都来自同一张生成图。[原始提示词](skills/ai-image-batch-runner/examples/harbor.txt) · [2560 × 3200 原图](skills/ai-image-batch-runner/examples/gallery/harbor.png)
+**一张参考图能延展出什么？** 对照《潮汐 03》和四格广告，看看不同布光下的瓶盖、金色颈环与字标。再对照《最后一班飞船》和《归途》，观察同一角色在三个镜头中的眉疤和雀斑。四格广告与三联分镜各是一张图。
 
-### 一袭花裙，三个视角
+| 商品摄影 | 系列广告 | 人物分镜 |
+| :---: | :---: | :---: |
+| [![潮汐 03](skills/ai-image-batch-runner/examples/gallery/previews/01-tide.jpg)](skills/ai-image-batch-runner/examples/gallery/previews/01-tide.jpg) | [![一瓶香水，四种光](skills/ai-image-batch-runner/examples/gallery/previews/05-campaign.jpg)](skills/ai-image-batch-runner/examples/gallery/previews/05-campaign.jpg) | [![归途](skills/ai-image-batch-runner/examples/gallery/previews/04-return.jpg)](skills/ai-image-batch-runner/examples/gallery/previews/04-return.jpg) |
+| [潮汐 03 · 提示词](skills/ai-image-batch-runner/examples/gallery/prompts/01-tide.txt) | [一瓶香水，四种光 · 提示词](skills/ai-image-batch-runner/examples/gallery/prompts/05-campaign.txt) | [归途 · 提示词](skills/ai-image-batch-runner/examples/gallery/prompts/04-return.txt) |
 
-[![礼服角色的面部特写、珠花发饰与正侧背三视图](skills/ai-image-batch-runner/examples/gallery/couture.jpg)](skills/ai-image-batch-runner/examples/gallery/couture.png)
+**横向大画面**　从一页可可工艺图鉴到一张礼服设定稿，放大查看文字、材质和多视角细节。
 
-一张图里同时展示角色面部、配饰和正侧背三视图。看看蕾丝、薄纱和珠链在不同角度的表现。[原始提示词](skills/ai-image-batch-runner/examples/couture.txt) · [3456 × 2400 原图](skills/ai-image-batch-runner/examples/gallery/couture.png)
+| 知识图解 | 角色设定 |
+| :---: | :---: |
+| [![可可的一生](skills/ai-image-batch-runner/examples/gallery/previews/06-atlas.jpg)](skills/ai-image-batch-runner/examples/gallery/previews/06-atlas.jpg) | [![花与薄纱](skills/ai-image-batch-runner/examples/gallery/previews/08-couture.jpg)](skills/ai-image-batch-runner/examples/gallery/previews/08-couture.jpg) |
+| [可可的一生 · 提示词](skills/ai-image-batch-runner/examples/gallery/prompts/06-atlas.txt) | [花与薄纱 · 提示词](skills/ai-image-batch-runner/examples/gallery/prompts/08-couture.txt) |
 
-两张作品均由 `gpt-image-2.6-sunburst` 以 `max` 画质生成。以上为实际交付尺寸。提示词中的 8K 是创作要求。安装后打开 `examples/gallery/index.html` 即可离线放大细节。
+### 如何使用画册
+
+- **离线看图**　安装后打开 `examples/gallery/index.html`，可以筛选作品、复制提示词、切换参考图。浏览与复制无需密钥，不会提交生图请求。
+- **查看高清原图**　独立作品包 `Sunburst-Max-8.zip` 可在对应版本的[发布页](https://github.com/wangtu-cn/ai-image-batch-runner/releases)查找。解压到工作区，打开 `portfolio/index.html`。原图包无需安装，请放在 Skill 目录之外。
+- **复用案例**　对 Codex 说“用《春山有信》的构图，换成桂花乌龙，只做一张，先看提示词和费用”。内置 `examples/gallery/generate.tsv` 和 `landscape.tsv` 分别对应四张竖图与两张横图。高清包内的 `portfolio/edits.tsv` 配有两张改图所需的原始参考。
+- **画质与来源**　八张均使用 `gpt-image-2.6-sunburst` 和 `max`。交付 PNG 为 2400 × 3456 或 3456 × 2400，经过网关裁切与缩放。提示词中的 8K 仅为创作要求。各图创意来源见画册详情。《潮汐 03》改编自 [API Models 商品摄影提示结构](https://github.com/apimodels/gpt-image-2-prompts)，调整了商品、场景和布光，原资料采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
 
 ## 第一次使用
 
@@ -39,7 +53,7 @@ python3 -B scripts/welcome.py
 python3 -B scripts/run_image_edit_batch.py --async --manifest examples/campaign.tsv --out-dir /path/to/workspace/campaign --size 1024x1536 --quality low --preview
 ```
 
-- 这三张延展方案以海港广告预览图为参考，尚未生成。在空输出目录中计划新提交 3 张，预览实际提交 0 张。按 2026-12-24 星途同规格历史样本折扣前每张 0.201 美元估算，合计约 0.603 美元。此参考值仅用于星途异步 `gpt-image-2.6-sunburst`、1024×1536、low、PNG 的生图或改图。账户费率、折扣与服务价格可能变化，以账单为准。
+- 这三张延展方案以旧版海港广告预览图为参考，尚未生成。在空输出目录中计划新提交 3 张，预览实际提交 0 张。按 2026-12-24 星途同规格历史样本折扣前每张 0.201 美元估算，合计约 0.603 美元。此参考值仅用于星途异步 `gpt-image-2.6-sunburst`、1024×1536、low、PNG 的生图或改图。账户费率、折扣与服务价格可能变化，以账单为准。
 - 其他规格单价未知时不显示金额。提供每张美元单价可加 `--unit-price-usd 0.15`，这时 3 张预计 0.45 美元。预览默认按星途 www 地址规划，其他兼容服务请用 `--preview-base-url` 指定公开 HTTPS API 基址。
 - 两个入口均支持预览。使用与正式执行相同的选项，包含跳过、覆盖、补交或参考图复用。核对费用和授权后，移除预览专用参数，加 `--expect-plan <本次 plan_id>`。清单内容、目标、请求方式或新提交范围变化时会停止。预览不锁定费率或账户。为兼容旧脚本，直接运行原命令仍可收费提交。
 - 原单恢复 `--resume` 不新提交。需要核实的旧订单和未发出的行单独列出。没有新费用估算不能说明历史订单免费。
@@ -56,6 +70,8 @@ python3 -B "/path/to/ai-image-batch-runner/scripts/update.py" rollback
 ```
 
 更多操作见 [Skill 使用说明](skills/ai-image-batch-runner/SKILL.md)。开发维护时，在仓库根目录先暂存准备随包交付的新文件，运行 `python3 tools/refresh_manifest.py` 更新两份校验清单，再执行 `python3 -B -m unittest discover -s tests`。
+
+发布时将安装 ZIP、独立作品包与 `SHA256SUMS` 分为三个附件。发布说明正文只列安装 ZIP 的 SHA-256，两个包的完整校验值放在 `SHA256SUMS`。升级器只下载安装 ZIP，正文存在不同摘要时会停止更新。
 
 ## 进度和耗时排查
 
