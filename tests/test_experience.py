@@ -166,3 +166,20 @@ class ExperienceTests(unittest.TestCase):
                 patch.object(runner, "new_state", side_effect=AssertionError("planned")), \
                 self.assertRaisesRegex(RuntimeError, "Plan changed"):
             runner.execute(self.args("--async", "--expect-plan", approved, edit=True))
+
+    def test_showcase_preview_only_and_original_specs(self):
+        examples = welcome.EXAMPLES
+        self.assertEqual([Path(p).stem for p in welcome.welcome()["previews"]], ["harbor", "couture"])
+        for name, size in (("harbor", "2560x3200"), ("couture", "3456x2400")):
+            original = (examples / "gallery" / (name + ".png")).read_bytes()
+            actual = "x".join(str(int.from_bytes(original[i:i+4], "big")) for i in (16, 20))
+            self.assertEqual(actual, size)
+            sample = self.plan("--async", "--manifest", str(examples / (name + ".tsv")),
+                               "--size", size, "--quality", "max")
+            self.assertEqual(sample["new_submissions"], 1)
+            self.assertIsNone(sample["cost"]["estimated_total_usd"])
+        ad = self.plan("--async", "--manifest", str(examples / "campaign.tsv"),
+                       "--size", "1024x1536", "--quality", "low", edit=True)
+        self.assertEqual((ad["new_submissions"], ad["temporary_uploads"]), (3, 0))
+        self.assertEqual(ad["cost"]["estimated_total_usd"], "0.603")
+        self.assertFalse(self.out.exists())

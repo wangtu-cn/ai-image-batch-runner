@@ -4,9 +4,21 @@
 
 [打开 Skill 目录](skills/ai-image-batch-runner) · [查看正式发布版本](https://github.com/wangtu-cn/ai-image-batch-runner/releases)
 
-| 原图 | 薄荷绿 | 蔷薇粉 | 薰衣草紫 |
-|---|---|---|---|
-| ![深海蓝原图](skills/ai-image-batch-runner/examples/gallery/orange.png) | ![薄荷绿改图](skills/ai-image-batch-runner/examples/gallery/mint.png) | ![蔷薇粉改图](skills/ai-image-batch-runner/examples/gallery/pink.png) | ![薰衣草紫改图](skills/ai-image-batch-runner/examples/gallery/lavender.png) |
+## 两张 Sunburst 实测作品
+
+### 一颗柠檬，一座海港
+
+[<img src="skills/ai-image-batch-runner/examples/gallery/harbor.jpg" width="480" alt="柠檬里藏着一座微缩海港，汽水从港湾落入玻璃杯">](skills/ai-image-batch-runner/examples/gallery/harbor.png)
+
+放大找找咖啡馆的 **PORTO**、船身的 **07** 和杯壁的 **LIMORA**。三处文字都来自同一张生成图。[原始提示词](skills/ai-image-batch-runner/examples/harbor.txt) · [2560 × 3200 原图](skills/ai-image-batch-runner/examples/gallery/harbor.png)
+
+### 一袭花裙，三个视角
+
+[![礼服角色的面部特写、珠花发饰与正侧背三视图](skills/ai-image-batch-runner/examples/gallery/couture.jpg)](skills/ai-image-batch-runner/examples/gallery/couture.png)
+
+一张图里同时展示角色面部、配饰和正侧背三视图。看看蕾丝、薄纱和珠链在不同角度的表现。[原始提示词](skills/ai-image-batch-runner/examples/couture.txt) · [3456 × 2400 原图](skills/ai-image-batch-runner/examples/gallery/couture.png)
+
+两张作品均由 `gpt-image-2.6-sunburst` 以 `max` 画质生成。以上为实际交付尺寸。提示词中的 8K 是创作要求。安装后打开 `examples/gallery/index.html` 即可离线放大细节。
 
 ## 第一次使用
 
@@ -14,9 +26,9 @@
 
 > 帮我安装这个 Skill（粘贴地址），检查本地版本和文件完整性。先打开免费案例，暂不配置密钥、不生图。
 
-安装后如果需要，重新加载 Skill。你也可以双击安装目录中的 `examples/gallery/index.html`，离线切换配色并复制指令。要试试自己的图，附上原图后直接说。
+安装后如果需要，重新加载 Skill。要试试自己的商品，附上原图后直接说。
 
-> 保留产品和光影，背景分别换成薄荷绿、粉色和薰衣草紫。帮我预览要做几张、预计多少钱，先不上传、不提交。
+> 请保留产品外形、包装和品牌字标，按上新海报、微距特写和菜单配图分别设计一张。先给我看三条提示词和费用预览，不上传、不提交。
 
 ## 预览费用
 
@@ -24,10 +36,10 @@
 
 ```bash
 python3 -B scripts/welcome.py
-python3 -B scripts/run_image_edit_batch.py --async --manifest examples/edits.tsv --out-dir /path/to/workspace/colors --size 1024x1536 --quality low --preview
+python3 -B scripts/run_image_edit_batch.py --async --manifest examples/campaign.tsv --out-dir /path/to/workspace/campaign --size 1024x1536 --quality low --preview
 ```
 
-- 在空输出目录中，内置三色案例计划新提交 3 张，预览实际提交 0 张。按 2026-12-24 星途同规格历史样本折扣前每张 0.201 美元估算，合计约 0.603 美元。此参考值仅用于星途异步 `gpt-image-2.6-sunburst`、1024×1536、low、PNG 的生图或改图。账户费率、折扣与服务价格可能变化，以账单为准。
+- 这三张延展方案以海港广告预览图为参考，尚未生成。在空输出目录中计划新提交 3 张，预览实际提交 0 张。按 2026-12-24 星途同规格历史样本折扣前每张 0.201 美元估算，合计约 0.603 美元。此参考值仅用于星途异步 `gpt-image-2.6-sunburst`、1024×1536、low、PNG 的生图或改图。账户费率、折扣与服务价格可能变化，以账单为准。
 - 其他规格单价未知时不显示金额。提供每张美元单价可加 `--unit-price-usd 0.15`，这时 3 张预计 0.45 美元。预览默认按星途 www 地址规划，其他兼容服务请用 `--preview-base-url` 指定公开 HTTPS API 基址。
 - 两个入口均支持预览。使用与正式执行相同的选项，包含跳过、覆盖、补交或参考图复用。核对费用和授权后，移除预览专用参数，加 `--expect-plan <本次 plan_id>`。清单内容、目标、请求方式或新提交范围变化时会停止。预览不锁定费率或账户。为兼容旧脚本，直接运行原命令仍可收费提交。
 - 原单恢复 `--resume` 不新提交。需要核实的旧订单和未发出的行单独列出。没有新费用估算不能说明历史订单免费。
@@ -118,6 +130,6 @@ python3 scripts/run_image_batch.py --async --manifest examples/manifest.tsv --ou
 
 - 准备 Python 3.9 或更新版本，以及星途 AI 的**生图专属 Key**。Python 脚本只使用标准库。
 - macOS 和 Linux 用户按 Codex 给出的命令在自己的终端录入 Key。输入会隐藏，Key 保存在本机私有配置中。Windows 用户可在本机设置 `XINGTU_IMAGE_API_KEY` 用户环境变量。
-- 示例只生成一张橙子插画。生图和改图请求按你的 API 账户计费。提示词和改图素材会发送给所配置的 API 服务。
+- 原版 examples/manifest.tsv 仍保留单张基础练习。生图和改图请求按你的 API 账户计费。提示词和改图素材会发送给所配置的 API 服务。
 
 批量清单格式、改图方法和其他兼容服务的配置请看 [SKILL.md](skills/ai-image-batch-runner/SKILL.md)。

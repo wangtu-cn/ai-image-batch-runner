@@ -1,81 +1,210 @@
 <!doctype html>
 <html lang="zh-CN">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>一颗橙子的三种配色 · 星途批量生图</title>
+<title>星途影集 · Sunburst 实测作品</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f8f6ef;color:#172c39;font:16px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
-main{width:min(1120px,92%);margin:auto;padding:26px 0 32px}header,footer,figcaption,.colors{display:flex;align-items:center;justify-content:space-between;gap:10px}
-header{font-weight:700;padding-bottom:20px;border-bottom:1px solid #d4d5cb}
-small,figcaption,footer{font-size:13px;color:#525f60;font-weight:500}header small{color:#1a604c}header small:before{content:'●';margin-right:7px}
-.brand{display:flex;align-items:center;gap:10px}.brand:before{content:'✳';font-size:28px;color:#c34b13;line-height:1}
-section{display:grid;grid-template-columns:1fr 1.85fr;align-items:center;gap:5%;margin:clamp(28px,5vw,74px) 0}
-h1{font-size:clamp(34px,3.6vw,54px);line-height:1.19;letter-spacing:-.04em;margin:15px 0 20px}b{color:#b64510}p{margin:0 0 24px;color:#49565d}
-.eyebrow{font:600 12px monospace;letter-spacing:.14em;color:#995232}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}figure{margin:0;min-width:0}img{display:block;width:100%;height:auto;aspect-ratio:2/3;border-radius:12px}
-figcaption{margin-top:10px}a{color:inherit;text-underline-offset:4px}button{font:inherit;font-size:14px;color:inherit;cursor:pointer;background:none;border:1px solid #c5c8c2;border-radius:30px;min-height:44px}
-.colors{gap:6px}.colors button{padding:8px 3px;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
-button:before{content:'';width:14px;height:14px;background:var(--tone);border-radius:50%;border:1px solid #0001}
-button[aria-pressed=true]{background:white;border-color:#172c39;box-shadow:inset 0 0 0 1px}
-button:hover{border-color:#172c39}button:focus-visible,a:focus-visible{outline:3px solid #b64510;outline-offset:3px}
-aside{margin:24px 0 12px;border-left:3px solid #df6826;padding:0 0 0 14px;font-size:15px;line-height:1.7}
-#copy{width:100%;font-weight:600;background:#172c39;color:white;border:none;border-radius:9px}
-#copy:hover{background:#294656}#copy:before{display:none}
-footer{border-top:1px solid #d4d5cb;padding-top:18px;flex-wrap:wrap}footer button{border:0;text-decoration:underline;text-underline-offset:4px;padding:0 4px}footer button:before{display:none}
-@media(max-width:900px){section{grid-template-columns:1fr 1.38fr;gap:3%}.colors button{font-size:13px}}
-@media(max-width:740px){main{width:min(92%,520px);padding-top:18px}section{display:flex;flex-direction:column;align-items:stretch;gap:0}article{display:contents}
-h1{font-size:clamp(28px,7vw,37px);margin:8px 0 12px}br{display:none}p{font-size:14px;margin-bottom:18px}.pair{margin:0 0 18px;grid-row:1}.colors,aside,#copy{order:1}header{font-size:14px}small,header small,figcaption{font-size:12px}.pair{gap:8px}aside{margin-top:18px}}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f7f6ef;--muted:#adc4c3;--accent:#ffdf65;--line:#ffffff2a;--paper:#09252a;--wash:#17494b}
+body.rose{--paper:#241d2d;--wash:#593b50;--muted:#d6bfd0;--accent:#ffc2d4}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 78% 25%,var(--wash),transparent 60%),var(--paper);font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+button,a{font:inherit;color:inherit;cursor:pointer}
+button{background:none;border:0;padding:0}
+a{text-underline-offset:4px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+img{display:block;width:100%}
+main{width:min(1170px,92%);margin:auto}
+header,nav,.brand,.meta,.actions,.details,.folio,footer,.controls{display:flex;align-items:center}
+header,footer,.folio,.controls{justify-content:space-between}
+header{min-height:82px;border-bottom:1px solid var(--line);gap:18px}
+.brand{gap:11px;font-weight:700;font-size:19px;letter-spacing:.06em}
+.brand svg{width:32px;fill:var(--accent)}
+nav{gap:6px;padding:4px;border-radius:40px;background:#0003;border:1px solid var(--line)}
+nav button{min-height:36px;padding:0 22px;color:var(--muted);font-size:14px;border-radius:30px}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:650}
+.local{font-size:13px;color:var(--muted)}
+.local:before{content:"";display:inline-block;background:var(--accent);width:7px;height:7px;border-radius:50%;margin-right:8px}
+article{display:grid;grid-template-columns:42% 52%;justify-content:space-between;align-items:center;padding:clamp(24px,4vh,54px) 0}
+.intro{display:contents}
+.copy{grid-column:1;grid-row:1;align-self:end}
+.choices{grid-column:1;grid-row:2;align-self:start}
+figure{margin:0;grid-row:1/3;grid-column:2;justify-self:center;max-width:100%;width:min(100%,max(425px,59vh))}
+#art{overflow:hidden;border-radius:16px;display:block;cursor:zoom-in;position:relative}
+#art img{aspect-ratio:4/5}
+#art span{position:absolute;right:16px;bottom:15px;background:#07191dc9;color:white;padding:7px 14px;border-radius:30px;font-size:13px;backdrop-filter:blur(10px)}
+.meta{gap:11px;font:600 12px/1.6 ui-monospace,monospace;letter-spacing:.1em;color:var(--accent)}
+.meta:before{content:"";width:30px;height:1px;background:currentColor}
+h1{font-family:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",serif;font-size:clamp(42px,5.1vw,72px);font-weight:700;line-height:1.18;letter-spacing:.02em;margin:18px 0 16px}
+h1 span{display:block;color:var(--accent)}
+p{margin:0;font-size:16px;line-height:1.85;color:var(--muted)}
+.folio,footer{font-size:13px;color:var(--muted);gap:12px}
+.folio{margin-top:12px}
+.folio a:hover,footer a:hover,.actions a:hover{color:var(--accent)}
+h2{font-weight:500;font-size:13px;letter-spacing:.07em;margin:26px 0 10px}
+.details{gap:12px}
+.details button{flex:1;min-width:0;text-align:left;font-size:13px;line-height:1.7}
+.crop{display:block;position:relative;overflow:hidden;background:#0002;border-radius:9px;aspect-ratio:1.56;margin-bottom:6px}
+.crop img{position:absolute;width:var(--scale);left:var(--x);top:var(--y);transform:translate(calc(-1 * var(--x)),calc(-1 * var(--y)))}
+.details button:hover{color:var(--accent)}
+.details button:hover .crop{outline:2px solid var(--accent)}
+.details button:after{content:" ↗";color:var(--muted)}
+.actions{margin:25px 0 10px;gap:24px}
+.primary{padding:13px 22px;border-radius:9px;background:var(--accent);font-weight:700;color:var(--paper);font-size:15px}
+.primary:hover{filter:brightness(1.07)}
+.actions a{font-size:14px}
+#note,#status{font-size:13px;color:var(--muted);line-height:1.6}
+#status:not(:empty){display:block;color:var(--accent);margin-top:10px;overflow-wrap:anywhere}
+#manual{width:100%;min-height:95px;margin-top:10px;padding:10px}
+footer{border-top:1px solid var(--line);padding:18px 0 24px;flex-wrap:wrap}
+footer b{font:500 12px ui-monospace,monospace;letter-spacing:.04em}
+.rose article{grid-template-columns:36% 60%;min-height:min(76vh,750px)}
+.rose figure{width:100%}
+.rose #art img{aspect-ratio:3456/2400}
+dialog{background:var(--paper);border:1px solid var(--line);padding:14px;border-radius:16px;width:min(90vw,980px);max-width:100%;color:var(--ink)}
+dialog::backdrop{background:#030a0dcf}
+.controls{gap:10px;padding-bottom:10px}
+.controls button{min-height:40px;min-width:44px;padding:0 12px;border-radius:8px;background:#fff1}
+.controls strong{flex:1;font-size:16px}
+dialog .crop{margin:0;max-width:100%;width:min(100%,98vh);margin-inline:auto}
+dialog p{padding:10px 0 0;font-size:14px}
+@media(max-width:970px){
+  .local{display:none}article,.rose article{grid-template-columns:44% 52%}h1{font-size:46px}
+  .actions{gap:16px}.primary{padding:12px}p{font-size:15px}.details{gap:8px}.details button{font-size:12px}
+  .folio{font-size:12px}.actions a{font-size:13px}
+}
+@media(max-width:760px){
+  main{width:min(92%,550px)}header{min-height:68px;gap:4px}.brand{font-size:16px;gap:5px}.brand svg{width:25px}
+  nav{gap:1px;padding:3px}nav button{padding:0 12px;font-size:13px}
+  article,.rose article{display:flex;flex-direction:column;align-items:stretch;gap:16px;padding:22px 0;min-height:0}
+  .copy,.choices,figure{align-self:stretch;width:100%}.copy p{font-size:14px}
+  h1{font-size:clamp(26px,7vw,39px);margin:8px 0}h1 span{display:inline}
+  .meta{font-size:11px}h2{margin:0 0 8px}
+  figure{width:100%}.folio{margin-top:8px}.actions{margin-top:18px;gap:16px}
+  footer{gap:6px}dialog{width:96vw;padding:10px}.controls{gap:6px}.controls button{padding:0 8px}
+}
+@media(max-width:370px){
+  .brand{letter-spacing:0;font-size:14px}nav button{padding:0 8px}
+  .details button{font-size:11px}.details button:after{content:""}h1{font-size:24px}.actions{gap:10px}.primary{font-size:13px}
+}
 </style>
+</head>
+<body>
 <main>
-<header><span class="brand">星途批量生图</span><small>离线案例 · 免费查看</small></header>
-<section>
+<header>
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 0C20 13 23 16 36 18C23 20 20 23 18 36C16 23 13 20 0 18C13 16 16 13 18 0Z"/><circle cx="29" cy="6" r="3"/></svg>星途影集</div>
+<nav aria-label="实测案例"><button data-case="harbor" aria-pressed="true">饮品广告</button><button data-case="couture" aria-pressed="false">角色设定</button></nav>
+<span class="local">离线查看 · 免费</span>
+</header>
 <article>
-<span class="eyebrow">COLOR STUDY &nbsp; / &nbsp; 01</span>
-<h1>一颗橙子<br><b>三种配色</b></h1>
-<p>用同一张插画做参考，保留橙子、叶片和纸张质感。选个颜色，看看换了背景的效果。</p>
-<div class="colors" role="group" aria-label="背景颜色">
-<button style="--tone:#abdbc1" aria-pressed="true" data-file="mint">薄荷绿</button>
-<button style="--tone:#f6c3ce" aria-pressed="false" data-file="pink">蔷薇粉</button>
-<button style="--tone:#cabbea" aria-pressed="false" data-file="lavender">薰衣草紫</button>
+<div class="copy">
+<div class="meta" id="number"></div>
+<h1 id="title" aria-live="polite"></h1>
+<p id="brief"></p>
 </div>
-<aside id="prompt">参考我的原图，只把背景换成薄荷绿，保留主体、构图和光影。先预览 1 张的费用，暂不生成。</aside>
-<button id="copy" aria-live="polite">复制给 Codex</button>
+<figure>
+<a id="art" href="harbor.png" target="_blank" rel="noopener"><img id="hero" src="harbor.jpg" alt="柠檬海港饮品广告"><span>查看原图 ↗</span></a>
+<figcaption class="folio"><span id="spec"></span><a id="source" href="../harbor.txt" target="_blank" rel="noopener">原始提示词 ↗</a></figcaption>
+</figure>
+<div class="choices">
+<h2>点击放大原图细节</h2>
+<div class="details" id="details"></div>
+<div class="actions"><button class="primary" id="copy">复制给 Codex</button><a id="list" href="../campaign.tsv" target="_blank" rel="noopener">查看清单 ↗</a></div>
+<p id="note"></p>
+<output id="status" aria-live="polite"></output>
+<textarea readonly hidden id="manual" aria-label="可手动复制的指令"></textarea>
+</div>
 </article>
-<div class="pair">
-<figure><a href="orange.png"><img src="orange.png" alt="深蓝色背景上的橙子原图"></a><figcaption>原图 · 深海蓝<a href="../prompt.txt">生图提示词</a></figcaption></figure>
-<figure><a id="full" href="mint.png"><img id="after" src="mint.png" alt="薄荷绿背景的橙子"></a><figcaption><span id="color" aria-live="polite">改图 · 薄荷绿</span><a id="edit" href="../mint.txt">改图提示词</a></figcaption></figure>
-</div>
-</section>
-<footer><span>点击图片查看原尺寸。实际生图或改图按账户计费。</span><span><button id="batch">复制三色改图预览指令</button></span></footer>
+<footer><b>gpt-image-2.6-sunburst &nbsp; / &nbsp; max</b><span>实测作品 · 查看与预览免费，实际生成按账户计费</span></footer>
 </main>
+<dialog id="zoom" aria-labelledby="caption">
+<div class="controls"><strong id="caption"></strong><button id="prev" aria-label="上一处细节">←</button><button id="next" aria-label="下一处细节">→</button><button id="close" aria-label="关闭">✕</button></div>
+<div id="focus"></div><p id="why"></p>
+</dialog>
+<noscript>请在浏览器中启用 JavaScript 切换案例，也可直接打开同目录的 harbor.png 和 couture.png。</noscript>
 <script>
-const el=id=>document.getElementById(id), buttons=document.querySelectorAll('.colors button');
-for(const button of buttons)button.onclick=()=>{
-  for(const other of buttons)other.setAttribute('aria-pressed',String(other===button));
-  const tone=button.textContent, file=button.dataset.file;
-  el('after').src=el('full').href=file+'.png';
-  el('after').alt=tone+'背景的橙子';
-  el('edit').href='../'+file+'.txt';
-  el('color').textContent='改图 · '+tone;
-  el('prompt').textContent='参考我的原图，只把背景换成'+tone+'，保留主体、构图和光影。先预览 1 张的费用，暂不生成。';
-  el('copy').textContent='复制给 Codex';
-};
-el('copy').onclick=()=>copy(el('copy'),el('prompt').textContent,'已复制，粘贴到 Codex 并附上原图');
-el('batch').onclick=()=>copy(el('batch'),'请用 $ai-image-batch-runner 内置的三色改图清单 examples/edits.tsv，按星途异步、1024x1536、low、PNG 预览费用，不上传、不提交。','已复制，粘贴到 Codex 即可预览');
-async function copy(button,text,success){
-  try{
-    await navigator.clipboard.writeText(text);
-    button.textContent=success;
-  }catch{
-    const field=button.nextElementSibling || document.createElement('span');
-    field.textContent=text;
-    button.after(field);
-    const range=document.createRange();range.selectNodeContents(field);
-    const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
-    button.textContent='已选中，请手动复制';
-    button.onblur=()=>field.remove();
+const cases = {
+  harbor: {
+    number:'01   /   PRODUCT CAMPAIGN', title:['一颗柠檬，','一座海港。'],
+    brief:'果肉变成梯田，帆船驶过汽水海湾。沿着水流看下去，港湾里的柠檬汽水正好落进了杯口。',
+    spec:'2560 × 3200 px · PNG', alt:'柠檬剖面里有一座微缩海港，汽水流进 LIMORA 玻璃杯',
+    details:[
+      ['码头招牌',22,44,355,'咖啡馆的 PORTO 印在布篷上。再看码头边，两个果农正在交接一筐柠檬。'],
+      ['帆船与尾波',75,41,320,'白帆后面留下一道弯弯的尾波，右侧小船的船身上还能读到 07。'],
+      ['冰杯字标',91,81,260,'杯壁上的 LIMORA、冰块边缘、薄荷叶和杯中的小气泡，分别呈现出不同的质感。']
+    ],
+    manifest:'campaign',button:'复制三张广告预览指令',
+    note:'上新海报、微距特写、菜单配图均为待生成方案。粘贴到 Codex 后先预览费用。',
+    request:'请用 $ai-image-batch-runner 的 examples/campaign.tsv，以内置柠檬海港图为参考，预览上新海报、微距特写和菜单配图三张改图。星途异步，1024x1536、low、PNG，使用新的工作区目录。先说明每张的设计和预计费用，不上传、不提交。'
+  },
+  couture: {
+    number:'02   /   CHARACTER DESIGN',title:['一袭花裙，','三个视角。'],
+    brief:'把同一件礼服转过来看看。正面的珠链、侧面的薄纱层次和背后的交叉绑带，都画在这一张设定稿里。',
+    spec:'3456 × 2400 px · PNG',alt:'浅粉礼服角色的面部特写、发饰细节与正侧背三视图',
+    details:[
+      ['珠花发饰',0,13,450,'看花瓣的半透明边缘、垂下来的珍珠与发丝之间的层次。'],
+      ['蕾丝珠链',56,15,500,'领口的蝴蝶结与胸前的珠链，在局部特写和正面造型里都能找到。'],
+      ['后背绑带',97,20,460,'背面视角露出交叉绑带和蝴蝶结，侧边还给出了一组服装配色。']
+    ],
+    manifest:'couture',button:'复制设定稿预览指令',
+    note:'按原图规格预览一张设定稿的费用。三视图在同一张图里，重新生成时细节可能不同。',
+    request:'请用 $ai-image-batch-runner 的 examples/couture.tsv，按原作 gpt-image-2.6-sunburst、3456x2400、max、PNG，预览一张含正侧背三视图的角色设定稿。使用星途异步和新工作区目录，单价未知请明确说明，不提交。'
   }
 };
+const el=id=>document.getElementById(id),zoom=el('zoom');
+let scene,position;
+function crop(detail){
+  const [label,x,y,scale]=detail, frame=document.createElement('span'),img=document.createElement('img');
+  frame.className='crop';
+  frame.style.setProperty('--x',x+'%');
+  frame.style.setProperty('--y',y+'%');
+  frame.style.setProperty('--scale',scale+'%');
+  img.src=scene+'.png';img.alt='';frame.append(img);
+  return frame;
+}
+function inspect(i){
+  const details=cases[scene].details;
+  position=(i+details.length)%details.length;
+  const item=details[position];
+  el('caption').textContent=item[0];el('why').textContent=item[4];
+  el('focus').replaceChildren(crop(item));
+  if(!zoom.open)zoom.showModal();
+}
+function select(key){
+  const data=cases[key];scene=key;
+  document.body.classList.toggle('rose',key==='couture');
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.case===key)));
+  const line=document.createElement('span');line.textContent=data.title[1];
+  el('title').replaceChildren(data.title[0],line);
+  for(const id of ['number','brief','spec','note'])el(id).textContent=data[id];
+  el('art').href=key+'.png';el('hero').src=key+'.jpg';el('hero').alt=data.alt;
+  el('source').href='../'+key+'.txt';el('list').href='../'+data.manifest+'.tsv';
+  el('copy').textContent=data.button;el('status').textContent='';el('manual').hidden=true;
+  el('details').replaceChildren(...data.details.map((item,i)=>{
+    const button=document.createElement('button');button.append(crop(item),item[0]);button.onclick=()=>inspect(i);return button;
+  }));
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>select(b.dataset.case));
+el('close').onclick=()=>zoom.close();
+el('prev').onclick=()=>inspect(position-1);
+el('next').onclick=()=>inspect(position+1);
+zoom.onkeydown=event=>{
+  if(event.key==='ArrowLeft')inspect(position-1);
+  if(event.key==='ArrowRight')inspect(position+1);
+};
+el('copy').onclick=async()=>{
+  const key=scene,text=cases[key].request;
+  try{
+    await navigator.clipboard.writeText(text);
+    if(scene===key)el('status').textContent='已复制。粘贴到 Codex 即可预览。';
+  }catch{
+    if(scene!==key)return;
+    el('manual').hidden=false;el('manual').value=text;el('manual').select();
+    el('status').textContent='已选中指令，请手动复制。';
+  }
+};
+select('harbor');
 </script>
+</body>
 </html>

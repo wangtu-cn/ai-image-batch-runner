@@ -9,17 +9,24 @@ description: Batch image generation and reference editing, offline examples, cos
 
 ## 第一次使用与免费案例
 
-- 用户刚安装并希望开始、问“能做什么”“看案例”或没有具体任务时，先运行 `python3 -B scripts/runner_info.py`，通过后运行 `python3 -B scripts/welcome.py --json`。展示本地画册链接和三个选项，可用返回的 gallery 绝对路径。客户也可以直接看 examples/gallery/orange.png 与 mint.png、pink.png、lavender.png。一次介绍即可，用户说“第二个”时沿用刚才的选项。
+- 用户刚安装并希望开始、问“能做什么”“看案例”或没有具体任务时，先运行 `python3 -B scripts/runner_info.py`，通过后运行 `python3 -B scripts/welcome.py --json`。用 gallery 的绝对路径给出本地画册链接，并直接展示 previews 中的实测作品和三个选项。一次介绍即可，用户说“第二个”时展示礼服设定稿。第三项默认按下方 campaign.tsv 做离线预览。
 - 用户只要求安装、升级、诊断、恢复，或已提供明确目标时，直接处理对应需求。不要反复介绍、索要 Key 或自动生成测试图。案例为本地成品，查看、复制指令、预览清单均免费。案例文件缺失时先提示修复。
 - 用户想做样图时先整理一行清单。多图任务可先选一张确认风格，再对原输出路径用 `--skip-existing` 预览剩余项。不要把“看案例”或“估一下”当成提交授权。
 
+### 实测作品和批量延展
+
+- 选择饮品广告或角色设定时，展示原图及对应提示词。两张均为星途 Sunburst 实测单张作品。使用下方实际尺寸，提示词中的 8K 是创作要求。角色三视图在同一张图里。
+- 想用自己的产品时，先收集参考图和需要保留的品牌细节。把 campaign.tsv 及三条改图提示词复制到工作区，按商品改写，核对参考路径。内置示例用 harbor.jpg 作为参考。上新海报、微距特写、菜单配图是未生成的延展提案，不要当成案例实拍或宣称跨图一致性。
+- 清单只记录输入与输出。下方前两条按作品原规格预览，第三条按低成本草稿规格预览。没有明确授权时禁止发起生成。保留原始 examples/manifest.tsv 和 examples/edits.tsv 供旧批次恢复。
+
 ## 提交前预览
 
-给每次新生图、改图、补交或覆盖使用同一个实际入口和最终参数，加 `--preview`。无需配置密钥。以下两条只做本地检查，输出目录替换为用户工作区的具体位置。
+给每次新生图、改图、补交或覆盖使用同一个实际入口和最终参数，加 `--preview`。无需配置密钥。以下三条只做本地检查，输出目录替换为用户工作区的具体位置。
 
 ```bash
-python3 -B scripts/run_image_batch.py --async --manifest examples/manifest.tsv --out-dir /path/to/workspace/draft --preview
-python3 -B scripts/run_image_edit_batch.py --async --manifest examples/edits.tsv --out-dir /path/to/workspace/colors --size 1024x1536 --quality low --preview
+python3 -B scripts/run_image_batch.py --async --manifest examples/harbor.tsv --out-dir /path/to/workspace/harbor --size 2560x3200 --quality max --preview
+python3 -B scripts/run_image_batch.py --async --manifest examples/couture.tsv --out-dir /path/to/workspace/couture --size 3456x2400 --quality max --preview
+python3 -B scripts/run_image_edit_batch.py --async --manifest examples/campaign.tsv --out-dir /path/to/workspace/campaign --size 1024x1536 --quality low --preview
 ```
 
 1. 核对提供商、模型、尺寸、质量、输出位置，说明新提交、跳过、替换、待核对和临时上传数量。出错先解释哪一项需要处理。检查 review_rows 与每行 action，recover 需查原单，pending 尚未提交，verify 或 blocked 需核实，excluded 不在本次补交范围。
