@@ -74,7 +74,8 @@ def preview(args, base, items, report, shared):
     label = "费用待确认" if total is None else f"预计 {total} 美元"
     review = [i.index for i in items if i.action in ("blocked", "verify", "pending", "recover")]
     reminder = f"另有 {len(review)} 项待核对或恢复，见逐行状态。" if review else ""
-    return dict(version=VERSION, preview=True, review_rows=review, submitted=0, plan_id=plan_id(args, items, report),
+    extra = dict(aspect_ratio=args.aspect_ratio, protocol="generateContent") if args.gemini else {}
+    return dict(**extra, version=VERSION, preview=True, review_rows=review, submitted=0, plan_id=plan_id(args, items, report),
                 operation="edit" if args.edit else "generate", model=args.model, size=args.size,
                 quality=args.quality, output_format=args.output_format, asynchronous=args.asynchronous,
                 provider="xingtu" if base.lower() in XINGTU_BASES else "custom",

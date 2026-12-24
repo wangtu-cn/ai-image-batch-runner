@@ -1,16 +1,17 @@
 {
   "async_jobs.py": "84a7db363a1c0a15a980c5cb13d2d392c80b4cdfb98039e36b0fafc7d2b25cf7",
-  "batch_preview.py": "733bcd70700429cb921f4132b3b2c1ab03bb471ae2c2f53e28db5ff8e2729f6b",
-  "batch_runner.py": "e10d56b4510984c21cc7f21d56ff15c9bc65cbe173581292021f9d8e195b1bb3",
+  "batch_preview.py": "4c8bf53ef1efae04d91605db3c7a908f3e5a3b78e46cc7650d98ac56ef77909f",
+  "batch_runner.py": "21ea2b1c925ca321d8acf0d3020c626c8a68fd749fcf38d7ef61bc81d014fac1",
   "batch_state.py": "878a9fae67f75cc6230817d196eae0d3b850bb3414a6b5e0488f33982246e8d6",
   "batch_timing.py": "bd07b37e68284a8c40ee6e8a4c18c5f44277ac2a66842ca5a1b8223a73ac8b04",
-  "image_delivery.py": "de2e384537f8f39a4863ec62b5fb0a7bc50df44214490345affbe528109b6c10",
+  "gemini_image.py": "ebc1ef4d3e6c5294b373bca6ce96083a51af067e153690e6c6b17fe466386ee5",
+  "image_delivery.py": "fb9a2bdb971f213aaff5044575b9286cddaee4cdb14773be36d67705de8ba3b4",
   "image_validation.py": "880afc7972b3cf6977e2657a244a127e5f83904fd24b6273dd2419a7e2c15683",
-  "provider_config.py": "eecacb78cc8798babb4d8020cebc16700f7e23b3ed727e2e348a2569e30b4501",
+  "provider_config.py": "3f9d85f19a7f733d4300dcde61e895762c333faae9334bd3d41ee4e91ceaad97",
   "reference_upload.py": "2ba263f6cd243d4a5a2141fe64a150d5c96a84dab93f7c4b46861f851337df33",
   "run_image_batch.py": "3eb3a6ffa26248eb7e2c911375482b28695afdf1104a40d93fff2c147b228696",
   "run_image_edit_batch.py": "382bdfaca25c68dae616679d0b31e7325d09fc4c9c6eaaf51e78e40b059e52eb",
-  "runner_info.py": "9f578ac63987f6657718f7c00826bd8343e9e82cc6e22c41a0c5130f8ce54c2c",
+  "runner_info.py": "53ef9e4bde97c6559a483f906cdc5586912a685985488537c9e55760554f4de8",
   "update.py": "97133adf78d0eeb66c50993550cff6cb7f8ccee193da0a69a89aacef4e7ecc6a",
   "welcome.py": "5deb1dbc94a51de97e600485c99e4c665a15918124c057050505ee5e8dc14585"
 }

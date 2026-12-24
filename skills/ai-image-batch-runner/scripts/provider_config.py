@@ -14,7 +14,8 @@ import warnings
 
 XINGTU_BASE_URL = "https://www.xingtudeep.cloud/v1"
 XINGTU_KEY = "XINGTU_IMAGE_API_KEY"
-CONFIG_KEYS = {XINGTU_KEY, "OPENAI_BASE_URL", "OPENAI_API_KEY"}
+GEMINI_KEY = "XINGTU_GEMINI_IMAGE_API_KEY"
+CONFIG_KEYS = {XINGTU_KEY, GEMINI_KEY, "OPENAI_BASE_URL", "OPENAI_API_KEY"}
 SECRET_PATTERNS = [
     re.compile(r"Bearer\s+[A-Za-z0-9._~+/=-]+", re.IGNORECASE),
     re.compile(r"sk-[A-Za-z0-9_-]{20,}"),
@@ -29,8 +30,16 @@ def die(message: str) -> None:
     raise SystemExit(1)
 
 
-def default_env_file() -> Path:
-    return Path.home() / ".config" / "ai-image-batch-runner.env"
+def default_env_file(gemini=False) -> Path:
+    name = "ai-image-batch-runner-gemini.env" if gemini else "ai-image-batch-runner.env"
+    return Path.home() / ".config" / name
+
+
+def gemini_credentials(path: Path) -> tuple[str, str]:
+    key = os.environ.get(GEMINI_KEY) or read_private_config(path).get(GEMINI_KEY)
+    if not key:
+        die("Configure the Xingtu Gemini image group key with provider_config.py --gemini or " + GEMINI_KEY)
+    return XINGTU_BASE_URL, key
 
 
 def read_private_config(path: Path) -> dict[str, str]:
@@ -96,18 +105,31 @@ def redact(text: object, api_key: str = "") -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Set up a Xingtu image API key locally.")
     parser.add_argument("--check", action="store_true", help="Check the local Xingtu configuration without contacting the API.")
+    parser.add_argument("--gemini", action="store_true", help="Use the separate Xingtu Gemini image key")
+    parser.add_argument("--check-model", action="store_true", help="Only GET Nano Banana 3 metadata on Xingtu")
     args = parser.parse_args()
-    path = default_env_file()
+    path = default_env_file(args.gemini)
+    key_name = GEMINI_KEY if args.gemini else XINGTU_KEY
+    if args.check_model:
+        if not args.gemini or args.check:
+            parser.error("Use --gemini --check-model for the online check without --check")
+        import gemini_image
+        try:
+            gemini_image.check_model(gemini_credentials(path)[1])
+        except RuntimeError as exc:
+            die(str(exc))
+        print(gemini_image.MODEL + " is listed for this key. No image submitted.")
+        return
 
     if args.check:
-        if not (os.environ.get(XINGTU_KEY) or read_private_config(path).get(XINGTU_KEY)):
-            die("No Xingtu image key is configured. Run this script in your own terminal to set it up.")
+        if not (os.environ.get(key_name) or read_private_config(path).get(key_name)):
+            die("Missing key. Run this script without --check in your own terminal to set it up.")
         print("Xingtu image API credentials are configured locally.")
         return
     if path.exists() or path.is_symlink():
         die(f"Private config already exists at {path}. It was left intact.")
     if os.name != "posix":
-        die(f"Set {XINGTU_KEY} in your user environment on this platform.")
+        die(f"Set {key_name} in your user environment on this platform.")
     if not sys.stdin.isatty():
         die("Open your own terminal and run this script there so the key can be entered without echo.")
 
@@ -124,7 +146,7 @@ def main() -> None:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as config:
-            config.write(f"{XINGTU_KEY}={shlex.quote(api_key)}\n")
+            config.write(f"{key_name}={shlex.quote(api_key)}\n")
     except FileExistsError:
         die(f"Private config already exists at {path}. It was left intact.")
     except OSError:

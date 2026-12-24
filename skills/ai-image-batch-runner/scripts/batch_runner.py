@@ -15,12 +15,13 @@ import urllib.request
 import uuid
 
 import async_jobs
+import gemini_image
 from batch_preview import add_preview, plan_id, preview, validate_preview
 from batch_state import (PRIVATE_DIR, check_path, comparable, digest, journal_path, load_state,
                          locked, new_state, safe_path, write_atomic, write_json)
 from image_delivery import XINGTU_BASES, add_response_format, request_image, response_fields
 from image_validation import validate_image_bytes
-from provider_config import default_env_file, die, provider_credentials, redact
+from provider_config import XINGTU_BASE_URL, default_env_file, die, gemini_credentials, provider_credentials, redact
 from runner_info import VERSION, diagnose
 from batch_timing import Timing, dominant_stage, transfer_hint
 from reference_upload import MAX_REFERENCE, ReferenceCache
@@ -59,12 +60,13 @@ def parse_args(edit):
         parser.add_argument("--reuse-references", action="store_true",
                             help="Allow temporary Xingtu uploads for identical references in this async batch")
         parser.add_argument("--image-dir", type=Path)
-        parser.add_argument("--image-field", choices=("image", "image[]"), default="image")
-    parser.add_argument("--env-file", type=Path, default=default_env_file())
-    parser.add_argument("--model", default="gpt-image-2.6-sunburst")
-    parser.add_argument("--size", default="2048x3072" if edit else "1024x1536")
-    parser.add_argument("--quality", default="high" if edit else "low")
-    parser.add_argument("--output-format", default="png")
+        parser.add_argument("--image-field", choices=("image", "image[]"))
+    parser.add_argument("--env-file", type=Path)
+    parser.add_argument("--model", default="gpt-image-2.6-sunburst", help="Default Sunburst or gemini-nano-banana-3 for Xingtu Gemini")
+    parser.add_argument("--size", help="Pixel size for GPT images or 1K / 2K / 4K / 8K for Nano Banana 3")
+    parser.add_argument("--aspect-ratio", choices=gemini_image.RATIOS, help="Nano Banana 3 only (default 1:1)")
+    parser.add_argument("--quality")
+    parser.add_argument("--output-format")
     add_response_format(parser)
     parser.add_argument("--concurrency", type=int, default=2)
     parser.add_argument("--timeout", type=int, default=600)
@@ -82,10 +84,23 @@ def parse_args(edit):
     validate_preview(parser, args)
     if not 1 <= args.concurrency <= 8 or args.timeout < 1:
         parser.error("Concurrency must be 1-8, timeout must be positive")
-    args.output_format = normalize(args.output_format)
+    args.gemini = args.model.strip().lower().removeprefix("models/") == gemini_image.MODEL
+    if args.gemini:
+        args.model = gemini_image.MODEL
+        gemini_image.configure(parser, args)
+    else:
+        if args.aspect_ratio:
+            parser.error("--aspect-ratio requires " + gemini_image.MODEL)
+        if args.size is None:
+            args.size = "2048x3072" if edit else "1024x1536"
+        if args.quality is None:
+            args.quality = "high" if edit else "low"
+        if edit and args.image_field is None:
+            args.image_field = "image"
+        args.output_format = normalize("png" if args.output_format is None else args.output_format)
     args.manifest = args.manifest.resolve()
     args.out_dir = args.out_dir.resolve()
-    args.env_file = args.env_file.expanduser()
+    args.env_file = (args.env_file or default_env_file(args.gemini)).expanduser()
     args.edit = edit
     if edit and args.reuse_references and (not args.asynchronous or not args.model.startswith("gpt-image-")):
         parser.error("--reuse-references requires Xingtu --async and a gpt-image- model")
@@ -107,7 +122,7 @@ def plan(args):
     report = safe_path(root, args.results or default_report)
     if report.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
         raise RuntimeError("Results path cannot replace an image")
-    configs = {args.env_file.resolve(), default_env_file().resolve()}
+    configs = {args.env_file.resolve(), default_env_file().resolve(), default_env_file(True).resolve()}
 
     def is_config(path):
         return path in configs or (path.is_file() and any(c.is_file() and c.samefile(path) for c in configs))
@@ -123,6 +138,8 @@ def plan(args):
         if len(parts) != (3 if args.edit else 2) or not all(parts):
             raise RuntimeError(f"Invalid manifest row {number}")
         output = safe_path(root, parts[-1])
+        if args.gemini and output.suffix.lower() not in (".jpg", ".jpeg"):
+            raise RuntimeError(f"Nano Banana 3 requires a .jpg or .jpeg manifest output at row {number}")
         if normalize(output.suffix[1:]) != args.output_format:
             raise RuntimeError(f"Output extension mismatch at row {number}")
         prompt = ((args.prompt_dir or args.manifest.parent) / parts[0]).resolve()
@@ -150,12 +167,16 @@ def content(item, args, endpoint, fields):
     prompt = item.prompt.read_text(encoding="utf-8").strip()
     if not prompt:
         raise RuntimeError(f"Empty prompt: {item.prompt}")
-    payload = dict(model=args.model, size=args.size, quality=args.quality, output_format=args.output_format,
-                   prompt=prompt, n=1, **fields)
     image = b""
     if item.reference:
         image = item.reference.read_bytes()
         validate_image_bytes(image, normalize(item.reference.suffix[1:]))
+    if args.gemini:
+        mime = "image/" + normalize(item.reference.suffix[1:]) if item.reference else None
+        payload = gemini_image.payload(prompt, args.size, args.aspect_ratio, image, mime)
+    else:
+        payload = dict(model=args.model, size=args.size, quality=args.quality, output_format=args.output_format,
+                       prompt=prompt, n=1, **fields)
     identity = [endpoint, payload, getattr(args, "image_field", None), digest(image)]
     signature = digest(json.dumps(identity, sort_keys=True).encode())
     return signature, payload, image
@@ -216,7 +237,7 @@ def prepare(item, args, endpoint, fields):
 
 
 def build_request(endpoint, key, payload, image, item, args):
-    if item.reference and "image_refs" not in payload:
+    if item.reference and not args.gemini and "image_refs" not in payload:
         boundary = "codex-image-edit-" + uuid.uuid4().hex
         mime = "image/" + normalize(item.reference.suffix[1:])
         chunks = [f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode()
@@ -230,7 +251,10 @@ def build_request(endpoint, key, payload, image, item, args):
         body = json.dumps(payload, ensure_ascii=getattr(sys.stdout, "encoding", None) != "utf-8").encode()
         mime = "application/json"
     req = urllib.request.Request(endpoint, data=body, headers={"Content-Type": mime}, method="POST")
-    req.add_unredirected_header("Authorization", "Bearer " + key)
+    if args.gemini:
+        req.add_unredirected_header("x-goog-api-key", key)
+    else:
+        req.add_unredirected_header("Authorization", "Bearer " + key)
     return req
 
 
@@ -297,7 +321,8 @@ def process(item, args, base, key, endpoint, fields, references=None):
             data = async_jobs.fetch_image(base, key, request, args.timeout, args.output_format,
                                           result, state, persist, timing.progress)
         else:
-            data = request_image(request, args.timeout, args.output_format, result, timing.progress)
+            data = request_image(request, args.timeout, args.output_format, result, timing.progress,
+                                 gemini=args.gemini)
         timing.progress("saving")
         result.update(stage="save", image_bytes=len(data))
         save_start = time.monotonic()
@@ -357,10 +382,22 @@ def schedule(items, concurrency, worker):
 def execute(args):
     started = time.monotonic()
     items, report = plan(args)
-    base, key = (args.preview_base_url, None) if args.preview else provider_credentials(args.env_file)
+    credentials = gemini_credentials if args.gemini else provider_credentials
+    if args.preview:
+        base, key = args.preview_base_url, None
+    elif args.gemini and args.resume:
+        # A synchronous Gemini receipt can only be checked against local files.
+        base, key = XINGTU_BASE_URL, None
+    else:
+        base, key = credentials(args.env_file)
     base = base.rstrip("/")
-    fields = response_fields(base, args.response_format)
-    endpoint = base + ("/images/edits" if args.edit else "/images/generations")
+    if args.gemini:
+        if base != XINGTU_BASE_URL:
+            raise RuntimeError("Nano Banana 3 requires the official Xingtu www endpoint")
+        endpoint, fields = gemini_image.ENDPOINT, {}
+    else:
+        fields = response_fields(base, args.response_format)
+        endpoint = base + ("/images/edits" if args.edit else "/images/generations")
     if args.asynchronous:
         if base.lower() not in XINGTU_BASES or fields.get("response_format") != "url":
             raise RuntimeError("--async requires Xingtu and auto or url delivery")
@@ -420,6 +457,8 @@ def execute(args):
                        failures=failures,
                        wall_seconds=round(time.monotonic() - started, 3), diagnostics=diagnose(results),
                        results=sorted(results, key=lambda r: r["output"]))
+        if args.gemini:
+            summary.update(aspect_ratio=args.aspect_ratio, protocol="generateContent")
         check_path(args.out_dir, report)
         write_json(report, summary)
         print(report)

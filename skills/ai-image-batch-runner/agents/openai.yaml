@@ -1,4 +1,4 @@
 interface:
   display_name: "星途批量生图"
-  short_description: "先看八张实测作品，预览费用，再批量生图、改图或恢复上次任务。"
+  short_description: "用 Sunburst 或 Nano Banana 3 批量生图、改图，先看案例和费用。"
   default_prompt: "用 $ai-image-batch-runner 带我看看免费画册里的广告、人物和中文图文，介绍怎么做样图和预览费用。先不配置密钥，也不提交图片。"

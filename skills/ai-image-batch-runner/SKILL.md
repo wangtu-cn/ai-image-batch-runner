@@ -1,9 +1,9 @@
 ---
 name: ai-image-batch-runner
-description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
+description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图、Nano Banana 3、gemini-nano-banana-3、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
 ---
 
-# 星途批量生图 v1.2.0
+# 星途批量生图 v1.3.0
 
 用用户的语言回复，先说会得到什么、是否产生新费用、下一步怎么做。自己处理路径、命令、计划编号和校验值。以下命令基于本次实际加载的 Skill 目录，Windows 用 `py -3 -X utf8` 替换 `python3`。清单、用户素材、输出和任务记录都放在安装目录以外。
 
@@ -24,6 +24,22 @@ description: Batch image generation and reference editing, offline examples, cos
 高清包 `Sunburst-Max-8.zip` 可独立解压至工作区，打开 `portfolio/index.html`。只有复用两张改图的原始参考或查看高清原图时才需要它。找不到时请用户提供作品包，或在[发布页](https://github.com/wangtu-cn/ai-image-batch-runner/releases)查找对应附件。不要把预览 JPEG 当成原始参考图，也不要将作品包解压到安装目录。
 
 用户要用自己的产品时，先确认参考图和要保留的品牌细节。可将 `examples/campaign.tsv` 与三条提示词复制到工作区，改用用户的素材路径。它使用旧版 harbor.jpg 规划上新、特写和菜单三张草稿，尚未生成。旧版 manifest.tsv、edits.tsv、harbor.tsv、couture.tsv 保留供兼容使用。
+
+## 模型选择与 Nano Banana 3
+
+未指定模型时仍用 Sunburst。用户指定“星途 Nano Banana 3”“香蕉 3”或 `gemini-nano-banana-3` 时，文生图和单参考图改图都加 `--model gemini-nano-banana-3`。只指定 Gemini 而型号不明确时先核实。禁止失败后切模型重投。以下设置仅适用于该模型。
+
+- 复用两列生图、三列改图 TSV。输出文件名用 .jpg 或 .jpeg。若复用原 PNG 清单，在工作区生成新的 JPEG 输出清单，不改原文件。参考输入可用 PNG、JPEG 或 WebP。每行一个同步请求，参考图随请求发往星途。
+- 使用 `--size 1K`、`2K`、`4K` 或 `8K`，默认明确传 1K。用 `--aspect-ratio` 设置比例，默认 1:1。先核对请求档位和比例，档位不保证精确像素。不要传像素尺寸、quality、async、reuse-references、image-field 或 URL 交付参数。不要套用 Sunburst 单价。
+- 以下为离线预览。第一条使用《春山有信》提示词，第二条专门用香水预览 JPEG 试排四宫格。两者只提供输入清单，画册成品来自 Sunburst。要复用高清参考时，改用用户提供的高清包中的 01-tide.png 并重新预览。
+
+```bash
+python3 -B scripts/run_image_batch.py --model gemini-nano-banana-3 --size 1K --aspect-ratio 2:3 --manifest examples/gemini.tsv --out-dir /path/to/workspace/tea --preview
+python3 -B scripts/run_image_edit_batch.py --model gemini-nano-banana-3 --size 1K --aspect-ratio 2:3 --manifest examples/gemini-edit.tsv --out-dir /path/to/workspace/perfume --preview
+```
+
+- 需要调用时运行 `python3 -B scripts/provider_config.py --gemini --check`。未配置时引导用户在自己的终端运行该脚本加 `--gemini`，录入星途「Gemini 生图专用」分组密钥，保存在独立私有文件 `~/.config/ai-image-batch-runner-gemini.env`。Windows 使用用户环境变量 `XINGTU_GEMINI_IMAGE_API_KEY`。不要索取明文，不要修改默认密钥。默认配置可用 `--gemini --check-model` 只读查询模型，成功仅说明可见。自定义 --env-file 使用同名独立变量，检查脚本默认只检查默认配置。
+- 同样执行下方费用预览和计划校验。请求走星途 `/v1beta/models/gemini-nano-banana-3:generateContent`。中断或返回异常后保留任务记录，`--resume` 仅核对本地状态。没有异步补下载，不自动重试或换目录绕过。
 
 ## 提交前预览
 
@@ -55,9 +71,9 @@ python3 -B scripts/run_image_edit_batch.py --async --manifest examples/campaign.
 - “什么版本 / 检查安装” — run `python3 scripts/runner_info.py` in this installed directory. Show version, path, Python, and missing or mismatched files. If incomplete, stop and advise updating the whole skill together. This checks local files only. Never infer the latest remote version or account readiness.
 - “这批图为什么慢” — run `python3 scripts/runner_info.py --diagnose /path/to/batch-results.json` on the relevant existing report. Explain the measured stages and failures. Never generate a paid test image for diagnostics without authorization.
 - “继续上次 / 只补下载 / 断网了” — follow Recovery below. Identify the original project, manifest, output directory and mode. Clarify if multiple batches match. Never interpret a request to recover files as authorization for new generation.
-- For new Xingtu work use `--async` with the original scripts for recoverable URL delivery. The bare CLI remains synchronous for backward compatibility. Other providers or explicitly requested inline responses use synchronous mode. Never silently fall back after submission.
+- For new Xingtu gpt-image work use `--async` with the original scripts for recoverable URL delivery. The bare CLI remains synchronous for backward compatibility. Other providers or explicitly requested inline responses use synchronous mode. Never silently fall back after submission.
 
-## Credentials for authorized requests
+## Credentials for authorized GPT image requests
 
 The default provider is Xingtu AI at https://www.xingtudeep.cloud, with API base `https://www.xingtudeep.cloud/v1`. Both scripts use `gpt-image-2.6-sunburst` by default. Use `--model gpt-image-2.6-flare` when the provider supports it and the user prefers faster iteration.
 
@@ -68,7 +84,7 @@ The default provider is Xingtu AI at https://www.xingtudeep.cloud, with API base
 
 The dedicated `XINGTU_IMAGE_API_KEY` setting is always routed to Xingtu and takes precedence over generic API settings. To use another OpenAI-compatible API, supply both `OPENAI_BASE_URL` (including its API prefix) and `OPENAI_API_KEY` together in the process environment or the same private file, with no Xingtu key configured. Use `--env-file` to select an alternative private config for a batch. A standalone `OPENAI_API_KEY` does not fall back to Xingtu.
 
-## Image delivery
+## GPT image delivery
 
 Use the bundled scripts for both generation and edits. Update the entire skill directory together. The scripts use Python 3.9+ and the standard library.
 

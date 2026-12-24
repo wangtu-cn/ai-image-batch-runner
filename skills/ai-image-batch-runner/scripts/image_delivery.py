@@ -96,7 +96,7 @@ def download_image(url: str, output_format: str, result: dict) -> bytes:
     raise RuntimeError(f"Image download failed ({reason}). Generation may already be billed.") from None
 
 
-def request_image(request: urllib.request.Request, timeout: int, output_format: str, result: dict, progress=None) -> bytes:
+def request_image(request: urllib.request.Request, timeout: int, output_format: str, result: dict, progress=None, *, gemini=False) -> bytes:
     result.update(download_attempts=0, download_seconds=0.0, stage="api")
     started = time.monotonic()
     try:
@@ -129,6 +129,9 @@ def request_image(request: urllib.request.Request, timeout: int, output_format: 
         result["api_seconds"] = round(time.monotonic() - started, 3)
 
     result["stage"] = "response"
+    if gemini:
+        from gemini_image import decode
+        return decode(body, result)
     try:
         item = json.loads(body)["data"][0]
     except (ValueError, KeyError, IndexError, TypeError):

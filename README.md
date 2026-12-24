@@ -1,4 +1,4 @@
-# 星途批量生图 · AI Image Batch Runner v1.2.0
+# 星途批量生图 · AI Image Batch Runner v1.3.0
 
 用 Codex 把一组提示词做成图片，或用一张参考图试多个版本。**先看成品，再决定是否生成。** 查看本地案例和预览费用无需 API Key。默认使用[星途 AI](https://www.xingtudeep.cloud) 的 `https://www.xingtudeep.cloud/v1` 与 `gpt-image-2.6-sunburst`。
 
@@ -43,6 +43,27 @@
 安装后如果需要，重新加载 Skill。要试试自己的商品，附上原图后直接说。
 
 > 请保留产品外形、包装和品牌字标，按上新海报、微距特写和菜单配图分别设计一张。先给我看三条提示词和费用预览，不上传、不提交。
+
+## 使用星途 Nano Banana 3
+
+对 Codex 说「用星途 Nano Banana 3 做一张 1K、2:3 的春茶海报，先预览提示词和费用，不提交」。也可以附上一张产品图做参考。未指定模型时继续使用 Sunburst。
+
+| 选项 | Sunburst | Nano Banana 3 |
+|---|---|---|
+| 模型 | `gpt-image-2.6-sunburst` | `gemini-nano-banana-3` |
+| 尺寸 | 像素宽高与质量 | 1K、2K、4K、8K 档位及宽高比，默认 1K、1:1 |
+| 交付 | 支持星途异步订单 | 原生同步 JPEG，清单输出用 .jpg 或 .jpeg |
+| 中断处理 | 异步订单可查询并补下载 | 先查用量，禁止自动重发 |
+| 密钥 | `XINGTU_IMAGE_API_KEY` | `XINGTU_GEMINI_IMAGE_API_KEY` |
+
+下面两条命令只预览。分别借用画册的春茶提示词和香水预览图，供比较模型使用。画册展示的是 Sunburst 成品。实际分辨率与费用以星途交付和账单为准。
+
+```bash
+python3 -B scripts/run_image_batch.py --model gemini-nano-banana-3 --size 1K --aspect-ratio 2:3 --manifest examples/gemini.tsv --out-dir /path/to/workspace/tea --preview
+python3 -B scripts/run_image_edit_batch.py --model gemini-nano-banana-3 --size 1K --aspect-ratio 2:3 --manifest examples/gemini-edit.tsv --out-dir /path/to/workspace/perfume --preview
+```
+
+实际调用需要星途「Gemini 生图专用」分组的 Key。macOS 和 Linux 在本机终端运行 `python3 -B scripts/provider_config.py --gemini`，输入时隐藏，单独保存至 `~/.config/ai-image-batch-runner-gemini.env`。Windows 设置上表对应的用户环境变量。无需替换原有 Key，不要发到聊天中。运行 `python3 -B scripts/provider_config.py --gemini --check-model` 可只读查询模型是否可见，无需生成图片。模型可见不代表每个档位都能成功。
 
 ## 预览费用
 
