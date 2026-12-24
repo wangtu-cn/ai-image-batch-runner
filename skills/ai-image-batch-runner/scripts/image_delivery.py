@@ -96,7 +96,7 @@ def download_image(url: str, output_format: str, result: dict) -> bytes:
     raise RuntimeError(f"Image download failed ({reason}). Generation may already be billed.") from None
 
 
-def request_image(request: urllib.request.Request, timeout: int, output_format: str, result: dict) -> bytes:
+def request_image(request: urllib.request.Request, timeout: int, output_format: str, result: dict, progress=None) -> bytes:
     result.update(download_attempts=0, download_seconds=0.0, stage="api")
     started = time.monotonic()
     try:
@@ -144,6 +144,8 @@ def request_image(request: urllib.request.Request, timeout: int, output_format: 
         raise RuntimeError("Image response did not contain b64_json or url")
 
     result.update(delivery="url", stage="download")
+    if progress:
+        progress("downloading")
     started = time.monotonic()
     try:
         return download_image(item["url"], output_format, result)

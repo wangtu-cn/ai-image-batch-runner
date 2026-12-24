@@ -1,4 +1,4 @@
-# AI Image Batch Runner v1.1.0
+# AI Image Batch Runner v1.1.1
 
 一个用于 Codex 的 Skill。支持按清单批量生图，也支持把已确认的草稿作为参考图批量精修。
 
@@ -14,7 +14,35 @@
 
 > 用 $ai-image-batch-runner 帮我配置星途生图 Key，先检查本地配置，暂不生成图片。
 
-## v1.1 稳定性升级
+## v1.1.1 如何查看进度和排查耗时
+
+运行中会显示清单序号、已用时间和当前阶段。长时间等待时会定期更新。异步任务有回执后才能知道是否排队或运行中。进度以网关实际返回为准。
+
+| 报告字段 | 如何理解 |
+|---|---|
+| `reference_bytes` / `request_bytes` | 参考图原始字节数、提交任务的请求体字节数 |
+| `reference_wait_seconds` / `reference_upload_seconds` | 启用复用时，本机等待上传通道和实际请求上传接口的耗时 |
+| `submit_seconds` | 异步提交到收到有效回执，包含连接、发送和网关受理。只有失败等待记录时看 `submit_attempt_seconds` |
+| `lookup_seconds` / `poll_seconds` | 按原订单查单耗时、按任务编号等待结果的耗时，后者包含轮询间隔 |
+| `elapsed_seconds` / `order_elapsed_seconds` | 本次处理单项用时、从首次处理到当前检查点的时长。后者包含中断、离线期间 |
+| `previous_attempts` | 同一订单各次运行最后保存的计时。突然退出时，最后一段可能只有部分数据 |
+| `dominant_stage` / `possible_slow_transfers` | 已测阶段中用时最长的一项、值得检查的传输阶段 |
+
+用 `runner_info.py --diagnose` 查看汇总。优先看 `dominant_stage_counts` 和各阶段的中位数、P95。旧字段 `largest_median_stage` 仅比较本次接口、下载、保存三个阶段。首次回执的计时可以跨进程恢复，旧版和未收到有效回执的项缺少的数据留空。不要把接口总用时与各个分段相加。当前传输提示的经验条件为至少 64 KiB、至少 5 秒且折算低于 256 KiB/s。它只用于筛选线索，需结合服务端日志判断原因。
+
+### 同一张参考图做多个版本
+
+星途异步改图可选择 `--reuse-references`。默认仍随每张改图提交原图。如果同一批需要多次使用相同内容的素材，可在同意将素材上传至星途私有存储后启用。
+
+```bash
+python3 scripts/run_image_edit_batch.py --async --reuse-references --manifest edits.tsv --out-dir ./generated
+```
+
+- 按实际待提交项的图片内容判断。重复图片在同一进程内上传一次，各行单独提交、按各自订单计费。单次使用的图片沿用原流程。仅支持星途 `gpt-image-` 系列异步改图。
+- 上传上限 8 MiB，单边最多 8192 像素，总像素不超过 1200 万。服务端会重新编码，JPEG 画质可能变化，WebP 会转为 PNG。临时引用约 30 分钟有效，仅保存在内存中。对象留存时间取决于服务端存储策略。
+- 上传失败、被限流或引用即将过期时，相关项停止。脚本不自动切换提交方式。先用 `--resume` 核实原单，确认剩余生成费用后再使用 `--submit-pending`。新的运行可能需要重新上传素材。仅复用参考图不会减少生成张数或费用。
+
+## 安装检查与任务恢复
 
 升级时备份原 Skill 目录，整目录更新。保留工作区、原始素材、私有配置以及输出目录下的隐藏文件夹 `.image-batch/`。请勿将这些文件夹发给客户。下列命令均从已安装的 Skill 目录运行，Windows 可将 `python3` 换成 `py -3`。
 

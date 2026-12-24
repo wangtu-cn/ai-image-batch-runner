@@ -10,7 +10,7 @@ from pathlib import Path
 import statistics
 import sys
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 SCRIPTS = Path(__file__).resolve().parent
 
 
@@ -34,16 +34,20 @@ def installation():
 
 
 def diagnose(rows):
+    from batch_timing import METRICS, dominant_stage, measured as is_measurement, transfer_hint
+
     measured = [r for r in rows if r.get("ok") and not r.get("skipped")]
     stats = {}
-    for field in ("api_seconds", "download_seconds", "save_seconds", "elapsed_seconds",
-                  "headers_seconds", "body_seconds", "upstream_ms", "process_ms", "resize_ms"):
-        values = sorted(r[field] for r in measured if isinstance(r.get(field), (int, float)))
+    for field in METRICS:
+        values = sorted(r[field] for r in measured if is_measurement(r.get(field)))
         if values:
             stats[field] = {"n": len(values), "median": round(statistics.median(values), 3),
                             "p95": values[math.ceil(len(values) * .95) - 1]}
     stages = [s for s in ("api_seconds", "download_seconds", "save_seconds") if s in stats]
-    return {"measured": len(measured), "skipped": sum(bool(r.get("skipped")) for r in rows),
+    return {"dominant_stage_counts": dict(Counter(dominant_stage(r) for r in measured)),
+            "possible_slow_transfers": dict(Counter(h for r in measured for h in transfer_hint(r))),
+            "reference_reuses": sum(r.get("reference_reused") is True for r in measured),
+            "measured": len(measured), "skipped": sum(bool(r.get("skipped")) for r in rows),
             "failure_stages": dict(Counter(r.get("stage", "unknown") for r in rows if not r.get("ok"))),
             "largest_median_stage": max(stages, key=lambda s: stats[s]["median"]) if stages else None,
             "timings": stats}
@@ -58,7 +62,7 @@ if __name__ == "__main__":
         try:
             report = json.loads(args.diagnose.read_text(encoding="utf-8"))
             data = diagnose(report["results"])
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, ImportError):
             parser.error("Cannot read batch results")
     else:
         data = installation()

@@ -32,28 +32,48 @@ def read_job(req, timeout, result):
     return job
 
 
-def fetch_image(base, key, submission, timeout, fmt, result, state, persist):
+def fetch_image(base, key, submission, timeout, fmt, result, state, persist, progress):
     """Resume with a trusted URL derived locally, never a response-provided status URL."""
     started = time.monotonic()
     deadline = started + timeout
-    result.update(stage="api", download_attempts=0, download_seconds=0.0, polls=0)
+    poll_start = None
+    result.update(stage="api", download_attempts=0, polls=0)
     try:
         while True:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise RuntimeError("Job wait timed out. Continue with --resume.")
             if submission is not None:
+                phase = "submit"
                 req = submission
                 req.add_unredirected_header("Idempotency-Key", state["order"])
                 submission = None
             else:
-                result["stage"] = "poll" if state.get("job_id") else "lookup"
+                phase = "poll" if state.get("job_id") else "lookup"
+                if phase == "lookup":
+                    progress("looking up original order")
+                elif poll_start is None:
+                    progress("checking original job")
+                    poll_start = time.monotonic()
+                result["stage"] = phase
                 req = urllib.request.Request(base + "/images/jobs/" + state.get("job_id", "lookup"))
                 req.add_unredirected_header("Authorization", "Bearer " + key)
                 if not state.get("job_id"):
                     req.add_unredirected_header("Idempotency-Key", state["order"])
                 result["polls"] += 1
-            job = read_job(req, remaining, result)
+            sent = time.monotonic()
+            try:
+                job = read_job(req, remaining, result)
+            finally:
+                duration = round(time.monotonic() - sent, 3)
+                if phase == "lookup":
+                    result["lookup_seconds"] = duration
+                elif phase == "submit":
+                    result["submit_attempt_seconds"] = duration
+            if phase == "submit":
+                result["submit_seconds"] = result.pop("submit_attempt_seconds")
+            if poll_start is not None:
+                result["poll_seconds"] = round(time.monotonic() - poll_start, 3)
             if state.get("job_id", job["id"]) != job["id"]:
                 raise RuntimeError("Job ID mismatch. Stopped before download.")
             status = job["status"]
@@ -66,6 +86,9 @@ def fetch_image(base, key, submission, timeout, fmt, result, state, persist):
             if any(state.get(k) != v for k, v in receipt.items()):
                 state.update(receipt)
                 persist()
+            if phase == "submit":
+                progress("accepted")
+            progress(status)
             if status == "succeeded":
                 break
             if status not in ("queued", "running"):
@@ -73,8 +96,12 @@ def fetch_image(base, key, submission, timeout, fmt, result, state, persist):
                 if isinstance(error, dict) and error.get("status") in (401, 403):
                     result["http_status"] = error["status"]
                 raise RuntimeError(f"Job {status}. Verify original job and billing before any new order.")
+            if poll_start is None:
+                poll_start = time.monotonic()
             time.sleep(min(2, max(0, deadline - time.monotonic())))
     finally:
+        if poll_start is not None:
+            result["poll_seconds"] = round(time.monotonic() - poll_start, 3)
         result["api_seconds"] = round(time.monotonic() - started, 3)
 
     result["stage"] = "response"
@@ -88,6 +115,8 @@ def fetch_image(base, key, submission, timeout, fmt, result, state, persist):
     if not isinstance(data, list) or not data or not isinstance(data[0], dict) or not isinstance(data[0].get("url"), str):
         raise RuntimeError("Missing job image. Check original job with --resume.")
     result.update(delivery="url", stage="download")
+    persist()
+    progress("downloading")
     started = time.monotonic()
     try:
         return download_image(data[0]["url"], fmt, result)

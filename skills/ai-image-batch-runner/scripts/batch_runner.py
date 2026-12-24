@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import ExitStack
 from dataclasses import dataclass
@@ -20,6 +21,8 @@ from image_delivery import XINGTU_BASES, add_response_format, request_image, res
 from image_validation import validate_image_bytes
 from provider_config import default_env_file, die, provider_credentials, redact
 from runner_info import VERSION, diagnose
+from batch_timing import Timing, dominant_stage, transfer_hint
+from reference_upload import MAX_REFERENCE, ReferenceCache
 
 
 @dataclass
@@ -27,6 +30,10 @@ class Item:
     prompt: Path
     reference: Path | None
     output: Path
+    index: int = 0
+    timing: Timing | None = None
+    reference_digest: str = ""
+    reference_size: int = 0
     signature: str = ""
     state: dict | None = None
     action: str = "submit"
@@ -48,6 +55,8 @@ def parse_args(edit):
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--prompt-dir", type=Path)
     if edit:
+        parser.add_argument("--reuse-references", action="store_true",
+                            help="Allow temporary Xingtu uploads for identical references in this async batch")
         parser.add_argument("--image-dir", type=Path)
         parser.add_argument("--image-field", choices=("image", "image[]"), default="image")
     parser.add_argument("--env-file", type=Path, default=default_env_file())
@@ -75,6 +84,8 @@ def parse_args(edit):
     args.out_dir = args.out_dir.resolve()
     args.env_file = args.env_file.expanduser()
     args.edit = edit
+    if edit and args.reuse_references and (not args.asynchronous or not args.model.startswith("gpt-image-")):
+        parser.error("--reuse-references requires Xingtu --async and a gpt-image- model")
     return args
 
 
@@ -110,7 +121,7 @@ def plan(args):
         if args.edit:
             ref = ((args.image_dir or args.manifest.parent) / parts[1]).resolve()
             inputs.add(ref)
-        items.append(Item(prompt, ref, output))
+        items.append(Item(prompt, ref, output, index=len(items) + 1))
     if not items:
         raise RuntimeError("Empty manifest")
     # Compare case-insensitively, including file vs directory conflicts.
@@ -137,7 +148,10 @@ def content(item, args, endpoint, fields):
 
 
 def prepare(item, args, endpoint, fields):
-    item.signature, _, _ = content(item, args, endpoint, fields)
+    item.signature, _, image = content(item, args, endpoint, fields)
+    if image and args.reuse_references:
+        item.reference_digest = digest(image)
+        item.reference_size = len(image)
     old = item.state = load_state(journal_path(item.output))
     exists = item.output.exists()
     if old and old["mode"] != ("async" if args.asynchronous else "sync"):
@@ -188,7 +202,7 @@ def prepare(item, args, endpoint, fields):
 
 
 def build_request(endpoint, key, payload, image, item, args):
-    if item.reference:
+    if item.reference and "image_refs" not in payload:
         boundary = "codex-image-edit-" + uuid.uuid4().hex
         mime = "image/" + normalize(item.reference.suffix[1:])
         chunks = [f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode()
@@ -206,15 +220,26 @@ def build_request(endpoint, key, payload, image, item, args):
     return req
 
 
-def process(item, args, base, key, endpoint, fields):
-    started = time.monotonic()
+def process(item, args, base, key, endpoint, fields, references=None):
     result = item.result()
+    item.timing = timing = Timing(item.index, result)
+    if item.action in ("recover", "skip", "verify"):
+        timing.recover(item.state)
     state = item.state
     path = journal_path(item.output)
 
     def persist():
-        check_path(args.out_dir, path)
-        write_json(path, state)
+        if item.action in ("submit", "recover"):
+            timing.checkpoint(state)
+        try:
+            check_path(args.out_dir, path)
+            write_json(path, state)
+        except OSError as exc:
+            result["journal_error"] = True
+            raise RuntimeError("Cannot save task record. Check storage and reconcile the original job.") from exc
+        except RuntimeError:
+            result["journal_error"] = True
+            raise
 
     try:
         check_path(args.out_dir, item.output)
@@ -237,16 +262,29 @@ def process(item, args, base, key, endpoint, fields):
             signature, payload, image = content(item, args, endpoint, fields)
             if signature != item.signature:
                 raise RuntimeError("Input changed after preflight")
+            if image:
+                result["reference_bytes"] = len(image)
+            if references is not None:
+                mime = "image/" + normalize(item.reference.suffix[1:])
+                handle = references.get(item.reference_digest, image, mime, result, timing.progress)
+                payload["image_refs"] = [handle]
             request = build_request(endpoint, key, payload, image, item, args)
+            result["request_bytes"] = len(request.data)
+            if references is not None and len(request.data) > 1024 * 1024:
+                raise RuntimeError("Reference edit JSON exceeds 1 MiB. Edit not submitted.")
+            state["order_started_at"] = timing.wall_start
             state["phase"] = "submitted_or_unknown"
             if item.replace_digest:
                 state["previous_sha256"] = item.replace_digest
             persist()  # Includes the order UUID before the only billable call.
+            result.pop("not_submitted", None)
+            timing.progress("sending edit with image" if image and references is None else "submitting job")
         if args.asynchronous:
             data = async_jobs.fetch_image(base, key, request, args.timeout, args.output_format,
-                                          result, state, persist)
+                                          result, state, persist, timing.progress)
         else:
-            data = request_image(request, args.timeout, args.output_format, result)
+            data = request_image(request, args.timeout, args.output_format, result, timing.progress)
+        timing.progress("saving")
         result.update(stage="save", image_bytes=len(data))
         save_start = time.monotonic()
         check_path(args.out_dir, item.output)
@@ -256,31 +294,49 @@ def process(item, args, base, key, endpoint, fields):
             raise RuntimeError("Existing output changed during execution. Preserved both task and local file.")
         write_atomic(item.output, data, force=bool(item.replace_digest))
         state["phase"] = "complete"
+        result["save_seconds"] = round(time.monotonic() - save_start, 3)
         persist()
-        result.update(ok=True, stage="complete", save_seconds=round(time.monotonic() - save_start, 3))
+        result.update(ok=True, stage="complete", dominant_stage=dominant_stage(result),
+                      possible_slow_transfers=list(transfer_hint(result)))
     except Exception as exc:
         result["error"] = redact(exc, key)
+        if (state and not result.get("journal_error") and item.action in ("submit", "recover")
+                and state["phase"] != "planned" and result["stage"] in ("api", "poll", "lookup", "response", "download")):
+            try:
+                persist()
+            except RuntimeError as journal_error:
+                result["error"] += " " + redact(journal_error, key)
     finally:
-        result["elapsed_seconds"] = round(time.monotonic() - started, 3)
+        result["elapsed_seconds"] = round(time.monotonic() - timing.started, 3)
     return result
 
 
 def schedule(items, concurrency, worker):
     remaining = iter(items)
-    stop = False
+    stop_reason = ""
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
-        active = {pool.submit(worker, item) for item in islice(remaining, concurrency)}
+        active = {pool.submit(worker, item): item for item in islice(remaining, concurrency)}
         while active:
-            done, active = wait(active, return_when=FIRST_COMPLETED)
-            rows = [f.result() for f in done]
-            stop = stop or any(row.get("http_status") in (401, 403) for row in rows)
+            done, _ = wait(active, timeout=5, return_when=FIRST_COMPLETED)
+            rows = []
+            for future in done:
+                active.pop(future)
+                rows.append(future.result())
+            for item in active.values():
+                if item.timing:
+                    item.timing.heartbeat()
+            if any(row.get("journal_error") for row in rows):
+                stop_reason = "Stopped after a task record write failed."
+            elif any(row.get("http_status") in (401, 403) for row in rows):
+                stop_reason = "Stopped after an API authentication or permission error."
             yield from rows
-            if not stop:
-                active.update(pool.submit(worker, item) for item in islice(remaining, len(done)))
+            if not stop_reason:
+                for item in islice(remaining, len(done)):
+                    active[pool.submit(worker, item)] = item
     for item in remaining:
         row = item.result()
         row.update(stage="not_started", not_submitted=item.action == "submit",
-                   error="Stopped after an API authentication or permission error.")
+                   error=stop_reason)
         yield row
 
 
@@ -313,6 +369,11 @@ def execute(args):
             items = [item for item in items if item.action != "excluded"]
             if not items:
                 raise RuntimeError("No planned items to submit. No new requests sent.")
+        counts = Counter(i.reference_digest for i in items if i.reference_digest and i.action == "submit")
+        shared = {k for k, n in counts.items() if n > 1}
+        if any(i.reference_digest in shared and i.reference_size > MAX_REFERENCE for i in items):
+            raise RuntimeError("Repeated reference exceeds 8 MiB. Remove --reuse-references for multipart.")
+        references = ReferenceCache(base, key, args.timeout) if shared else None
         for item in items:
             if item.action != "submit":
                 continue
@@ -323,7 +384,8 @@ def execute(args):
                 write_json(journal_path(item.output), item.state)
 
         def worker(item):
-            return process(item, args, base, key, endpoint, fields)
+            return process(item, args, base, key, endpoint, fields,
+                           references if item.reference_digest in shared else None)
 
         for row in schedule(items, args.concurrency, worker):
             results.append(row)

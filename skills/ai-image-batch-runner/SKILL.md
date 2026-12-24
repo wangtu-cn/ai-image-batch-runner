@@ -1,9 +1,9 @@
 ---
 name: ai-image-batch-runner
-description: Generate and edit images in batches from prompt manifests. Defaults to the Xingtu AI image API and gpt-image-2.6-sunburst. Use for first samples, batch drafts, approved edits, version checks, interrupted batch recovery and image speed diagnostics. 支持批量生图、批量改图、继续上次任务、只补下载、查版本和排查生图慢。
+description: Generate and edit images in batches from prompt manifests. Defaults to the Xingtu AI image API and gpt-image-2.6-sunburst. Use for first samples, batch drafts, approved edits, version checks, interrupted batch recovery and image speed diagnostics. 支持批量生图、批量改图、继续上次任务、只补下载、查版本和排查生图慢、同图多版和参考图复用。
 ---
 
-# AI Image Batch Runner v1.1.0
+# AI Image Batch Runner v1.1.1
 
 ## Route the request first
 
@@ -58,6 +58,12 @@ python3 scripts/run_image_edit_batch.py \
 
 Editing defaults to `--size 2048x3072 --quality high --concurrency 2` and submits the approved draft as the reference image. When refining an approved draft, specify which composition, subjects, palette, and text-safe areas to preserve.
 
+## Optional reference reuse
+
+When several edits in the same batch use the same reference, offer `--async --reuse-references` for Xingtu gpt-image models. Use it only when temporary reference storage is authorized. Explain that Xingtu stores the uploaded asset privately, normalizes it (JPEG re-encoding, WebP to PNG), and charges each edit separately. The handle lasts about 30 minutes. Object retention follows service policy. Do not claim file deletion at expiry. Single-use references and default runs use multipart.
+
+The runner groups identical reference bytes among new submissions only, uploads serially and keeps handles in memory within one run. Upload limit 8 MiB, 8192 px per edge, 12 megapixels. If a reference fails or expires, keep the journal, respect the reported retry delay and review remaining items. Never expose handles or silently switch modes. Recovery does not upload, even with this flag.
+
 ## Recovery
 
 1. Reuse the original command, inputs, model, size, quality, account, output directory and submission mode. Remove any overwrite or skip flags and add `--resume`. Example for a batch originally run with the example above:
@@ -70,6 +76,14 @@ Editing defaults to `--size 2048x3072 --quality high --concurrency 2` and submit
 3. Report verified local files, recovered images, planned but unsent items, and unresolved orders separately. Inspect each row even when exit status is 1. A missing receipt, HTTP 404, expired result, timeout, unknown charge or failed job needs reconciliation. Never treat these as free. Synchronous jobs and pre-v1.1 jobs without receipts cannot be retrieved by this runner. Do not promise recovery based on idempotency retention alone.
 4. Only within explicit authorization to generate the remaining items, use the original command with `--submit-pending` instead of `--resume`. This can incur fees. It selects matching recorded plans that never reached submission and writes `pending-results.json`. Its count covers only that selection. Reconcile the whole manifest again with `--resume`. If the task or output changed, stop and review.
 5. Use `--skip-existing` only for separately approved runs, as untracked missing files can trigger paid generation. Use `--force` only for an explicitly requested new paid replacement. Neither can resubmit a known unresolved item. After 401 or 403 check access and review in-flight results before continuing.
+
+## Progress and speed diagnosis
+
+- Use stderr item numbers and elapsed time to report stages in the user's language. Tell the user when uploading, accepted, queued, running, downloading or saving. Never guess a percentage or describe submission time as model time.
+- Use `dominant_stage_counts` and `possible_slow_transfers` to prioritize investigation. The latter flags at least 64 KiB in at least 5 seconds at less than 256 KiB/s. This heuristic includes waits and cannot prove network fault.
+- `reference_bytes` is the original image size. When sharing a reference, distinguish local `reference_wait_seconds` from the uploader's `reference_upload_seconds` and `reference_upload_bytes`. `request_bytes` measures the separate job body.
+- `submit_seconds` is the original async POST through receipt, including connection, transfer and gateway acceptance. `submit_attempt_seconds` is observed time without a valid receipt. `lookup_seconds` measures lookup by order. `poll_seconds` includes polling intervals for this invocation. Server timing can overlap these waits.
+- Compare `elapsed_seconds` for this invocation with `order_elapsed_seconds` including offline gaps. Use `previous_attempts` for earlier checkpoints. Prior runs can be partial. Never add copied submission timings twice or infer zero for unavailable fields.
 
 ## After a Run
 
