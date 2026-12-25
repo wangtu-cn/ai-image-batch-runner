@@ -6,6 +6,8 @@ from collections import Counter
 import hashlib
 import json
 import math
+import os
+import re
 from pathlib import Path
 import statistics
 import sys
@@ -41,6 +43,34 @@ def installation():
     return info
 
 
+def other_installs(project):
+    """Identify shadowing without importing or choosing code from a second install."""
+    home = Path.home()
+    roots = [Path(os.environ.get("CODEX_HOME") or home / ".codex") / "skills", home / ".agents/skills"]
+    project = project.resolve()
+    for folder in (project, *project.parents):
+        roots.append(folder / ".agents/skills")
+        if (folder / ".git").exists():
+            break
+    found = {}
+    for root in roots:
+        folder = root / "ai-image-batch-runner"
+        try:
+            if not (folder / "SKILL.md").is_file() or folder.resolve() == SCRIPTS.parent:
+                continue
+            package = folder / "package.json"
+            if package.is_symlink() or not package.is_file():
+                raise ValueError
+            with package.open("rb") as stream:
+                version = json.loads(stream.read(128 * 1024)).get("version")
+            if not isinstance(version, str) or not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", version):
+                version = None
+        except (OSError, ValueError, AttributeError, RecursionError):
+            version = None
+        found[str(folder)] = version
+    return [{"directory": path, "declared_version": v} for path, v in found.items()]
+
+
 def diagnose(rows):
     from batch_timing import METRICS, dominant_stage, measured as is_measurement, transfer_hint
 
@@ -64,6 +94,7 @@ def diagnose(rows):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=VERSION)
+    parser.add_argument("--project", type=Path, help="Also report possible duplicate Skill installations")
     parser.add_argument("--diagnose", type=Path, help="Read an existing batch-results.json")
     args = parser.parse_args()
     if args.diagnose:
@@ -74,5 +105,7 @@ if __name__ == "__main__":
             parser.error("Cannot read batch results")
     else:
         data = installation()
+        if args.project:
+            data["other_installs"] = other_installs(args.project)
     print(json.dumps(data, indent=2, ensure_ascii=getattr(sys.stdout, "encoding", None) != "utf-8"))
     sys.exit(0 if data.get("ok", True) else 1)

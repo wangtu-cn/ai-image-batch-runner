@@ -14,6 +14,7 @@ from test_cli_recovery import SCRIPTS, KEY, PNG, receipt
 from test_gemini import JPEG, IMAGE, response
 import batch_runner
 import creative_plan
+import runner_info
 from provider_config import XINGTU_KEY, GEMINI_KEY
 
 
@@ -52,11 +53,99 @@ class CreativePlanTests(unittest.TestCase):
         env = {XINGTU_KEY: KEY, GEMINI_KEY: KEY, "HOME": str(self.base), "USERPROFILE": str(self.base)}
         with patch.object(sys, "argv", args), patch.dict(os.environ, env), \
                 redirect_stdout(buf), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stopped:
-            batch_runner.run(edit=True)
+            batch_runner.run(edit=Path(args[0]).name == "run_image_edit_batch.py")
         self.assertEqual(stopped.exception.code, code)
         if dry and not code:
             v["plan"] = json.loads(buf.getvalue())
         return v["plan"]
+
+    def preserve(self):
+        self.brief.update(cutout=[[[5, 0], [860, 100], [910, 950], [5, 950]]],
+                          shots=self.brief["shots"][:3])
+        for i, shot in enumerate(self.brief["shots"]):
+            shot.update(layout=[50, 70, 60], visual=f"海边空石台 {i}")
+
+    def test_preserve_keeps_original_local_and_skips_paid_background(self):
+        self.preserve()
+        doc, v = self.plan("--preserve", "--quality", "max", "--size", "2400x3456")
+        self.assertEqual(doc["operation"], "generate")
+        self.assertIn("文生图", doc["series"]["note"])
+        self.assertEqual(doc["series"]["total"], "0.603")
+        self.assertIn("占宽", doc["framing"])
+        self.assertNotIn("TIDRA", Path(doc["studio"]).read_text(encoding="utf-8"))
+        self.assertFalse((self.folder / "backgrounds").exists())
+        for row in (self.folder / "series.tsv").read_text().splitlines():
+            prompt, output = row.split("\t")
+            self.assertTrue(output.endswith(".png"))
+            self.assertNotIn("TIDRA", (self.folder / prompt).read_text(encoding="utf-8"))
+        sent = []
+        def submit(req, **kwargs):
+            self.assertIn("/generations", req.full_url)
+            sent.append(json.loads(req.data))
+            return receipt("succeeded")
+        with patch("urllib.request.urlopen", side_effect=submit), \
+                patch("image_delivery.open_download", side_effect=lambda *a, **k: io.BytesIO(PNG)):
+            self.invoke(v["first"])
+            self.invoke(v["series"], code=1)
+            self.assertEqual(len(sent), 1)
+            after = self.invoke(v["series"], dry=True)
+            self.assertEqual((after["skipped"], after["new_submissions"]), (1, 2))
+            self.invoke(v["series"])
+            self.assertEqual(self.invoke(v["series"], dry=True)["new_submissions"], 0)
+        self.assertEqual(len(sent), 3)
+        for body in sent:
+            self.assertFalse("image" in body or "image[]" in body)
+            self.assertNotIn("TIDRA", body["prompt"])
+            self.assertNotIn(self.source.name, body["prompt"])
+
+    def test_preserve_rejects_unsupported_composite_size_before_planning(self):
+        self.preserve()
+        self.assertIn("too large", self.plan("--preserve", "--size", "9000x9000", ok=False))
+        self.brief["model"] = creative_plan.NANO
+        self.assertIn("4K", self.plan("--preserve", "--size", "8K", ok=False))
+        self.assertFalse(self.folder.exists())
+
+    def test_preserve_nano_and_alpha(self):
+        self.preserve()
+        self.source = self.source.with_suffix(".png")
+        self.source.write_bytes(PNG)
+        self.brief.update(cutout="alpha", model=creative_plan.NANO)
+        self.brief["shots"][1]["layout"][2] = 30
+        doc, v = self.plan("--preserve", "--size", "4K", "--aspect-ratio", "2:3")
+        self.assertEqual(doc["framing"], "")
+        self.assertEqual(doc["series"]["total"], "3.75")
+        self.assertEqual(v["placement"]["size"], [2, 3])
+        self.assertEqual(v["placement"]["ext"], "jpg")
+        self.assertEqual(v["first"]["plan"]["operation"], "generate")
+        self.assertNotIn("--async", v["first"]["preview_args"])
+        with patch("urllib.request.urlopen", return_value=response(IMAGE)) as post:
+            self.invoke(v["first"])
+            self.assertNotIn(b"inline", post.call_args.args[0].data.lower())
+
+    def test_never_fall_back_to_reference_upload(self):
+        self.plan("--preserve", ok=False)
+        self.preserve()
+        self.plan(ok=False)
+        for layout in ([5, 50, 30], [50, 0, 20], [50, 80, 0], [True, 1, 1], [1, 2], [50, 80, float("nan")]):
+            self.brief["shots"][0]["layout"] = layout
+            self.plan("--preserve", ok=False)
+        self.brief["shots"][0]["layout"] = [50, 50, 50]
+        for mask in ("alpha", [], [[[1, 1]]], [[[1, 1], [2, 2], [3, 3]]], [[[1, 1], [2, 4], [1001, 1]]]):
+            self.brief["cutout"] = mask
+            self.plan("--preserve", ok=False)
+        self.assertFalse(self.folder.exists())
+
+    def test_other_installs_never_executes_local_code(self):
+        (self.base / ".git").mkdir()
+        other = self.base / ".agents/skills/ai-image-batch-runner"
+        other.mkdir(parents=True)
+        (other / "SKILL.md").write_text("demo")
+        (other / "package.json").write_text('{"version":"1.2.0"}')
+        with patch.object(Path, "home", return_value=self.base), patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(runner_info.other_installs(self.base / "subdir"),
+                             [{"directory": str(other), "declared_version": "1.2.0"}])
+            (other / "package.json").write_text("bad")
+            self.assertIsNone(runner_info.other_installs(self.base)[0]["declared_version"])
 
     def test_private_offline_proposal_and_preview_amounts(self):
         self.brief["goal"] = 'A & B <script>alert(1)</script>'

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>商品保真 · 星途 AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px 4%;max-width:1180px;background:#faf9f5;color:#162f40;font:16px/1.65 system-ui,sans-serif}
+header{border-bottom:1px solid #bdccce;padding-bottom:14px;letter-spacing:.1em;font-weight:bold}
+main{display:grid;grid-template-columns:minmax(260px,34%) 1fr;gap:5%;margin-top:28px}
+h1{font:600 36px/1.2 system-ui;margin:6px 0}
+p,small{color:#465e66}label{display:block;border-top:1px solid #bdccce;padding:14px 0;font-weight:600}
+input,select,button{max-width:100%;display:block;margin-top:8px;font:inherit;font-size:15px}
+button,select,input::file-selector-button{cursor:pointer;background:#e4edeb;color:#075e5e;border:0;border-radius:5px;padding:10px}
+button{background:#086866;color:white;width:100%;padding:14px}button:disabled{opacity:.45;cursor:default}
+figure{margin:0;min-width:0;background:repeating-conic-gradient(#e5ebe9 0 25%,#f2f4ef 0 50%) 0/24px 24px;display:grid;place-items:center;min-height:240px}
+canvas{max-width:100%;max-height:82vh;box-shadow:0 0 0 1px #aabcd0}output{display:block;margin:10px 0;color:#086866;overflow-wrap:anywhere}
+output.error{color:#9d3518} @media(max-width:740px){main{display:flex;flex-direction:column;gap:14px}h1{font-size:28px}}
+</style>
+<header>星途 AI　 /　 商品保真　 ·　 仅在本机处理</header>
+<main><section>
+<h1>先检查，再合成</h1>
+<p>先对照棋盘格检查商品边缘、镂空和摆放位置。背景确认后，选择对应编号的原始底图。全程不联网。</p>
+<label>商品原图<input type="file" id="source" accept="image/png,image/jpeg,image/webp"></label>
+<label>查看分镜<select id="shot"></select></label>
+<label>背景图，可多选<input type="file" id="files" multiple accept="image/png,image/jpeg"></label>
+<small>检查底图是否留空，光向、接触面和遮挡是否合理。放大时原图细节可能变软。</small>
+<output id="status" aria-live="polite">请选择提案使用的原始文件。</output>
+<button id="save" disabled>保存当前成片 PNG</button>
+</section>
+<figure><canvas hidden></canvas></figure></main>
+<script>
+"use strict";
+const plan = /*PLAN*/null;
+const el = id => document.getElementById(id);
+const canvas = document.querySelector('canvas');
+const shot = el('shot'), statusBox = el('status'), save = el('save');
+const nameOf = i => String(i+1).padStart(2,'0')+'.'+plan.ext;
+plan.layouts.forEach((layout,i) => shot.add(new Option(nameOf(i)+'　商品占宽 '+layout[2]+'%',i)));
+let revision=0, cachedFile, product;
+function check(value,message){if(!value) throw Error(message)}
+async function decode(file){
+  const url=URL.createObjectURL(file);
+  try {
+    const img=new Image();
+    img.src=url;
+    await img.decode();
+    check(img.width*img.height<=50000000 && Math.max(img.width,img.height)<=16384,'单图需在 5000 万像素以内，长边不超过 16384 像素。');
+    return img;
+  } finally {URL.revokeObjectURL(url)}
+}
+async function original(file){
+  check(file,'请选择提案使用的原始文件。');
+  const bytes=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+  const digest=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+  check(digest===plan.sha256,'原图与提案不一致，请重新选择。');
+  const img=await decode(file);
+  const layer=document.createElement('canvas');
+  const w=layer.width=img.width, h=layer.height=img.height;
+  const ctx=layer.getContext('2d');
+  if(plan.cutout!=='alpha'){
+    ctx.beginPath();
+    for(const ring of plan.cutout){
+      ring.forEach(([x,y],i)=> i ? ctx.lineTo(x*w/1000,y*h/1000) : ctx.moveTo(x*w/1000,y*h/1000));
+      ctx.closePath();
+    }
+    ctx.clip('evenodd');
+  }
+  ctx.drawImage(img,0,0);
+  const pixels=ctx.getImageData(0,0,w,h).data;
+  let x=w,y=h,right=0,bottom=0,transparent=false;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    if(!pixels[(j*w+i)*4+3]){transparent=true;continue}
+    x=Math.min(x,i);y=Math.min(y,j);right=Math.max(right,i+1);bottom=Math.max(bottom,j+1);
+  }
+  check(transparent && x<right && y<bottom,'没有可用的透明区域或商品主体，请检查原图和轮廓。');
+  return {layer,x,y,w:right-x,h:bottom-y};
+}
+async function render(){
+  const id=++revision;
+  save.disabled=true;
+  canvas.hidden=true;
+  statusBox.className='';
+  statusBox.textContent='正在检查原图和构图…';
+  try {
+    const file=el('source').files[0];
+    const source=file && file===cachedFile ? product : await original(file);
+    if(id!==revision)return;
+    product=source;cachedFile=file;
+    const i=Number(shot.value);
+    const [cx,baseline,width]=plan.layouts[i];
+    const files=Array.from(el('files').files);
+    check(new Set(files.map(f=>f.name)).size===files.length && files.every(f=>plan.layouts.some((_,k)=>nameOf(k)===f.name)),
+          '背景编号或格式不符，请选择当前提案 backgrounds 目录中的文件。');
+    const match=files.find(f=>f.name===nameOf(i));
+    const bg=match ? await decode(match) : null;
+    if(id!==revision)return;
+    const [sw,sh]=plan.size;
+    const ratio=sw/sh;
+    if(bg){
+      check(plan.ext==='png' ? bg.width===sw && bg.height===sh : Math.abs(bg.width/bg.height/ratio-1)<.02,
+            '背景尺寸或比例与提案不符。');
+    }
+    const W=canvas.width=bg ? bg.width : Math.round(900*Math.min(1,ratio));
+    const H=canvas.height=bg ? bg.height : Math.round(900/Math.max(1,ratio));
+    const w=W*width/100,h=w*source.h/source.w,x=W*cx/100-w/2,y=H*baseline/100-h;
+    check(y>=-0.001,'商品会超出画幅，请先调整占宽或底边位置。');
+    const ctx=canvas.getContext('2d');
+    if(bg){
+      ctx.drawImage(bg,0,0);
+      // Follow the actual outline, including straps and holes.
+      ctx.shadowColor='rgba(0,0,0,.27)';
+      ctx.shadowOffsetY=Math.max(1,h*.008);
+      ctx.shadowBlur=Math.max(2,h*.016);
+    }
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(source.layer,source.x,source.y,source.w,source.h,x,y,w,h);
+    canvas.hidden=false;
+    const target=bg ? W : plan.ext==='png' ? sw : null;
+    const detail=target ? '原主体宽 '+source.w+' px，目标约 '+Math.round(target*width/100)+' px。'+
+      (target*width/100>source.w?'需要放大，细小字样可能变软。':'') : '请按实际底图核验放大比例。';
+    statusBox.textContent=bg ? W+' × '+H+'　请核对字标、数字和接触阴影。'+detail
+      : '仅预检 · 请检查轮廓和构图。待选背景 '+nameOf(i)+'。'+detail;
+    save.disabled=!bg;
+  } catch(e) {
+    if(id!==revision)return;
+    statusBox.className='error';
+    statusBox.textContent=e.message || '请检查图片文件。';
+  }
+}
+for(const input of [el('source'),el('files'),shot])input.onchange=render;
+save.onclick=()=>{
+  const id=revision;
+  canvas.toBlob(blob=>{
+    if(id!==revision || save.disabled)return;
+    if(!blob){statusBox.textContent='导出失败，请检查浏览器可用内存。';return}
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(blob);
+    link.download='product-'+nameOf(Number(shot.value)).split('.')[0]+'.png';
+    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+  },'image/png');
+};
+</script>
+</html>

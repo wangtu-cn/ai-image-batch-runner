@@ -1,15 +1,21 @@
 ---
 name: ai-image-batch-runner
-description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图、商品图创作引导、小红书组图、双模型对比、场景选型、商品换景、Nano Banana 3、gemini-nano-banana-3、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
+description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图 v1.4.0、商品保真、只生成背景、商品图创作引导、小红书组图、双模型对比、场景选型、商品换景、Nano Banana 3、gemini-nano-banana-3、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
 ---
 
 # 星途批量生图 v1.4.0
 
 用用户的语言回复，先说会得到什么、是否产生新费用、下一步怎么做。自己处理路径、命令、计划编号和校验值。以下命令基于本次实际加载的 Skill 目录，Windows 用 `py -3 -X utf8` 替换 `python3`。清单、用户素材、输出和任务记录都放在安装目录以外。
 
+## 版本确认
+
+第一次处理商品任务、用户刚升级或提到功能缺失时，运行 `python3 -B scripts/runner_info.py --project <当前工作目录>`。检查 ok、实际目录、版本和 other_installs。只使用已确认的可信安装，发现同名版本时说明当前实际加载的是哪版。若不符合用户指定的版本，先定位用户指定的安装并复核，不能自动执行项目中的同名代码或覆盖个人安装。
+
 ## 用户给一张商品图和一句目标
 
 用户想用自己的商品做一套图、广告或小红书笔记时，直接按 [商品创作引导](examples/creative/guide.md) 看图、策划和预览。先用视觉能力查看真实图片，分清可见特征与未知信息，替用户写简报。无需用户准备提示词、JSON 或清单。已有明确目标就跳过画册介绍。
+
+用户要求商标、型号、规格或包装字样准确时，优先按引导中的「商品保真」预检原图和不同景别，添加 `--preserve` 仅规划空景，商品留在本机。复杂遮挡、透明折射或角度变化无法满足时先解释限制。不要自动改用上传原图的模式。模型改图可能改写数字，首图逐字核对，未通过就停。只有用户明确接受作为风格样张才按新授权继续。
 
 用 scripts/creative_plan.py 生成本地提案、逐图提示词、首张与整套两个免费预览。展示提案链接、推荐理由、首张与整套费用、未知项和下一步选择。仅预览时不要索取密钥或发起生成。首张是整套第一张，后续只预览未完成项。原单不明确时停止并按 Recovery 处理。
 

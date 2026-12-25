@@ -1,0 +1,77 @@
+// Optional headless driver for the same offline canvas used by studio.html.
+// Usage: node compose.cjs WORKSPACE ORIGINAL [SHOT ...]. No shot numbers = preflight.
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const {pathToFileURL} = require('node:url');
+const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+function requireFile(file) {
+  if (!fs.lstatSync(file).isFile()) throw Error('Expected local regular file');
+  return fs.readFileSync(file);
+}
+function childDir(root, name) {
+  const dir = path.join(root, name);
+  if (!fs.lstatSync(dir).isDirectory()) throw Error('Unsafe workspace directory');
+  return dir;
+}
+async function main([folder, source, ...targets]) {
+  if (!folder || !source) throw Error('Expected workspace and original image');
+  const {chromium} = require('playwright');
+  const root = fs.realpathSync(folder);
+  const {placement:plan,series} = JSON.parse(requireFile(path.join(root,'previews.json')));
+  if (!plan || !['png','jpg'].includes(plan.ext) || !Array.isArray(plan.layouts)) throw Error('Missing product plan');
+  const proofs = targets.length===1 && targets[0]==='--proofs';
+  const preview = proofs || !targets.length;
+  const rows = preview ? plan.layouts.map((_,i)=>i+1) : targets.map(Number);
+  if (!rows.length || rows.some(i=>!Number.isSafeInteger(i)||i<1||i>plan.layouts.length) || new Set(rows).size!==rows.length)
+    throw Error('Invalid shot numbers');
+  // Never execute the workspace copy of the HTML or any commands from the preview.
+  const url = pathToFileURL(path.join(__dirname,'studio.html')).href;
+  const pageHtml = requireFile(path.join(__dirname,'studio.html')).toString()
+    .replace('/*PLAN*/null',()=>JSON.stringify(plan).replaceAll('<','\\u003c'));
+  const browser = await chromium.launch({channel:'chrome',headless:true});
+  try {
+    const page = await browser.newPage({offline:true});
+    await page.route(url, route=>route.fulfill({contentType:'text/html',body:pageHtml}));
+    await page.goto(url);
+    await page.setInputFiles('#source',source);
+    const ready = async () => {
+      await page.waitForFunction(()=>!document.getElementById('status').textContent.startsWith('正在'));
+      if (await page.locator('#status.error').count()) throw Error(await page.locator('#status').textContent());
+    };
+    await ready();
+    const proofDir=proofs ? fs.mkdtempSync(path.join(root,'preflight-')) : null;
+    for(const i of rows) {
+      await page.selectOption('#shot',String(i-1));
+      await ready();
+      const n = String(i).padStart(2,'0');
+      if(preview) {
+        if(proofs) {
+          const proof = path.join(proofDir,n+'.png');
+          const bytes = await page.locator('canvas').screenshot();
+          fs.writeFileSync(proof,bytes,{flag:'wx',mode:0o600});
+          console.log(proof);
+        }
+        console.log(n,await page.locator('#status').textContent());
+        continue;
+      }
+      const bg = childDir(root,'backgrounds');
+      const name = n+'.'+plan.ext;
+      const bytes = requireFile(path.join(bg,name));
+      const state = JSON.parse(requireFile(path.join(childDir(bg,'.image-batch'),hash(name)+'.json')));
+      const expected = series.plan.items[i-1];
+      if(expected.output!==name || !expected.signature || state.signature!==expected.signature ||
+         state.phase!=='complete'||state.sha256!==hash(bytes)) throw Error('Background receipt mismatch');
+      await page.setInputFiles('#files',{name,mimeType:plan.ext==='png'?'image/png':'image/jpeg',buffer:bytes});
+      await ready();
+      if(await page.isDisabled('#save')) throw Error('No verified background');
+      const png = await page.locator('canvas').evaluate(c=>c.toDataURL('image/png'));
+      if(!png.startsWith('data:image/png;base64,')) throw Error('Canvas export failed');
+      const dest = path.join(root,'product-'+n+'.png');
+      fs.writeFileSync(dest,Buffer.from(png.split(',')[1],'base64'),{flag:'wx',mode:0o600});
+      console.log(n,'saved',dest);
+    }
+  } finally {await browser.close()}
+}
+main(process.argv.slice(2)).catch(error=>{console.error(error.message);process.exitCode=1});

@@ -83,5 +83,5 @@ def preview(args, base, items, report, shared):
                 replacements=sum(bool(i.replace_digest) for i in items if i.action == "submit"),
                 temporary_uploads=len(shared), cost=cost,
                 message=f"仅预览，已提交 0 张。计划新提交 {count} 张，跳过 {actions['skip']} 张，{label}。{reminder}{cost['note']}",
-                items=[dict(row=i.index, output=str(i.output.relative_to(args.out_dir)), action=i.action)
+                items=[dict(row=i.index, output=str(i.output.relative_to(args.out_dir)), action=i.action, signature=i.signature)
                        for i in items])

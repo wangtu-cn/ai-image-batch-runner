@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 from decimal import Decimal
 from html import escape
 import json
@@ -56,14 +57,48 @@ def validate_fields(obj, required, optional=()):
         obj[key] = v.strip()
 
 
-def load_brief(path):
+def numbers(value, length, limit):
+    return (isinstance(value, list) and len(value) == length
+            and all(type(n) in (int, float) and 0 <= n <= limit for n in value))
+
+
+def validate_cutout(cutout):
+    if cutout == "alpha":
+        return
+    if not isinstance(cutout, list) or not cutout:
+        raise ValueError("Provide alpha or a traced product outline.")
+    for ring in cutout:
+        if (not isinstance(ring, list) or not 3 <= len(ring) <= 4096
+                or not all(numbers(pt, 2, 1000) for pt in ring)):
+            raise ValueError("Expected polygon points in 0..1000.")
+        if not sum(x * v - y * u for (x, y), (u, v) in zip(ring, ring[1:] + ring[:1])):
+            raise ValueError("Empty product outline.")
+
+
+def load_brief(path, preserve=False):
     brief = json.loads(local_input(path, {".json"}).read_text(encoding="utf-8-sig"))
+    if preserve:
+        if not isinstance(brief, dict):
+            raise ValueError("Expected a product brief.")
+        cutout = brief.pop("cutout", None)
+        validate_cutout(cutout)
     validate_fields(brief, ("product", "goal", "scene", "identity", "style", "model", "reason", "shots"), ("unknowns",))
     shots = brief.get("shots")
     if not isinstance(shots, list) or not shots:
         raise ValueError("Plan at least one shot.")
     for shot in shots:
+        if preserve:
+            layout = shot.pop("layout", None) if isinstance(shot, dict) else None
+            if not numbers(layout, 3, 100):
+                raise ValueError("Expected [center, baseline, width] percentages.")
+            x, y, w = layout
+            if not (y > 0 and 0 < w <= 2 * min(x, 100 - x)):
+                raise ValueError("Keep the complete product inside the frame.")
         validate_fields(shot, ("title", "visual", "check"))
+        if preserve:
+            shot["layout"] = layout
+    if preserve:
+        brief["cutout"] = cutout
     if len({shot["visual"] for shot in shots}) != len(shots):
         raise ValueError("Give each shot a distinct visual direction.")
     scene = json.loads(CATALOG.read_text(encoding="utf-8")).get(brief["scene"])
@@ -94,9 +129,11 @@ def estimate(plan):
         unit, label = "1.25", "余额单位"
     else:
         return cost
-    return dict(source="xingtu_edit_sample_2026-12-25", unit=label, per_image=unit,
+    operation = plan["operation"]
+    sample = "文生图" if operation == "generate" else "改图"
+    return dict(source=f"xingtu_{operation}_sample_2026-12-25", unit=label, per_image=unit,
                 total=format(Decimal(unit) * n, "f"),
-                note="按星途 2026 年 12 月 25 日同规格改图样本估算，未查询当前账户价格。")
+                note=f"按星途 2026 年 12 月 25 日同规格{sample}样本估算，未查询当前账户价格。")
 
 
 def amount(cost):
@@ -106,9 +143,10 @@ def amount(cost):
     return value + " 美元" if value is not None else "单价待确认"
 
 
-def preview(folder, scope, flags, price):
-    command = [str(ROOT / "scripts" / "run_image_edit_batch.py"), "--manifest", str(folder / (scope + ".tsv")),
-               "--out-dir", str(folder / "images"), "--results", scope + "-results.json",
+def preview(folder, scope, flags, price, preserve):
+    script = "run_image_batch.py" if preserve else "run_image_edit_batch.py"
+    command = [str(ROOT / "scripts" / script), "--manifest", str(folder / (scope + ".tsv")),
+               "--out-dir", str(folder / ("backgrounds" if preserve else "images")), "--results", scope + "-results.json",
                "--concurrency", "1", "--timeout", "900", *flags]
     if scope == "series":
         command.append("--skip-existing")
@@ -134,17 +172,35 @@ def sample_note(scene, plan):
             f"用时 {sample['elapsed_seconds']:.1f} 秒，含传输与保存。仅供参考。")
 
 
+def framing_note(brief):
+    if "cutout" in brief and len(brief["shots"]) >= 3:
+        widths = [shot["layout"][2] for shot in brief["shots"]]
+        if max(widths) - min(widths) < 15:
+            return "这组商品占宽接近。建议用一张环境远景拉开差异，固定构图的对照组可保留。"
+    return ""
+
+
 def proposal(brief, ref, prompts, first, series, timing):
     plan = first["plan"]
     spec = ("Sunburst · " + plan["size"] + " · " + plan["quality"] if plan["model"] == SUN
             else "Nano Banana 3 · " + plan["size"] + " · " + plan["aspect_ratio"])
+    note = "确认提交后才会将参考图和对应提示词发给星途。"
+    mode = "参考图改图 · 模型可能改写文字和数字，需逐字对照原图。"
+    if "cutout" in brief:
+        note = "仅提交空景提示词。背景完成后还需本机合成与验收。"
+        mode = ('商品保真 · 原图留在本机，按原比例合成。'
+                '<a href="studio.html">先核对轮廓和构图 →</a>')
     cards = []
     for i, (shot, prompt) in enumerate(zip(brief["shots"], prompts), 1):
-        cards.append(f'<article><div class="no">{i:02d}</div><div><h3>{escape(shot["title"])}</h3>'
+        layout = ""
+        if "layout" in shot:
+            x, y, w = shot["layout"]
+            layout = f'<small>原图占宽 {w}%　·　水平中心 {x}%　·　底边 {y}%</small>'
+        cards.append(f'<article><div class="no">{i:02d}</div><div><h3>{escape(shot["title"])}</h3>{layout}'
                      f'<p>{escape(shot["visual"])}</p><p class="check">验收时看　{escape(shot["check"])}</p>'
                      f'<details><summary>查看完整提示词</summary><pre>{escape(prompt)}</pre></details></div></article>')
     template = Template((ROOT / "scripts" / "creative_plan.html").read_text(encoding="utf-8"))
-    return template.substitute(timing=escape(timing), product=escape(brief["product"]), goal=escape(brief["goal"]),
+    return template.substitute(mode=mode, disclosure=note, framing=framing_note(brief), timing=escape(timing), product=escape(brief["product"]), goal=escape(brief["goal"]),
                                identity=escape(brief["identity"]), unknowns=escape(brief.get("unknowns", "")),
                                style=escape(brief["style"]), reason=escape(brief["reason"]), spec=escape(spec),
                                image=escape(ref.as_uri()), count=len(cards), cards="".join(cards),
@@ -153,14 +209,23 @@ def proposal(brief, ref, prompts, first, series, timing):
 
 
 def prepare(args):
-    brief, scene = load_brief(args.brief)
+    brief, scene = load_brief(args.brief, args.preserve)
     if brief["model"] not in (SUN, NANO):
         raise ValueError("Choose the Sunburst or Nano Banana 3 model ID in the brief.")
     args.model = brief["model"]
     flags = options(args)
+    if args.preserve and args.size == "8K":
+        raise ValueError("Local composition supports Nano up to 4K. Confirm a smaller tier before continuing.")
+    if args.preserve and args.model == SUN:
+        width, height = map(int, (args.size or "1024x1536").split("x"))
+        if max(width, height) > 16384 or width * height > 50_000_000:
+            raise ValueError("Background too large for local composition.")
     ref = local_input(args.reference, {".png", ".jpg", ".jpeg", ".webp"})
     fmt = ref.suffix[1:].lower()
-    validate_image_bytes(ref.read_bytes(), "jpeg" if fmt == "jpg" else fmt)
+    data = ref.read_bytes()
+    if args.preserve and brief["cutout"] == "alpha" and fmt != "png":
+        raise ValueError("Alpha mode needs a transparent PNG. Otherwise trace the outline.")
+    validate_image_bytes(data, "jpeg" if fmt == "jpg" else fmt)
     folder = local_path(args.workspace)
     if folder == ROOT or ROOT in folder.parents:
         raise ValueError("Choose a separate workspace outside the installed Skill.")
@@ -174,19 +239,45 @@ def prepare(args):
     rows, prompts = [], []
     ext = "jpg" if args.model == NANO else "png"
     for i, shot in enumerate(brief["shots"], 1):
-        prompt = "\n\n".join(["以所附商品图为唯一产品参考。" + brief["identity"], brief["style"], shot["visual"],
-                              "只呈现可核实的商品特征，不添加未提供的功效、价格、认证或规格。"])
+        if args.preserve:
+            x, y, width = shot["layout"]
+            prompt = "\n\n".join([
+                "只生成空场景底图。画面中不要放入主体商品、人物、文字、标识或占位框。",
+                shot["visual"],
+                f"画面从左向右 {x}% 处，距顶部 {y}% 的位置是放置基线。为占画宽 {width}% 的主体"
+                "向上留出干净空间，承托面平稳，不要画出商品或它的倒影。"])
+        else:
+            prompt = "\n\n".join(["以所附商品图为唯一产品参考。" + brief["identity"], brief["style"],
+                                  shot["visual"], "只呈现可核实的商品特征，不添加未提供的功效、价格、认证或规格。"])
         prompts.append(prompt)
         put(f"prompts/{i:02d}.txt", prompt + "\n")
-        rows.append(f"prompts/{i:02d}.txt\t{ref}\t{i:02d}.{ext}\n")
+        fields = [f"prompts/{i:02d}.txt", f"{i:02d}.{ext}"]
+        if not args.preserve:
+            fields.insert(1, str(ref))
+        rows.append("\t".join(fields) + "\n")
     put("first.tsv", rows[0])
     put("series.tsv", "".join(rows))
-    first = preview(folder, "first", flags, args.unit_price_usd)
-    series = preview(folder, "series", flags, args.unit_price_usd)
-    timing = sample_note(scene, first["plan"])
+    first = preview(folder, "first", flags, args.unit_price_usd, args.preserve)
+    series = preview(folder, "series", flags, args.unit_price_usd, args.preserve)
+    previews = dict(first=first, series=series)
+    if args.preserve:
+        plan = first["plan"]
+        size = (list(map(int, plan["size"].split("x"))) if args.model == SUN else
+                list(map(int, plan["aspect_ratio"].split(":"))))
+        config = dict(sha256=hashlib.sha256(data).hexdigest(), cutout=brief["cutout"],
+                      layouts=[shot["layout"] for shot in brief["shots"]], size=size, ext=ext)
+        previews["placement"] = config
+        # Only validated numbers, constants and the digest enter the script. Never embed product data.
+        template = (ROOT / "scripts" / "studio.html").read_text(encoding="utf-8")
+        put("studio.html", template.replace("/*PLAN*/null", json.dumps(config, allow_nan=False)))
+        timing = "背景生成和本机合成分开进行，暂无同流程耗时样本。"
+    else:
+        timing = sample_note(scene, first["plan"])
     put("proposal.html", proposal(brief, ref, prompts, first, series, timing))
-    put("previews.json", json.dumps(dict(first=first, series=series), ensure_ascii=False, indent=2))
-    return dict(submitted=0, proposal=str(folder / "proposal.html"), previews=str(folder / "previews.json"),
+    put("previews.json", json.dumps(previews, ensure_ascii=False, indent=2))
+    return dict(submitted=0, operation=first["plan"]["operation"],
+                studio=str(folder / "studio.html") if args.preserve else None, framing=framing_note(brief),
+                proposal=str(folder / "proposal.html"), previews=str(folder / "previews.json"),
                 timing=timing, model=args.model, count=len(rows), first=first["estimate"], series=series["estimate"])
 
 
@@ -195,6 +286,7 @@ def main():
     parser.add_argument("--brief", required=True, type=Path)
     parser.add_argument("--reference", required=True, type=Path)
     parser.add_argument("--workspace", required=True, type=Path)
+    parser.add_argument("--preserve", action="store_true", help="Plan background generation with local product placement")
     parser.add_argument("--size")
     parser.add_argument("--quality", choices=("low", "medium", "high", "max"))
     parser.add_argument("--aspect-ratio", choices=RATIOS)
