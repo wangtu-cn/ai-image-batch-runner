@@ -6,7 +6,7 @@ import json
 import urllib.error
 import urllib.request
 
-from image_validation import validate_image_bytes
+from image_validation import jpeg_dimensions
 
 MODEL = "gemini-nano-banana-3"
 MODEL_URL = "https://www.xingtudeep.cloud/v1beta/models/" + MODEL
@@ -62,7 +62,10 @@ def decode(body, result):
         data = base64.b64decode(image["data"], validate=True)
     except (AttributeError, KeyError, TypeError, ValueError):
         raise RuntimeError("Expected one Gemini JPEG. Check the original request and billing before retrying.") from None
-    validate_image_bytes(data, "jpeg")
+    dimensions = jpeg_dimensions(data)
+    if not dimensions or not all(dimensions):
+        raise RuntimeError("Incomplete or invalid Gemini JPEG. Check billing before retrying.")
+    result["image_width"], result["image_height"] = dimensions
     result["delivery"] = "inlineData"
     return data
 

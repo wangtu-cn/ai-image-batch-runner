@@ -96,6 +96,18 @@ def download_image(url: str, output_format: str, result: dict) -> bytes:
     raise RuntimeError(f"Image download failed ({reason}). Generation may already be billed.") from None
 
 
+def interruption_kind(exc):
+    # Exception messages can contain credentials, response fragments or private URLs.
+    if isinstance(exc, urllib.error.URLError):
+        exc = exc.reason
+    for error, label in ((socket.gaierror, "dns"), (ssl.SSLError, "tls"),
+                         ((TimeoutError, socket.timeout), "timeout"), (IncompleteRead, "incomplete_read"),
+                         (ConnectionError, "connection")):
+        if isinstance(exc, error):
+            return label
+    return "unknown"
+
+
 def request_image(request: urllib.request.Request, timeout: int, output_format: str, result: dict, progress=None, *, gemini=False) -> bytes:
     result.update(download_attempts=0, download_seconds=0.0, stage="api")
     started = time.monotonic()
@@ -123,8 +135,11 @@ def request_image(request: urllib.request.Request, timeout: int, output_format: 
         if exc.code == 424:
             raise RuntimeError("HTTP 424: image delivery failed. Generation may already be billed.") from None
         raise RuntimeError(f"Image API returned HTTP {exc.code}") from None
-    except Exception:
-        raise RuntimeError("Image API request interrupted. Check billing before resubmitting.") from None
+    except Exception as exc:
+        phase = "response_body" if "headers_seconds" in result else "before_headers"
+        kind = interruption_kind(exc)
+        result.update(interruption_phase=phase, interruption_kind=kind)
+        raise RuntimeError(f"Image API request interrupted ({phase}, {kind}). Check billing before resubmitting.") from None
     finally:
         result["api_seconds"] = round(time.monotonic() - started, 3)
 

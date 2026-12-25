@@ -65,6 +65,12 @@ python3 -B scripts/run_image_edit_batch.py --model gemini-nano-banana-3 --size 1
 
 实际调用需要星途「Gemini 生图专用」分组的 Key。macOS 和 Linux 在本机终端运行 `python3 -B scripts/provider_config.py --gemini`，输入时隐藏，单独保存至 `~/.config/ai-image-batch-runner-gemini.env`。Windows 设置上表对应的用户环境变量。无需替换原有 Key，不要发到聊天中。运行 `python3 -B scripts/provider_config.py --gemini --check-model` 可只读查询模型是否可见，无需生成图片。模型可见不代表每个档位都能成功。
 
+### 如何看交付结果
+
+在 `batch-results.json` 中，`size` 是请求档位，成功行的 `image_width`、`image_height` 是收到的 JPEG 像素宽高。2026 年 12 月 24 至 25 日星途 2:3 春茶海报实测中，1K、4K、8K 分别交付了 832 × 1248、3328 × 4992、6656 × 9984 像素。每档仅一张，其他比例和请求以实际结果为准。商品改图请对照原图检查每一处商标和型号。
+
+同步请求中断时，请先保存报告、核对用量。`interruption_phase` 区分尚未收到响应头（`before_headers`）和读取响应体中断（`response_body`）。`interruption_kind` 记录 DNS、TLS、超时、连接异常、读取不完整或未知原因。仅凭这些信息无法判定收费状态。不要直接重跑。
+
 ## 预览费用
 
 从安装目录运行。需要 Python 3.9 或更新版本，Windows 可用 `py -3 -X utf8`。下面的命令不读取 Key、不联网、不创建输出目录。

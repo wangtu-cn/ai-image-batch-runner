@@ -1,6 +1,6 @@
 {
   "files": {
-    "SKILL.md": "03aa73fa7270a78f03f1f041ce2aa88daac9efcd13010ef7d5ce100c49acd0f0",
+    "SKILL.md": "ad1fd5b6d9963c94132d221a524b38f98a12f00ab8a0d645cc24336b5988c0cd",
     "agents/openai.yaml": "abd2d62e7e28764ca61fd9a7b333bf1a7851d6adecbec1677fc360a335c79d6d",
     "examples/campaign.tsv": "1726da8c206618afcc84e1eccb1bbd043d610d30f486db8ec4fcb8f0bd29b3d4",
     "examples/couture.tsv": "276955e7f3b5c60db1b091b62690fdbd4ea3096c3a0535a49932fb2ec44f6ad7",
@@ -44,10 +44,10 @@
     "scripts/batch_runner.py": "21ea2b1c925ca321d8acf0d3020c626c8a68fd749fcf38d7ef61bc81d014fac1",
     "scripts/batch_state.py": "878a9fae67f75cc6230817d196eae0d3b850bb3414a6b5e0488f33982246e8d6",
     "scripts/batch_timing.py": "bd07b37e68284a8c40ee6e8a4c18c5f44277ac2a66842ca5a1b8223a73ac8b04",
-    "scripts/checksums.json": "63ccf3a0ded2a6946b0ef7b85d74413878f0356ad9da2760e0ab6a9304b88ff2",
-    "scripts/gemini_image.py": "ebc1ef4d3e6c5294b373bca6ce96083a51af067e153690e6c6b17fe466386ee5",
-    "scripts/image_delivery.py": "fb9a2bdb971f213aaff5044575b9286cddaee4cdb14773be36d67705de8ba3b4",
-    "scripts/image_validation.py": "880afc7972b3cf6977e2657a244a127e5f83904fd24b6273dd2419a7e2c15683",
+    "scripts/checksums.json": "0969377fb0a92ec1d1bc691362d2c4f1378e377b9c6bb7a6bee7fbd7b7b71ada",
+    "scripts/gemini_image.py": "b85b27a86fa16aed62779bebde759f36de6051291611844526ad3b842f4fa84d",
+    "scripts/image_delivery.py": "34ac0b3a049263d3edd3fe3605cd93ab17e2b66d0126dab3e4027893d200cb9b",
+    "scripts/image_validation.py": "358b069645ddbd395fb5c485c575fabe206df8202557cbee2222db5ab29fd0d0",
     "scripts/provider_config.py": "3f9d85f19a7f733d4300dcde61e895762c333faae9334bd3d41ee4e91ceaad97",
     "scripts/reference_upload.py": "2ba263f6cd243d4a5a2141fe64a150d5c96a84dab93f7c4b46861f851337df33",
     "scripts/run_image_batch.py": "3eb3a6ffa26248eb7e2c911375482b28695afdf1104a40d93fff2c147b228696",

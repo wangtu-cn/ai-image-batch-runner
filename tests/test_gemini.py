@@ -3,11 +3,15 @@ from __future__ import annotations
 
 import base64
 from contextlib import redirect_stdout, redirect_stderr
+from http.client import IncompleteRead
 import io
 import json
 import os
 from pathlib import Path
+import socket
+import ssl
 import sys
+from urllib.error import URLError
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -83,7 +87,9 @@ class GeminiTests(unittest.TestCase):
             "contents": [{"role": "user", "parts": [{"text": "private-prompt"}]}],
             "generationConfig": {"responseModalities": ["TEXT", "IMAGE"],
                                  "imageConfig": {"imageSize": "1K", "aspectRatio": "1:1"}}})
-        self.assertEqual(result["results"][0]["delivery"], "inlineData")
+        item = result["results"][0]
+        self.assertEqual(item["delivery"], "inlineData")
+        self.assertEqual((item["image_width"], item["image_height"]), (720, 1037))
         self.assertEqual((self.out / "image.jpg").read_bytes(), JPEG)
         with patch.object(runner, "gemini_credentials", side_effect=AssertionError("unexpected key lookup")):
             self.assertTrue(self.run_cli("--resume")["results"][0]["skipped"])
@@ -134,6 +140,47 @@ class GeminiTests(unittest.TestCase):
         self.assertEqual(report["results"][0]["http_status"], 503)
         self.run_cli(code=1)
         self.assertEqual(self.run_cli("--resume", code=1)["results"][0]["stage"], "verify")
+        self.assertFalse((self.out / "image.jpg").exists())
+        self.post.assert_called_once()
+
+    def test_interrupted_transport_never_retries_or_logs_raw_errors(self):
+        for kind, exc in [("timeout", URLError(socket.timeout(KEY))), ("dns", URLError(socket.gaierror(KEY))),
+                          ("tls", ssl.SSLError(KEY)), ("connection", ConnectionResetError(KEY)),
+                          ("unknown", ValueError(KEY))]:
+            with self.subTest(kind=kind):
+                self.out = self.root / kind
+                self.post.reset_mock()
+                self.post.side_effect = exc
+                row = self.run_cli(code=1)["results"][0]
+                self.assertEqual((row["interruption_phase"], row["interruption_kind"]), ("before_headers", kind))
+                self.assertNotIn("http_status", row)
+                self.assertFalse((self.out / "image.jpg").exists())
+                self.assertEqual(self.run_cli("--resume", code=1)["results"][0]["stage"], "verify")
+                self.post.assert_called_once()
+
+    def test_interrupted_body_preserves_http_status_and_hides_partial_data(self):
+        class Partial(io.BytesIO):
+            status = 200
+
+            def read(self):
+                raise IncompleteRead(KEY.encode())
+
+        self.post.side_effect = [Partial()]
+        row = self.run_cli(code=1)["results"][0]
+        self.assertEqual((row["http_status"], row["interruption_phase"], row["interruption_kind"]),
+                         (200, "response_body", "incomplete_read"))
+        self.assertNotIn("image_width", row)
+        self.assertFalse((self.out / "image.jpg").exists())
+        self.post.assert_called_once()
+
+    def test_invalid_frame_size_cannot_be_reported_as_success(self):
+        marker = JPEG.index(b"\xff\xc0") if b"\xff\xc0" in JPEG else JPEG.index(b"\xff\xc2")
+        bad = JPEG[:marker+5] + b"\x00\x00" + JPEG[marker+7:]
+        inline = {"mimeType": "image/jpeg", "data": base64.b64encode(bad).decode()}
+        self.post.side_effect = [response({"inlineData": inline})]
+        row = self.run_cli(code=1)["results"][0]
+        self.assertEqual(row["stage"], "response")
+        self.assertNotIn("image_height", row)
         self.assertFalse((self.out / "image.jpg").exists())
         self.post.assert_called_once()
 

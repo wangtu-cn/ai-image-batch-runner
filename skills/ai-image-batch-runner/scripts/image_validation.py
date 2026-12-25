@@ -29,27 +29,34 @@ def valid_png(data: bytes) -> bool:
 JPEG_FRAME_MARKERS = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
 
 
-def valid_jpeg(data: bytes) -> bool:
+def jpeg_dimensions(data: bytes):
+    """Return encoded frame width and height only after the JPEG container checks."""
     if not data.startswith(b"\xff\xd8") or not data.endswith(b"\xff\xd9"):
-        return False
+        return None
     offset = 2
-    found_frame = False
+    dimensions = None
     while offset + 4 < len(data) and data[offset] == 0xFF:
         while offset < len(data) and data[offset] == 0xFF:
             offset += 1
         if offset + 3 > len(data):
-            return False
+            return None
         marker = data[offset]
         length = int.from_bytes(data[offset + 1:offset + 3], "big")
         offset += 1
         if length < 2 or offset + length >= len(data) - 2:
-            return False
+            return None
         if marker in JPEG_FRAME_MARKERS and length >= 8:
-            found_frame = True
+            height = int.from_bytes(data[offset + 3:offset + 5], "big")
+            width = int.from_bytes(data[offset + 5:offset + 7], "big")
+            dimensions = (width, height)
         if marker == 0xDA:
-            return found_frame and length >= 6
+            return dimensions if length >= 6 else None
         offset += length
-    return False
+    return None
+
+
+def valid_jpeg(data: bytes) -> bool:
+    return jpeg_dimensions(data) is not None
 
 
 def valid_webp(data: bytes) -> bool:

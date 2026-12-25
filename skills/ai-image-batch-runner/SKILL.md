@@ -40,6 +40,8 @@ python3 -B scripts/run_image_edit_batch.py --model gemini-nano-banana-3 --size 1
 
 - 需要调用时运行 `python3 -B scripts/provider_config.py --gemini --check`。未配置时引导用户在自己的终端运行该脚本加 `--gemini`，录入星途「Gemini 生图专用」分组密钥，保存在独立私有文件 `~/.config/ai-image-batch-runner-gemini.env`。Windows 使用用户环境变量 `XINGTU_GEMINI_IMAGE_API_KEY`。不要索取明文，不要修改默认密钥。默认配置可用 `--gemini --check-model` 只读查询模型，成功仅说明可见。自定义 --env-file 使用同名独立变量，检查脚本默认只检查默认配置。
 - 同样执行下方费用预览和计划校验。请求走星途 `/v1beta/models/gemini-nano-banana-3:generateContent`。中断或返回异常后保留任务记录，`--resume` 仅核对本地状态。没有异步补下载，不自动重试或换目录绕过。
+- 交付后从本次报告的成功行读取 `image_width` 和 `image_height`，按「请求 8K，交付 6656 × 9984 像素」这样的格式汇报，以当前文件为准。这里记录 JPEG 编码宽高，不推算原生渲染分辨率。产品改图要对照参考核对商标、小字和编号。
+- 同步请求中断时，先保留原报告。按 `interruption_phase` 说明是在收到响应头之前（before_headers），还是在读取响应体时（response_body）。`interruption_kind` 仅是本机观测的异常类别，unknown 表示原因不明。无响应头也可能已送达，HTTP 200 后中断也可能已计费。核对用量前不得补交，核对本地状态时用独立的 `--results` 路径保留首次诊断。
 
 ## 提交前预览
 
