@@ -82,6 +82,10 @@ def load_brief(path, preserve=False):
             raise ValueError("Expected a product brief.")
         cutout = brief.pop("cutout", None)
         validate_cutout(cutout)
+        protect = brief.pop("protect", [])
+        if (not isinstance(protect, list) or len(protect)>32 or
+                any(not numbers(box, 4, 1000) or box[0]>=box[2] or box[1]>=box[3] for box in protect)):
+            raise ValueError("Expected protect rectangles [left, top, right, bottom] in 0..1000.")
     validate_fields(brief, ("product", "goal", "scene", "identity", "style", "model", "reason", "shots"), ("unknowns",))
     shots = brief.get("shots")
     if not isinstance(shots, list) or not shots:
@@ -99,6 +103,7 @@ def load_brief(path, preserve=False):
             shot["layout"] = layout
     if preserve:
         brief["cutout"] = cutout
+        brief["protect"] = protect
     if len({shot["visual"] for shot in shots}) != len(shots):
         raise ValueError("Give each shot a distinct visual direction.")
     scene = json.loads(CATALOG.read_text(encoding="utf-8")).get(brief["scene"])
@@ -188,6 +193,9 @@ def proposal(brief, ref, prompts, first, series, timing):
     mode = "参考图改图 · 模型可能改写文字和数字，需逐字对照原图。"
     if "cutout" in brief:
         note = "仅提交空景提示词。背景完成后还需本机合成与验收。"
+        if brief.get("blend"):
+            note += " 开启场景融合，实际摆位可能根据桌面调整。"
+            note += f'已设 {len(brief["protect"])} 个原色保护区。' if brief["protect"] else "没有指定保护区，关闭主体调色。"
         mode = ('商品保真 · 原图留在本机，按原比例合成。'
                 '<a href="studio.html">先核对轮廓和构图 →</a>')
     cards = []
@@ -209,9 +217,12 @@ def proposal(brief, ref, prompts, first, series, timing):
 
 
 def prepare(args):
+    if args.blend and not args.preserve:
+        raise ValueError("Use --blend with --preserve to keep the product local.")
     brief, scene = load_brief(args.brief, args.preserve)
     if brief["model"] not in (SUN, NANO):
         raise ValueError("Choose the Sunburst or Nano Banana 3 model ID in the brief.")
+    brief["blend"] = args.blend
     args.model = brief["model"]
     flags = options(args)
     if args.preserve and args.size == "8K":
@@ -266,9 +277,11 @@ def prepare(args):
                 list(map(int, plan["aspect_ratio"].split(":"))))
         config = dict(sha256=hashlib.sha256(data).hexdigest(), cutout=brief["cutout"],
                       layouts=[shot["layout"] for shot in brief["shots"]], size=size, ext=ext)
+        config.update(blend=args.blend, protect=brief["protect"])
         previews["placement"] = config
         # Only validated numbers, constants and the digest enter the script. Never embed product data.
         template = (ROOT / "scripts" / "studio.html").read_text(encoding="utf-8")
+        template = template.replace("/*FUSION*/", (ROOT / "scripts" / "fusion.js").read_text(encoding="utf-8"))
         put("studio.html", template.replace("/*PLAN*/null", json.dumps(config, allow_nan=False)))
         timing = "背景生成和本机合成分开进行，暂无同流程耗时样本。"
     else:
@@ -287,6 +300,7 @@ def main():
     parser.add_argument("--reference", required=True, type=Path)
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--preserve", action="store_true", help="Plan background generation with local product placement")
+    parser.add_argument("--blend", action="store_true", help="Locally estimate the tabletop, shadows and ambient light")
     parser.add_argument("--size")
     parser.add_argument("--quality", choices=("low", "medium", "high", "max"))
     parser.add_argument("--aspect-ratio", choices=RATIOS)

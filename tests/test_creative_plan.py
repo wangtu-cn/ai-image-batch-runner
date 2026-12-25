@@ -105,6 +105,29 @@ class CreativePlanTests(unittest.TestCase):
         self.assertIn("4K", self.plan("--preserve", "--size", "8K", ok=False))
         self.assertFalse(self.folder.exists())
 
+    def test_local_blend_is_opt_in_and_never_changes_background_prompts(self):
+        self.plan("--blend", ok=False)
+        self.preserve()
+        for box in ([0, 2, 5, 0], [1, 1, 1, 4], [1, 2, 3, 1001], ["1", 2, 3, 4], [False, 2, 3, 4]):
+            self.brief["protect"] = [box]
+            self.plan("--preserve", "--blend", ok=False)
+        self.brief["protect"] = [[50, 150, 500, 700]] * 33
+        self.plan("--preserve", "--blend", ok=False)
+        self.brief["protect"] = [[120, 150, 450, 700]]
+        doc, plans = self.plan("--preserve", "--blend")
+        config = plans["placement"]
+        self.assertTrue(config["blend"])
+        self.assertEqual(config["protect"], self.brief["protect"])
+        self.assertIn("已设 1 个原色保护区", Path(doc["proposal"]).read_text(encoding="utf-8"))
+        self.assertNotIn("/*FUSION*/", Path(doc["studio"]).read_text(encoding="utf-8"))
+        self.folder = self.base / "original"
+        del self.brief["protect"]
+        _, old = self.plan("--preserve")
+        self.assertFalse(old["placement"]["blend"])
+        for scope in ("first", "series"):
+            self.assertEqual(plans[scope]["plan"]["items"], old[scope]["plan"]["items"])
+            self.assertEqual(plans[scope]["estimate"], old[scope]["estimate"])
+
     def test_preserve_nano_and_alpha(self):
         self.preserve()
         self.source = self.source.with_suffix(".png")

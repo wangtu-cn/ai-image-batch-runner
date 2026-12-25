@@ -21,6 +21,7 @@ async function main([folder, source, ...targets]) {
   const root = fs.realpathSync(folder);
   const {placement:plan,series} = JSON.parse(requireFile(path.join(root,'previews.json')));
   if (!plan || !['png','jpg'].includes(plan.ext) || !Array.isArray(plan.layouts)) throw Error('Missing product plan');
+  if (targets[0]==='--blend') {plan.blend=true;targets.shift()}
   const proofs = targets.length===1 && targets[0]==='--proofs';
   const preview = proofs || !targets.length;
   const rows = preview ? plan.layouts.map((_,i)=>i+1) : targets.map(Number);
@@ -29,6 +30,7 @@ async function main([folder, source, ...targets]) {
   // Never execute the workspace copy of the HTML or any commands from the preview.
   const url = pathToFileURL(path.join(__dirname,'studio.html')).href;
   const pageHtml = requireFile(path.join(__dirname,'studio.html')).toString()
+    .replace('/*FUSION*/',()=>requireFile(path.join(__dirname,'fusion.js')).toString())
     .replace('/*PLAN*/null',()=>JSON.stringify(plan).replaceAll('<','\\u003c'));
   const browser = await chromium.launch({channel:'chrome',headless:true});
   try {
@@ -66,9 +68,15 @@ async function main([folder, source, ...targets]) {
       await page.setInputFiles('#files',{name,mimeType:plan.ext==='png'?'image/png':'image/jpeg',buffer:bytes});
       await ready();
       if(await page.isDisabled('#save')) throw Error('No verified background');
+      if(plan.blend){
+        const stats=await page.locator('canvas').getAttribute('data-fusion');
+        if(!stats) throw Error('Scene blend unavailable');
+        console.log(n,'placement',stats);
+        if(JSON.parse(stats).edge===null) console.warn(n,await page.locator('#status').textContent());
+      }
       const png = await page.locator('canvas').evaluate(c=>c.toDataURL('image/png'));
       if(!png.startsWith('data:image/png;base64,')) throw Error('Canvas export failed');
-      const dest = path.join(root,'product-'+n+'.png');
+      const dest = path.join(root,(plan.blend?'blend-':'product-')+n+'.png');
       fs.writeFileSync(dest,Buffer.from(png.split(',')[1],'base64'),{flag:'wx',mode:0o600});
       console.log(n,'saved',dest);
     }

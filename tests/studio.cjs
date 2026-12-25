@@ -39,6 +39,7 @@ async function test(){
     fs.writeFileSync(product,ref);
     const input=JSON.parse(fs.readFileSync(path.join(scripts,'../examples/creative/brief.json')));
     input.cutout='alpha';
+    input.protect=[[325,410,675,570]];
     input.shots=[{title:'demo',check:'35mm',visual:'empty gray background',layout:[50,75,50]}];
     fs.writeFileSync(brief,JSON.stringify(input));
     run(process.env.PYTHON||'python3',['-B',path.join(scripts,'creative_plan.py'),'--preserve',
@@ -82,6 +83,61 @@ async function test(){
       return values.map(v=>v.join(','));
     },[fixtures[0],'data:image/png;base64,'+output.toString('base64')]);
     assert(pixels[0]===pixels[1] && pixels[1]===pixels[2],'label pixels changed');
+    // A flat field has no support edge. Never claim detection or move it.
+    await page.check('#blend');
+    await page.waitForSelector('canvas[data-fusion]');
+    const stateOf=()=>page.locator('canvas').evaluate(c=>JSON.parse(c.dataset.fusion));
+    assert.equal((await stateOf()).edge,null);
+    assert.equal((await stateOf()).baseline,75);
+    const planFile=path.join(folder,'previews.json');
+    const invalid=JSON.parse(JSON.stringify(preview));
+    invalid.placement.protect.push([0,0,10,10]);
+    fs.writeFileSync(planFile,JSON.stringify(invalid));
+    assert.match(compose(['--blend','1'],false),/第 2 个保护区.*未覆盖商品/);
+    assert(!fs.existsSync(path.join(folder,'blend-01.png')));
+    fs.writeFileSync(planFile,JSON.stringify(preview));
+    assert.match(compose(['--blend','1']),/未找到可靠桌沿.*人工确认摆位/);
+    fs.renameSync(path.join(folder,'blend-01.png'),path.join(folder,'flat.png'));
+    const table=await page.evaluate(()=>{
+      const c=document.createElement('canvas'); c.width=c.height=240;
+      const ctx=c.getContext('2d');
+      ctx.fillStyle='#6795bf';ctx.fillRect(0,0,240,240);
+      ctx.fillStyle='#fff';ctx.fillRect(0,132,240,10); // a narrow rail
+      ctx.fillStyle='#ecad72';ctx.fillRect(0,168,240,72);
+      return c.toDataURL();
+    });
+    const tableBytes=Buffer.from(table.split(',')[1],'base64');
+    await page.setInputFiles('#files',{name:'01.png',mimeType:'image/png',buffer:tableBytes});
+    await page.waitForSelector('canvas[data-fusion]');
+    const info=await stateOf();
+    assert(info.edge!==null && Math.abs(info.edge-70)<=1 && info.baseline>75,JSON.stringify(info));
+    const result=await page.evaluate(async ref=>{
+      const c=document.querySelector('canvas'),ctx=c.getContext('2d');
+      const {x,y}=JSON.parse(c.dataset.fusion);
+      const bytes=Uint8Array.from(atob(ref.split(',')[1]),s=>s.charCodeAt(0));
+      const img=new Image();img.src=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));
+      await img.decode();URL.revokeObjectURL(img.src);
+      const a=document.createElement('canvas');a.width=a.height=240;
+      const original=a.getContext('2d');original.drawImage(img,0,0);
+      const label=ctx.getImageData(x+20,y+20,80,35).data;
+      const before=original.getImageData(80,100,80,35).data;
+      return [label.every((v,i)=>v===before[i]),ctx.getImageData(x+4,y+4,1,1).data[0],
+              ctx.getImageData(120,y+81,1,1).data[0]];
+    },fixtures[0]);
+    assert(result[0] && result[1]>0 && result[2]<236,'check original lettering, warm body and contact shadow');
+    await page.locator('#baseline').evaluate(e=>{e.value='90';e.dispatchEvent(new Event('change'))});
+    await page.waitForSelector('canvas[data-fusion]');
+    assert.equal((await stateOf()).baseline,90);
+    await page.click('#reset');await page.waitForSelector('canvas[data-fusion]');
+    assert.equal((await stateOf()).baseline,info.baseline);
+    fs.writeFileSync(file,tableBytes);
+    fs.writeFileSync(journal,JSON.stringify({...state,sha256:hash(tableBytes)}));
+    assert.match(compose(['--blend','1']),/placement/);
+    assert(fs.statSync(path.join(folder,'blend-01.png')).size>0);
+    assert.deepEqual(output,fs.readFileSync(path.join(folder,'product-01.png')));
+    assert.match(compose(['--blend','1'],false),/EEXIST/);
+    await page.uncheck('#blend');await page.waitForSelector('#save:enabled');
+    assert.equal(await page.locator('canvas').getAttribute('data-fusion'),null);
     await page.setInputFiles('#files',{name:'01.png',mimeType:'image/png',buffer:Buffer.from('invalid')});
     await page.waitForSelector('#status.error');
     assert(await page.isDisabled('#save'));

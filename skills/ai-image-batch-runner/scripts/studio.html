@@ -16,6 +16,12 @@ button,select,input::file-selector-button{cursor:pointer;background:#e4edeb;colo
 button{background:#086866;color:white;width:100%;padding:14px}button:disabled{opacity:.45;cursor:default}
 figure{margin:0;min-width:0;background:repeating-conic-gradient(#e5ebe9 0 25%,#f2f4ef 0 50%) 0/24px 24px;display:grid;place-items:center;min-height:240px}
 canvas{max-width:100%;max-height:82vh;box-shadow:0 0 0 1px #aabcd0}output{display:block;margin:10px 0;color:#086866;overflow-wrap:anywhere}
+label.switch{display:flex;gap:10px;align-items:center}
+.switch input{width:18px;height:18px;margin:0;accent-color:#086866}
+#adjust{padding:8px 12px 14px;background:#eef2ed;border-radius:6px;margin-bottom:10px}
+#adjust label{border:0;padding:5px 0}
+#baseline{width:100%;accent-color:#086866}
+#reset{color:#086866;background:white;padding:6px;margin-top:0}
 output.error{color:#9d3518} @media(max-width:740px){main{display:flex;flex-direction:column;gap:14px}h1{font-size:28px}}
 </style>
 <header>星途 AI　 /　 商品保真　 ·　 仅在本机处理</header>
@@ -25,6 +31,12 @@ output.error{color:#9d3518} @media(max-width:740px){main{display:flex;flex-direc
 <label>商品原图<input type="file" id="source" accept="image/png,image/jpeg,image/webp"></label>
 <label>查看分镜<select id="shot"></select></label>
 <label>背景图，可多选<input type="file" id="files" multiple accept="image/png,image/jpeg"></label>
+<label class="switch"><input type="checkbox" id="blend">场景融合</label>
+<div id="adjust" hidden>
+  <small id="explain"></small>
+  <label>商品底边　<span id="position"></span><input type="range" min="1" max="100" id="baseline" disabled></label>
+  <button type="button" id="reset" disabled>恢复自动摆位</button>
+</div>
 <small>检查底图是否留空，光向、接触面和遮挡是否合理。放大时原图细节可能变软。</small>
 <output id="status" aria-live="polite">请选择提案使用的原始文件。</output>
 <button id="save" disabled>保存当前成片 PNG</button>
@@ -32,6 +44,7 @@ output.error{color:#9d3518} @media(max-width:740px){main{display:flex;flex-direc
 <figure><canvas hidden></canvas></figure></main>
 <script>
 "use strict";
+/*FUSION*/
 const plan = /*PLAN*/null;
 const el = id => document.getElementById(id);
 const canvas = document.querySelector('canvas');
@@ -39,6 +52,12 @@ const shot = el('shot'), statusBox = el('status'), save = el('save');
 const nameOf = i => String(i+1).padStart(2,'0')+'.'+plan.ext;
 plan.layouts.forEach((layout,i) => shot.add(new Option(nameOf(i)+'　商品占宽 '+layout[2]+'%',i)));
 let revision=0, cachedFile, product;
+const blend=el('blend'),slider=el('baseline'),reset=el('reset');
+const overrides=new Map();
+blend.checked=!!plan.blend;
+el('explain').textContent=plan.protect?.length
+  ? '已指定 '+plan.protect.length+' 个原色保护区，请核对是否覆盖字标与规格。'
+  : '未指定原色保护区，保留主体颜色，仅调整摆位、阴影和轮廓。';
 function check(value,message){if(!value) throw Error(message)}
 async function decode(file){
   const url=URL.createObjectURL(file);
@@ -75,11 +94,16 @@ async function original(file){
     x=Math.min(x,i);y=Math.min(y,j);right=Math.max(right,i+1);bottom=Math.max(bottom,j+1);
   }
   check(transparent && x<right && y<bottom,'没有可用的透明区域或商品主体，请检查原图和轮廓。');
-  return {layer,x,y,w:right-x,h:bottom-y};
+  const invalid=Fusion.invalidRegion(plan.protect||[],pixels,w,h);
+  return {layer,x,y,w:right-x,h:bottom-y,invalid};
 }
 async function render(){
   const id=++revision;
   save.disabled=true;
+  delete canvas.dataset.fusion;
+  el('adjust').hidden=!blend.checked;
+  slider.disabled=reset.disabled=true;
+  el('position').textContent='待选择背景';
   canvas.hidden=true;
   statusBox.className='';
   statusBox.textContent='正在检查原图和构图…';
@@ -88,6 +112,8 @@ async function render(){
     const source=file && file===cachedFile ? product : await original(file);
     if(id!==revision)return;
     product=source;cachedFile=file;
+    if(blend.checked && source.invalid>=0)
+      throw Error('第 '+(source.invalid+1)+' 个保护区无效或未覆盖商品，请修正坐标或关闭场景融合。');
     const i=Number(shot.value);
     const [cx,baseline,width]=plan.layouts[i];
     const files=Array.from(el('files').files);
@@ -107,20 +133,32 @@ async function render(){
     const w=W*width/100,h=w*source.h/source.w,x=W*cx/100-w/2,y=H*baseline/100-h;
     check(y>=-0.001,'商品会超出画幅，请先调整占宽或底边位置。');
     const ctx=canvas.getContext('2d');
-    if(bg){
-      ctx.drawImage(bg,0,0);
-      // Follow the actual outline, including straps and holes.
-      ctx.shadowColor='rgba(0,0,0,.27)';
-      ctx.shadowOffsetY=Math.max(1,h*.008);
-      ctx.shadowBlur=Math.max(2,h*.016);
+    if(bg) ctx.drawImage(bg,0,0);
+    let hint='';
+    if(bg && blend.checked) {
+      const info=Fusion.draw(ctx,bg,source,plan,plan.layouts[i],overrides.get(i));
+      canvas.dataset.fusion=JSON.stringify(info);
+      slider.min=Math.max(1,Math.ceil(100*info.h/H));
+      slider.value=info.baseline;
+      slider.disabled=false;
+      reset.disabled=!overrides.has(i);
+      el('position').textContent=info.baseline+'% · '+(overrides.has(i)?'手动':'自动');
+      hint=info.edge===null ? '未找到可靠桌沿，沿用计划或手动位置，请人工确认摆位。' : '估计桌沿 '+info.edge+'%。';
+      hint+='底边 '+info.baseline+'%。';
+    } else {
+      if(bg){
+        ctx.shadowColor='rgba(0,0,0,.27)';
+        ctx.shadowOffsetY=Math.max(1,h*.008);
+        ctx.shadowBlur=Math.max(2,h*.016);
+      }
+      ctx.imageSmoothingQuality='high';
+      ctx.drawImage(source.layer,source.x,source.y,source.w,source.h,x,y,w,h);
     }
-    ctx.imageSmoothingQuality='high';
-    ctx.drawImage(source.layer,source.x,source.y,source.w,source.h,x,y,w,h);
     canvas.hidden=false;
     const target=bg ? W : plan.ext==='png' ? sw : null;
     const detail=target ? '原主体宽 '+source.w+' px，目标约 '+Math.round(target*width/100)+' px。'+
       (target*width/100>source.w?'需要放大，细小字样可能变软。':'') : '请按实际底图核验放大比例。';
-    statusBox.textContent=bg ? W+' × '+H+'　请核对字标、数字和接触阴影。'+detail
+    statusBox.textContent=bg ? hint+W+' × '+H+'　请核对字标、数字和接触阴影。'+detail
       : '仅预检 · 请检查轮廓和构图。待选背景 '+nameOf(i)+'。'+detail;
     save.disabled=!bg;
   } catch(e) {
@@ -129,7 +167,11 @@ async function render(){
     statusBox.textContent=e.message || '请检查图片文件。';
   }
 }
-for(const input of [el('source'),el('files'),shot])input.onchange=render;
+for(const input of [el('source'),el('files')])input.onchange=()=>{overrides.clear();render()};
+shot.onchange=blend.onchange=render;
+slider.oninput=()=>{el('position').textContent=slider.value+'% · 松开后预览';save.disabled=true};
+slider.onchange=()=>{overrides.set(Number(shot.value),Number(slider.value));render()};
+reset.onclick=()=>{overrides.delete(Number(shot.value));render()};
 save.onclick=()=>{
   const id=revision;
   canvas.toBlob(blob=>{
@@ -137,7 +179,7 @@ save.onclick=()=>{
     if(!blob){statusBox.textContent='导出失败，请检查浏览器可用内存。';return}
     const link=document.createElement('a');
     link.href=URL.createObjectURL(blob);
-    link.download='product-'+nameOf(Number(shot.value)).split('.')[0]+'.png';
+    link.download=(blend.checked?'blend-':'product-')+nameOf(Number(shot.value)).split('.')[0]+'.png';
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
   },'image/png');
 };
