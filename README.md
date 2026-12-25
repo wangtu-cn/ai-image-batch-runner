@@ -4,6 +4,20 @@
 
 [打开 Skill 目录](skills/ai-image-batch-runner) · [查看正式发布版本](https://github.com/wangtu-cn/ai-image-batch-runner/releases)
 
+## 给一张商品图，先看一套方案
+
+把商品图发给 Codex，说「用这款香水做 5 张小红书图片，清晨海边的感觉。保持瓶型和编号，先看方案与费用，不提交。」
+
+Codex 会根据照片整理要保留的细节、说明哪些信息还无法确认，规划不同镜头并推荐模型。打开本地提案就能看首张与整套的预估费用、逐张提示词和验收要求。试稿属于整套，第一张通过后再预览其余 4 张。
+
+**免费体验**　从安装目录运行下面的命令，将工作目录改为尚不存在的本机路径。用内置虚构香水示例即可生成提案，不会提交生图或读取密钥。
+
+```bash
+python3 -B scripts/creative_plan.py --brief examples/creative/brief.json --reference examples/gallery/previews/01-tide.jpg --workspace /path/to/workspace/first-plan --size 2400x3456 --quality max
+```
+
+打开输出目录的 `proposal.html`，图片来自原始参考路径。命令行工具将已整理的简报编排成提案，照片识别与创意撰写由 Codex 完成。请保留原图与目录，避免把私有路径或客户素材对外分享。真实改图会上传参考图并产生费用。[了解试稿与整套流程](skills/ai-image-batch-runner/examples/creative/guide.md)
+
 ## 八个场景怎么选模型
 
 问 Codex「要保留香水瓶上的型号，背景换成夜景。两个模型先试哪个？只说建议，不提交。」它会从对应实测里指出具体差异，并给出交付检查项。场景涵盖产品主图、品牌广告、中文海报、时装、产品换景、角色一致性、科普信息图和多宫格详情。

@@ -1,11 +1,17 @@
 ---
 name: ai-image-batch-runner
-description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图、双模型对比、场景选型、商品换景、Nano Banana 3、gemini-nano-banana-3、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
+description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图、商品图创作引导、小红书组图、双模型对比、场景选型、商品换景、Nano Banana 3、gemini-nano-banana-3、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
 ---
 
 # 星途批量生图 v1.4.0
 
 用用户的语言回复，先说会得到什么、是否产生新费用、下一步怎么做。自己处理路径、命令、计划编号和校验值。以下命令基于本次实际加载的 Skill 目录，Windows 用 `py -3 -X utf8` 替换 `python3`。清单、用户素材、输出和任务记录都放在安装目录以外。
+
+## 用户给一张商品图和一句目标
+
+用户想用自己的商品做一套图、广告或小红书笔记时，直接按 [商品创作引导](examples/creative/guide.md) 看图、策划和预览。先用视觉能力查看真实图片，分清可见特征与未知信息，替用户写简报。无需用户准备提示词、JSON 或清单。已有明确目标就跳过画册介绍。
+
+用 scripts/creative_plan.py 生成本地提案、逐图提示词、首张与整套两个免费预览。展示提案链接、推荐理由、首张与整套费用、未知项和下一步选择。仅预览时不要索取密钥或发起生成。首张是整套第一张，后续只预览未完成项。原单不明确时停止并按 Recovery 处理。
 
 ## 第一次使用与免费案例
 

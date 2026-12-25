@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>$product · 星途创作提案</title>
+<style>
+*{box-sizing:border-box}
+body{--ink:#162f40;--line:#c6d3d8;--sea:#086866;--muted:#4a6370;margin:0;background:#faf9f5;color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1110px,92%);margin:0 auto 48px}
+header,.heading,footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header{padding:19px 0;border-bottom:1px solid var(--line);font-size:14px;letter-spacing:.06em}
+header b{font-size:18px}header span{color:var(--sea)}
+.intro{margin:28px 0;display:grid;grid-template-columns:36% 1fr;gap:5%;align-items:center}
+figure{margin:0;position:relative;background:#edf0ed}
+img{width:100%;max-height:560px;object-fit:contain;display:block}
+figcaption{position:absolute;left:10px;bottom:10px;color:white;background:#143747de;padding:4px 12px;font-size:13px}
+h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,"Songti SC","STSong",serif;line-height:1.22}
+h1{font-size:clamp(34px,4vw,54px);letter-spacing:-.02em;margin:6px 0 12px}h2{font-size:31px}
+small,.check,footer{font-size:14px;color:var(--muted)}
+.eyebrow{font-size:13px;letter-spacing:.16em;font-weight:bold;color:var(--sea)}
+.lead{font-size:18px;margin-bottom:22px}
+.info{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.info b,.check{color:var(--sea)}.info p{margin:4px 0}
+.price{background:var(--ink);color:white;padding:22px 26px;margin:22px 0 36px;border-radius:5px}
+.totals{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.totals div+div{border-left:1px solid #ffffff4f;padding-left:24px}
+.totals b{display:block;font:600 clamp(20px,2.6vw,28px)/1.4 system-ui;margin:5px 0}
+.price small{color:#cfdfdf;display:block;border-top:1px solid #ffffff4f;padding-top:12px;margin-top:10px}
+.heading{align-items:baseline;margin-bottom:12px}
+article{display:grid;grid-template-columns:70px 1fr;gap:12px;border-top:1px solid var(--line);padding:23px 0}
+.no{color:var(--sea);font:italic 35px/1.1 Georgia,serif}
+h3{font-size:21px;line-height:1.4;margin-bottom:8px}
+.check{margin:8px 0}
+summary{cursor:pointer;width:fit-content;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:4px}
+pre{font:inherit;white-space:pre-wrap;padding:18px;background:#f0f1ec}
+footer{border-top:1px solid var(--line);padding-top:18px}
+@media(max-width:720px){main{width:90%}.intro{display:block;margin:18px 0}figure{margin-bottom:20px}img{max-height:365px}.lead{font-size:16px}.price{padding:18px}.totals{display:block}.totals div+div{padding:12px 0 0;margin-top:12px;border-left:0;border-top:1px solid #ffffff4f}article{grid-template-columns:36px 1fr;gap:8px}.no{font-size:25px}h3{font-size:19px}}
+@media print{article,.price{break-inside:avoid}.price{background:white;color:var(--ink);border:1px solid var(--line)}.price small{color:var(--ink)}}
+</style>
+</head>
+<body>
+<main>
+<header><b>星途 AI　/　创作提案</b><span>离线预览　·　已提交 0 张</span></header>
+<section class="intro">
+<figure><img src="$image" alt="本地商品参考图"><figcaption>原始参考图</figcaption></figure>
+<div><div class="eyebrow">商品系列　/　$count 张</div><h1>$product</h1><p class="lead">$goal</p>
+<div class="info"><b>保留的商品特征</b><p>$identity</p><small>$unknowns</small></div>
+<div class="info"><b>创意方向</b><p>$style</p></div>
+<div class="info"><b>$spec</b><p>$reason</p><small>$timing</small></div>
+</div>
+</section>
+<section class="price">
+<div class="totals"><div>先试第 1 张<b>$first</b></div><div>整套 $count 张，包含首张<b>$series</b></div></div>
+<small>$note 试稿和整套金额无需相加。确认提交后才会将参考图和对应提示词发给星途。</small>
+</section>
+<div class="heading"><h2>逐张拍摄方案</h2><small>第 01 张为试稿，展开可查看提示词</small></div>
+$cards
+<footer><b>回到 Codex 选择下一步</b><span>调整创意　/　只试第一张　/　确认整套</span></footer>
+</main>
+</body>
+</html>
