@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 import uuid
+import zipfile
 from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
@@ -165,7 +166,12 @@ class CommerceRunTests(unittest.TestCase):
         self.assertEqual(fix["next"]["selected"], ["C2"])
         self.assertEqual(fix["next"]["estimate"]["estimated_total_usd"], "0.37")
         result = self.submit(fix, (EXAMPLES / "gallery/orange.png").read_bytes())
-        self.assertEqual(self.review(result, 1)["next"]["phase"], "done")
+        complete = self.review(result, 1)
+        self.assertEqual(complete["next"]["phase"], "done")
+        with zipfile.ZipFile(complete["delivery"]["path"]) as archive:
+            self.assertEqual(archive.namelist(), ["01-C3-model-v1.png", "02-C2-hanging-v2.png"])
+            self.assertEqual(archive.read(archive.namelist()[0]), PNG)
+            self.assertEqual(archive.read(archive.namelist()[1]), (EXAMPLES / "gallery/orange.png").read_bytes())
         self.assertEqual(result["current"][0], remaining["current"][0])
         self.assertEqual(self.methods(), ["POST"] * 3)
 
@@ -183,7 +189,9 @@ class CommerceRunTests(unittest.TestCase):
         self.api.side_effect = [response(IMAGE)]
         first = self.cli("prepare", "--select", "C3")
         self.assertEqual(first["next"]["estimate"]["total"], "1.25")
-        self.assertEqual(self.review(self.submit(first))["next"]["phase"], "done")
+        result = self.review(self.submit(first))
+        self.assertEqual(result["next"]["phase"], "done")
+        self.assertEqual(result["delivery"]["files"], ["01-C3-model-v1.jpg"])
         self.assertEqual(self.methods(), ["POST"])
 
     def test_nano_unknown_no_resubmit(self):
@@ -288,6 +296,107 @@ class CommerceRunTests(unittest.TestCase):
         self.assertEqual(self.cli(*args)["next"]["phase"], "repair")
         self.assertEqual(self.methods(), ["POST"])
 
+    def test_custom_framing_and_repair(self):
+        self.plan()
+        for target in ("-1", "41", "1.5"):
+            self.cli("prepare", "--select", "C1", "--min-margin", target, code=2)
+        first = self.cli("prepare", "--select", "C1", "--min-margin", "12")
+        self.assertIn("12%", first["current"][0]["prompt"])
+        trial = self.submit(first, PNG)
+        self.assertEqual(trial["current"][0]["framing"]["target_pct"], 12)
+        self.assertIn("请人工核对构图", Path(trial["review"]).read_text(encoding="utf-8"))
+        self.review(trial, decision="reject")
+        repair = self.cli("repair", "C1", "--expect-image", trial["current"][0]["sha256"],
+                          "--instruction", "扩大两侧留白", "--min-margin", "14")
+        self.assertIn("14%", repair["current"][0]["prompt"])
+        self.assertEqual(self.methods(), ["POST"])
+
+    def test_partial_requires_explicit_choice(self):
+        self.plan()
+        first = self.cli("prepare", "--select", "C2", "C1")
+        self.assertIsNone(self.cli("pack", "--selected-only", code=1)["delivery"])
+        rest = self.review(self.submit(first, PNG))
+        self.assertIsNone(rest["delivery"])
+        self.assertIsNone(self.cli("pack", code=1)["delivery"])
+        self.assertFalse(list(self.work.rglob("*.zip")))
+        part = self.cli("pack", "--selected-only")
+        self.assertIsNone(part["next"]["plan_id"])
+        after = self.cli("preview")
+        self.assertEqual(after["next"], rest["next"])
+        self.assertEqual(after["delivery"], part["delivery"])
+        self.assertEqual(part["delivery"]["omitted"], ["C1"])
+        self.assertEqual(part["delivery"]["files"], ["01-C2-hanging-v1.png"])
+        self.assertEqual(self.methods(), ["POST"])
+
+    def test_automatic_export_no_clobber_and_local_rebuild(self):
+        self.plan()
+        trial = self.submit(self.cli("prepare", "--select", "C1"), PNG)
+        with patch("batch_runner.provider_credentials", side_effect=AssertionError("read key")):
+            done = self.review(trial)
+            pkg = done["delivery"]
+            path = Path(pkg["path"])
+            self.assertEqual(digest(path.read_bytes()), pkg["sha256"])
+            self.assertEqual(self.cli("preview")["delivery"], pkg)
+            self.assertEqual(self.cli("pack")["delivery"], pkg)
+            self.assertIn(path.name, Path(done["review"]).read_text(encoding="utf-8"))
+            path.write_bytes(b"other file")
+            broken = self.cli("pack", code=1)
+            self.assertIsNone(broken["delivery"])
+            self.assertTrue(broken["delivery_error"])
+            self.assertEqual(path.read_bytes(), b"other file")
+            path.unlink()
+            self.assertIsNone(self.cli("preview")["delivery"])
+            self.assertFalse(path.exists())
+            self.assertEqual(self.cli("pack")["delivery"], pkg)
+        self.assertEqual(self.methods(), ["POST"])
+
+    def test_failed_delivery_preserves_approval(self):
+        self.plan()
+        trial = self.submit(self.cli("prepare", "--select", "C3"), PNG)
+        with patch("commerce_delivery.write_atomic", side_effect=OSError("disk full")):
+            failure = self.cli("review", "C3", "approve", "--note", "只作穿搭示意",
+                               "--expect-image", trial["current"][0]["sha256"], code=1)
+        self.assertEqual(failure["current"][0]["state"], "approve")
+        self.assertTrue(failure["delivery_error"])
+        self.assertEqual(failure["next"]["submissions"], 0)
+        self.assertIsNotNone(self.cli("pack")["delivery"])
+        self.assertEqual(self.methods(), ["POST"])
+
+    @unittest.skipIf(os.name == "nt", "Windows symlinks require extra privileges")
+    def test_delivery_symlink_cannot_write_outside(self):
+        self.plan()
+        trial = self.submit(self.cli("prepare", "--select", "C1"), PNG)
+        (self.work / "execution/delivery").symlink_to(self.root, target_is_directory=True)
+        self.cli("review", "C1", "approve", "--note", "选用",
+                 "--expect-image", trial["current"][0]["sha256"], code=1)
+        self.assertFalse(list(self.root.glob("*.zip")))
+        self.assertEqual(self.methods(), ["POST"])
+
+    def test_original_echo_never_delivered(self):
+        self.ref = self.root / "original.png"
+        self.ref.write_bytes(PNG)
+        self.plan()
+        result = self.submit(self.cli("prepare", "--select", "C1"), PNG)
+        self.cli("review", "C1", "approve", "--expect-image", digest(PNG), "--note", "原样回传", code=2)
+        self.assertEqual(self.review(result, decision="reject")["current"][0]["state"], "reject")
+        # A pre-upgrade approval of identical bytes still cannot be exported.
+        path = self.work / "execution/record.json"
+        record = json.loads(path.read_bytes())
+        record["shots"]["C1"][0]["review"]["decision"] = "approve"
+        path.write_text(json.dumps(record))
+        self.assertIsNone(self.cli("pack", code=1)["delivery"])
+        self.assertFalse(list(self.work.rglob("*.zip")))
+
+    def test_partial_does_not_need_unsubmitted_input_path(self):
+        self.plan()
+        trial = self.submit(self.cli("prepare", "--select", "C1", "C2"), PNG)
+        self.review(trial)
+        self.ref = self.ref.rename(self.root / "moved.webp")
+        result = self.cli("pack", "--selected-only")
+        self.assertEqual(result["delivery"]["files"], ["01-C1-flatlay-v1.png"])
+        self.assertIsNone(result["next"]["plan_id"])
+        self.assertEqual(self.methods(), ["POST"])
+
     def test_background_only(self):
         self.ref = EXAMPLES / "gallery/harbor.jpg"
         self.brief.write_text(json.dumps(dict(product="胶片相机", category="digital", sku="示例",
@@ -316,7 +425,12 @@ class CommerceRunTests(unittest.TestCase):
         bg = json.loads(journal_path(Path(shot["background"])).read_bytes())
         proof.update(order=bg["order"], background=digest(PNG), image=digest(OTHER_PNG))
         (folder / "product-01.json").write_text(json.dumps(proof))
-        self.assertEqual(self.review(self.cli("preview"))["next"]["phase"], "done")
+        done = self.review(self.cli("preview"))
+        self.assertEqual(done["next"]["phase"], "done")
+        self.assertEqual(done["current"][0]["framing"]["width_pct"], 55)
+        with zipfile.ZipFile(done["delivery"]["path"]) as z:
+            self.assertEqual(z.namelist(), ["01-C1-scene-v1.png"])
+            self.assertEqual(z.read("01-C1-scene-v1.png"), OTHER_PNG)
         self.assertNotIn("image", shot)
         self.assertNotIn("35mm", shot["prompt"])
         self.assertIn("generations", self.api.call_args.args[0].full_url)

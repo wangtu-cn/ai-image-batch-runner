@@ -1,6 +1,6 @@
 ---
 name: ai-image-batch-runner
-description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图 v1.5.0、电商套图、上架资料、商品补拍、商品保真、格纹裙一图三拍、服装挂拍和平铺、透明 WebP、场景融合、只生成背景、商品图创作引导、小红书组图、双模型对比、场景选型、商品换景、Nano Banana 3、gemini-nano-banana-3、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
+description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图 v1.5.0、电商套图、商品裁切检查、留白检测、打包选图、上架资料、商品补拍、商品保真、格纹裙一图三拍、服装挂拍和平铺、透明 WebP、场景融合、只生成背景、商品图创作引导、小红书组图、双模型对比、场景选型、商品换景、Nano Banana 3、gemini-nano-banana-3、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
 ---
 
 # 星途批量生图 v1.5.0
@@ -16,6 +16,10 @@ description: Batch image generation and reference editing, offline examples, cos
 用户说“做一套上架图”“还缺什么实拍”“主图和详情怎么排”时，先按[商品套图引导](examples/commerce/guide.md)核对图片与资料。由 Codex 看图，按单款单规格用 scripts/commerce_plan.py 输出本机提案。区分实拍、详情和营销示意。默认只排上架资料，不上传、不生成。仅明确需要展示图时加入对应拍法估算，原图不能上传加 --no-upload。先给出补拍重点和提案链接，报价未知要明说。计划不是订单，不携带执行授权。未使用套图方案的创意组图、单张或补下载沿用原入口。
 
 已有套图计划时，选试稿、继续做剩余展示图、复核商品、只改某张或补下载均按[套图执行与审看](examples/commerce/execution.md)，用安装目录的 scripts/commerce_run.py 操作原工作区。新选项先 prepare，已初始化先 preview。由 Codex 对照原片看图，用户明确选用后才记录通过。每轮核对新增费用和上传授权。换景先做本机构图预检。不要直接运行套图子目录的批处理清单。
+
+审看时逐图查 current[].framing。先说哪张疑似截断、留白不足或未能测量，再对照原片看实图，说明误差和处理建议。已选用也要保留偏差说明。用户要求指定四周留白时在服装 prepare 或 repair 中用 --min-margin 百分数。遇到风险由用户决定接受还是修改，不能自动重做。仅凭截图或衣架外框不能保证实物尺寸。
+
+最后一张选用后交付 delivery.path 的 ZIP 链接及选图明细。旧套图、丢失包或只想下载时用 pack。用户明确只取已选部分时用 pack --selected-only，说明未包含的编号。打包失败先查 delivery_error，保留已审结果，不重投。不要把工作目录、原片、配置或历史回执发给客户。
 
 ## 用户给一张商品图和一句目标
 

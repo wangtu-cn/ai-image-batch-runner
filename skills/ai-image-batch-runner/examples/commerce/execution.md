@@ -15,6 +15,16 @@ python3 -B scripts/commerce_run.py --workspace WORK --reference PHOTO preview
 
 将 execution/review.html 作为本机链接交给用户。每次操作后刷新。按 next.selected 说明本轮图名、模型、尺寸、画质、原片上传次数和费用来源。首张已算在整套内。报价未知须说明，0 次新增不代表原单免费。确认提示词没有混入其他款式或敏感信息。不要分享含原片路径、提示词或商家信息的工作目录。
 
+## 留白与裁边检查
+
+服装平铺默认每边参考 10%，挂拍和成年模特全身图默认 5%。这是构图建议，不代表平台规定。商家另有要求时，在 prepare 或 repair 末尾加 `--min-margin 12` 表示上下左右各至少 12%，接受 0 至 40 的整数。prepare 用于本次选中的服装图，repair 只影响返修的新版，省略时沿用上版。0 仍提示疑似裁切。每次新预览的提示词会写入留白目标。历史图片沿用原订单，旧记录没有指定比例时按默认参考值检查。换景按本机构图显示主体占宽、水平中心及落点。
+
+服装构图检测使用当前 Python 环境中可选的 Pillow 9.1 或以上版本。可用 `python3 -B -c "import PIL; print(PIL.__version__)"` 检查。缺少组件时不自动安装，订单、人工审看与打包仍可用。此时按原尺寸查看图片并说明无法自动测量，不要把未知报为零。
+
+- 成片落盘后查看 current 中的 framing 和审看页。简洁背景下，按背景反差估算轮廓占宽、占高与四边留白。左右以画幅宽度为基数，上下以高度为基数。距边不超过约 0.5% 提示可能裁切。宽和高都不足 45% 时提示核对主体是否太小。数字为估算，靠近阈值要人工确认。
+- warning 提示具体方向，manual 表示缺组件、背景复杂、低对比或无法稳定测量，estimated 仍需目视确认，layout 为合成摆位。人物、衣架、挂钩、阴影或印花可能影响轮廓，不能把检测值当作衣物实测尺寸。检查领口、肩部、飘带与下摆，全身图还看头顶和鞋底。换景核对文字、边缘与接触面。
+- 先说偏差和建议，再按用户选择记录具体意见。举例「裙摆完整，左右约 5%，没有达到 10%。可以保留作示意，或只退回平铺，改成更远的机位。」不要自行重投。结果与原始素材或已退回图逐字节相同时不能作为新成片选用。
+
 ## 只生成空景时
 
 非服装的 scene 在 prepare 后加 `--select C1 --composition FILE.json`，替换服装示例的整组选项。按[商品保真](../creative/guide.md)核对原片，准备四个字段。background 仅描述空景，layout 是水平中心、底边、宽度的百分数。cutout 为透明原片的 "alpha" 或手工描出的 0–1000 坐标轮廓数组。protect 是同坐标系下的矩形列表，可为空。商品在本机合成，沿用原色。禁止把商家资料或原图链接写入空景描述和返修指令。
@@ -62,3 +72,16 @@ python3 -B scripts/commerce_run.py --workspace WORK --reference PHOTO repair C1 
 ```bash
 python3 -B scripts/commerce_run.py --workspace WORK --reference PHOTO recover C2
 ```
+
+
+## 交付已选原图
+
+最后一张选用后自动在本工作区 execution/delivery 下写入 ZIP。交付本机审看页与 delivery.path 两个链接，说明最终选用的版本、用途、风险和待补实拍。每个单款工作区独立打包，按选图顺序命名，如 02-C2-flatlay-v2.png。保留原文件字节和原有图片元数据，外发前由商家确认披露范围。仅含最新已选成片，换景只收本机合成的 PNG。不会加入参考图、退回稿、空背景、提示词、账单、审核备注和配置。
+
+```bash
+python3 -B scripts/commerce_run.py --workspace WORK --reference PHOTO pack
+python3 -B scripts/commerce_run.py --workspace WORK --reference PHOTO pack --selected-only
+```
+
+- 第一条用于全部选用后的旧项目、补包或复验。第二条仅在用户明确要先交付已选部分时使用，核对 delivery.omitted，告知未收录项。待审、退回及未提交图仍保留原状态。没有已选项时不出包。打包不读取密钥、不向模型发请求，继续制作须重新 preview。
+- delivery.sha256 可核对交付包，delivery.files 为文件清单。重复打包复用内容相同的 ZIP。若 delivery_error 有值，先保留当前审核结果，核查磁盘、目录权限或文件冲突。由用户处理同名冲突后再执行 pack。不要为重新取包而重做图片、修改旧单或发送整个工作区。

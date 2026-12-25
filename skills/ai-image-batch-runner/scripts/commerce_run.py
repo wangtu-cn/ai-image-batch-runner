@@ -13,6 +13,8 @@ import uuid
 from string import Template
 
 import batch_runner
+import commerce_quality as quality
+from commerce_delivery import deliver
 import commerce_plan as commerce
 import creative_plan as creative
 from batch_state import (check_path, digest, journal_path, load_state, locked,
@@ -57,6 +59,7 @@ class Campaign:
         require(plan["preview"] is True and plan["local_only"] is False and self.cfg
                 and not self.info.get("identity_conflict"), "本方案没有可执行的展示项，请先核实计划与授权范围。")
         require(self.ref_sha == plan["assets"]["reference"]["sha256"], "原片与策划时不同，请核对原工作区。")
+        self.sources = {asset["sha256"] for asset in plan["assets"].values()}
         self.edit = self.info["category"] == "garment"
         require(not self.edit or plan["no_upload"] is False, "原片禁止上传。")
         self.rows = {r["id"]: r for r in plan["items"] if r["state"] == "planned"}
@@ -87,10 +90,12 @@ class Campaign:
         require(selected and len(set(selected)) == len(selected) and set(selected) <= self.rows.keys()
                 and set(selected) == set(self.data["shots"]), "原选图记录不完整。")
 
-    def prepare(self, selected, composition):
+    def prepare(self, selected, composition, margin=None):
         require(len(set(selected)) == len(selected) and set(selected) <= self.rows.keys(),
                 "请选择不重复的可用 C 编号，第一项为试稿。")
         require(self.edit == (composition is None), "换景须附本地构图文件，服装改图不用构图文件。")
+        for key in selected:
+            quality.target(self.rows[key]["view"], margin)
         self.data = dict(plan=checksum(self.plan), selected=selected, shots={k: [] for k in selected},
                          composition=None if self.edit else layout_for(composition))
         if self.folder.exists():
@@ -102,16 +107,19 @@ class Campaign:
         building = self.folder / ".building"
         write_atomic(building, b"draft", force=False)
         for key in selected:
-            self.add_version(key)
+            self.add_version(key, margin=margin)
         self.save()
         building.unlink()
 
-    def add_version(self, key, correction=None):
+    def add_version(self, key, correction=None, margin=None):
         row, info = self.rows[key], self.info
         versions = self.data["shots"][key]
         folder = self.folder / f"{key}-v{len(versions)+1}"
         check_path(self.root, folder)
         view = row["view"]
+        if margin is None and versions:
+            margin = versions[-1].get("margin")
+        margin = quality.target(view, margin)
         title, direction = commerce.VIEWS[view]
         shot = dict(title=title, check=info.get("focus", info["identity"]), visual=direction)
         brief = dict(product=info["product"], goal=info["channel"] + " · 营销展示示意",
@@ -121,6 +129,7 @@ class Campaign:
                      scene="fashion" if self.edit else "relight", shots=[shot])
         if self.edit:
             brief["presentation"] = view
+            shot["visual"] += quality.direction(view, margin)
             shot["visual"] += "单张完整商品摄影，不拼图，不增加商品、文字、水印或配件。"
         else:
             comp = self.data["composition"]
@@ -143,7 +152,7 @@ class Campaign:
         creative.prepare(args, commerce_shot=key)
         first = read(folder / "previews.json")["first"]["plan"]
         versions.append(dict(signature=first["items"][0]["signature"], order=None,
-                             inputs=self.inputs(folder), correction=correction))
+                             inputs=self.inputs(folder), correction=correction, margin=margin))
 
     def inputs(self, folder):
         paths = ["first.tsv", "prompts/01.txt", "previews.json", ".commerce-shot"]
@@ -151,7 +160,7 @@ class Campaign:
             paths.append("studio.html")
         return {name: digest(safe_path(folder, name).read_bytes()) for name in paths}
 
-    def inspect(self, key, number, version):
+    def inspect(self, key, number, version, framing=False):
         folder = self.folder / f"{key}-v{number}"
         check_path(self.root, folder)
         require(version["inputs"] == self.inputs(folder), "提示词或执行清单已变更，停止执行。")
@@ -195,6 +204,11 @@ class Campaign:
                 self.placement(version), order=receipt["order"], background=receipt["sha256"], image=digest(raw)),
                 "成片与本机构图、背景订单或原片不符。")
         status.update(image=str(output), sha256=digest(raw), state="review")
+        if framing:
+            view = self.rows[key]["view"]
+            margin = quality.target(view, version.get("margin"))
+            placement = None if self.edit else read(folder / "previews.json")["placement"]
+            status["framing"] = quality.measure(raw, view, margin, placement)
         if "review" in version:
             review = version["review"]
             require(review["sha256"] == status["sha256"] and review["decision"] in ("approve", "reject")
@@ -205,13 +219,13 @@ class Campaign:
     def placement(self, version):
         return dict(reference=self.ref_sha, preview=version["inputs"]["previews.json"])
 
-    def scan(self):
+    def scan(self, framing=False):
         self.history = {}
         self.latest = {}
         for key in self.data["selected"]:
             versions = self.data["shots"][key]
             require(versions, "缺少版本记录。")
-            history = [self.inspect(key, i, v) for i, v in enumerate(versions, 1)]
+            history = [self.inspect(key, i, v, framing) for i, v in enumerate(versions, 1)]
             require(all(prev["state"] == "reject" for prev in history[:-1]),
                     "返修前的退回记录或成片不完整，请先找回该版本的原文件。")
             self.history[key] = history
@@ -259,8 +273,11 @@ class Campaign:
             return "trial", current[:1]
         return "remaining", [s for s in current if s["state"] == "new"]
 
-    def proposal(self):
+    def proposal(self, *, packing=False):
         phase, queue = self.queue()
+        if packing and queue:
+            # Exports neither authorize nor need a preflight of unrelated future requests.
+            phase, queue = "hold", []
         ids = [s["id"] for s in queue]
         jobs = [self.preflight(s) for s in queue]
         args = argparse.Namespace(**self.cfg, unit_price_usd=self.price)
@@ -309,15 +326,18 @@ class Campaign:
         require(shot["state"] == "review" and args.expect_image == shot["sha256"],
                 "只可审核已核验的当前版本，请核对图片摘要。")
         if args.decision == "approve":
-            require(all(prev.get("sha256") != shot["sha256"] for prev in self.history[args.item][:-1]),
-                    "返修成片与已退回的版本相同，请核对原单。")
+            require(shot["sha256"] not in self.sources, "结果与原始素材完全相同，不能作为新成片选用。")
+            require(all(prev.get("sha256") != shot["sha256"] for versions in self.history.values()
+                        for prev in versions if prev["state"] == "reject"),
+                    "成片与已退回的版本相同，请核对原单。")
             require(all(s.get("sha256") != shot["sha256"] or s["state"] != "approve"
                         for s in self.latest.values()), "不同拍法出现完全相同的成片，请先复核。")
         creative.validate_fields(dict(note=args.note), ("note",))
         output = Path(shot.get("background", shot["image"]))
         receipt = load_state(journal_path(output))
         self.data["shots"][args.item][-1]["review"] = dict(
-            decision=args.decision, note=args.note, sha256=shot["sha256"], order=receipt["order"])
+            decision=args.decision, note=args.note, sha256=shot["sha256"], order=receipt["order"],
+            framing=shot["framing"])
         self.save()
 
     def repair(self, args):
@@ -328,20 +348,44 @@ class Campaign:
                         (s["revision"] > 1 and s["state"] == "new") for s in self.latest.values()),
                 "请先核对其他待审、待合成或中断的原单。")
         creative.validate_fields({"instruction": args.instruction}, ("instruction",))
-        self.add_version(args.item, args.instruction)
+        self.add_version(args.item, args.instruction, args.min_margin)
         self.save()
 
-    def report(self):
-        self.scan()
-        proposal, _ = self.proposal()
+    def report(self, args):
+        self.scan(framing=True)
+        packing = args.action == "pack"
+        proposal, _ = self.proposal(packing=packing)
+        delivery = problem = None
+        complete = proposal["phase"] == "done"
+        if packing or complete or (args.action == "preview" and any(
+                shot["state"] == "approve" for shot in self.latest.values())):
+            try:
+                delivery = deliver(self.folder, self.latest, self.rows, self.sources,
+                                   create=packing or args.action == "review",
+                                   partial=not packing or args.selected_only)
+            except (OSError, ValueError, RuntimeError) as exc:
+                problem = "请检查存储空间和交付目录权限。" if isinstance(exc, OSError) else str(exc)
+        banner = ""
+        if problem:
+            banner = f'<p class="warn">未打包 · {escape(problem)} 保留原单，核对后仅重试打包。</p>'
+        elif delivery:
+            scope = "部分选图" if delivery["omitted"] else "全部选图"
+            url = escape(Path(delivery["path"]).as_uri())
+            banner = (f'<p class="download"><a href="{url}" download>下载{scope} · {len(delivery["files"])} 张原图 ↓</a>'
+                      '　仅含已选用成片</p>')
+        elif proposal["phase"] == "done":
+            banner = "<p>已完成选图。可在对话中要求打包原图，无需重新生成。</p>"
         review = safe_path(self.folder, "review.html")
         cards = []
         for versions in self.history.values():
             for shot in reversed(versions):
                 detail = ""
                 if "image" in shot:
+                    check = shot["framing"]
                     url = escape(Path(shot["image"]).as_uri())
                     detail = f'<a href="{url}" target="_blank" rel="noopener"><img alt="候选成片" src="{url}"></a>'
+                    detail += (f'<div class="measure {check["status"]}"><b>{escape(check["summary"])}</b>'
+                               f'<div>{escape(check["detail"])}</div></div>')
                 elif "studio" in shot:
                     detail = f'<a href="{escape(Path(shot["studio"]).as_uri())}">打开本机构图工作台</a>'
                 cards.append(f'<article><div><b>{shot["id"]} · {escape(shot["title"])} · 第 {shot["revision"]} 版</b>'
@@ -350,9 +394,11 @@ class Campaign:
                              f'<details><summary>核对提示词</summary><pre>{escape(shot["prompt"])}</pre></details></article>')
         template = Template((creative.ROOT / "scripts/commerce_review.html").read_text(encoding="utf-8"))
         title = {"trial": "先试一张", "remaining": "剩余展示图", "repair": "单张返修",
-                 "hold": "先处理待核对项", "done": "所选展示图已逐张通过"}[proposal["phase"]]
+                 "hold": "先处理待核对项", "done": "已完成逐张选用"}[proposal["phase"]]
         actions = proposal["selected"]
-        if proposal["phase"] == "hold":
+        if packing and not complete:
+            title = "本次仅检查交付，继续制作前请重新预览"
+        elif proposal["phase"] == "hold":
             for state, label in (("recover", "先查原单"), ("layout", "先预检构图"), ("compose", "待本机合成"),
                                  ("review", "请对照原片审看"), ("reject", "已退回，可单张返修")):
                 actions = [k for k, shot in self.latest.items() if shot["state"] == state]
@@ -364,11 +410,12 @@ class Campaign:
                                    photo=escape(self.ref.as_uri()), identity=escape(self.info["identity"]),
                                    focus=escape(self.info.get("focus", commerce.PROFILES[self.info["category"]][-1])),
                                    model=escape(" · ".join(v for v in self.cfg.values() if v)),
-                                   title=title, ids=escape(names), count=proposal["submissions"],
+                                   delivery=banner, title=title, ids=escape(names), count=proposal["submissions"],
                                    uploads=proposal["photo_uploads"], price=escape(creative.amount(proposal["estimate"])),
                                    note=escape(proposal["estimate"]["note"]), cards="".join(cards))
         write_atomic(review, page.encode("utf-8"))
-        return dict(next=proposal, current=list(self.latest.values()), review=str(review))
+        return dict(next=proposal, current=list(self.latest.values()), review=str(review),
+                    delivery=delivery, delivery_error=problem)
 
 
 def main():
@@ -381,7 +428,9 @@ def main():
     init = command("prepare")
     init.add_argument("--select", nargs="+", required=True)
     init.add_argument("--composition", type=Path)
+    init.add_argument("--min-margin", type=int, metavar="PERCENT")
     command("preview")
+    command("pack").add_argument("--selected-only", action="store_true")
     paid = command("run")
     paid.add_argument("--expect-plan", required=True)
     paid.add_argument("--confirm-submit", action="store_true", required=True)
@@ -394,6 +443,7 @@ def main():
     review.add_argument("--expect-image", required=True)
     repair = command("repair")
     repair.add_argument("item")
+    repair.add_argument("--min-margin", type=int, metavar="PERCENT")
     repair.add_argument("--expect-image", required=True)
     repair.add_argument("--instruction", required=True)
     args = parser.parse_args()
@@ -405,10 +455,10 @@ def main():
         with locked(root / ".commerce"):
             campaign = Campaign(root, args.reference)
             if args.action == "prepare":
-                campaign.prepare(args.select, args.composition)
+                campaign.prepare(args.select, args.composition, args.min_margin)
             else:
                 campaign.open()
-                campaign.scan()
+                campaign.scan(framing=args.action == "review")
                 if hasattr(args, "item"):
                     require(args.item in campaign.latest, "请使用已选择的展示图编号。")
                 if args.action == "run":
@@ -419,7 +469,8 @@ def main():
                     campaign.review(args)
                 elif args.action == "repair":
                     campaign.repair(args)
-            report = campaign.report()
+            report = campaign.report(args)
+            ok = ok and not report["delivery_error"]
         print(json.dumps(dict(ok=ok, **report), ensure_ascii=getattr(sys.stdout, "encoding", None) != "utf-8", indent=2))
         return 0 if ok else 1
     except (OSError, KeyError, TypeError, IndexError, AttributeError):
