@@ -134,7 +134,7 @@ nav{flex-wrap:wrap}
 <div id="detail">
 <div id="studio"><img alt="" id="art"></div>
 <aside><span class="overline" id="category"></span><h2 id="title"></h2><p id="desc"></p><div id="spec" class="hint"></div>
-<div class="action"><button id="copy" class="cta">复制提示词</button><button id="ref" class="pill">对照参考图</button><a class="pill" id="download" hidden download>下载原图</a></div>
+<div class="action"><button id="copy" class="cta">复制提示词</button><button id="ref" class="pill">对照参考图</button><a class="pill" id="original" hidden target="_blank" rel="noopener noreferrer">打开原图 ↗</a></div>
 <div id="note" role="status"></div>
 <details open><summary>实际提交的提示词</summary><pre id="prompt"></pre></details>
 <a id="source" target="_blank" rel="noopener noreferrer"></a>
@@ -371,8 +371,8 @@ for(const button of document.querySelectorAll('nav button'))button.onclick=()=>{
 function showArt(){
  const item=refShown?(isDress(active)?reference:items.find(i=>i.id===active.ref)):active;
  el('art').classList.toggle('original',item===reference);
- el('download').hidden=!hd||item===reference;
- if(!el('download').hidden)el('download').href=path(item);
+ el('original').hidden=!hd||item===reference;
+ if(!el('original').hidden)el('original').href=path(item);
  el('art').src=path(item);el('art').alt=item.title;
  el('ref').textContent=refShown?'返回改图':'对照参考图';
  el('spec').textContent=item===reference?'公开参考图　/　1000 × 1000 px　/　WebP':(refShown?'参考图 · ':'')+item.title+'　/　原图 '+item.size+' px　/　max';

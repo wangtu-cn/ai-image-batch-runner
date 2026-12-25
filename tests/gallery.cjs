@@ -2,7 +2,7 @@
 'use strict';
 const {chromium}=require('playwright');
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
-const {pathToFileURL}=require('node:url');
+const {pathToFileURL,fileURLToPath}=require('node:url');
 const root=path.resolve(process.argv[2] || path.join(__dirname,'../skills/ai-image-batch-runner/examples/gallery'));
 const hd=fs.existsSync(path.join(root,'images'));
 async function test(){
@@ -41,14 +41,20 @@ async function test(){
     const image=hd?'images/'+id+'.png':'previews/'+id+'.jpg';
     assert.equal(await page.getAttribute('#art','src'),image);
     await page.locator('#art').evaluate(i=>i.decode());
-    assert.equal(await page.isVisible('#download'),hd);
-    if(hd && width===1240){
-     const [download]=await Promise.all([page.waitForEvent('download'),page.click('#download')]);
-     assert.deepEqual(fs.readFileSync(await download.path()),fs.readFileSync(path.join(root,image)));
+    assert.equal(await page.isVisible('#original'),hd);
+    if(hd){
+     const [tab]=await Promise.all([page.context().waitForEvent('page'),page.click('#original')]);
+     await tab.waitForLoadState();
+     const source=fileURLToPath(tab.url());
+     assert.equal(source,path.join(root,image));
+     assert.deepEqual(fs.readFileSync(source),fs.readFileSync(path.join(root,image)));
+     assert.deepEqual(await tab.locator('img').evaluate(i=>[i.naturalWidth,i.naturalHeight]),[2400,3456]);
+     await tab.close();
+     assert(await page.isVisible('#panel'));
     }
     await page.click('#ref');
     assert.equal(await page.getAttribute('#art','src'),'tartan-dress.webp');
-    assert(await page.isHidden('#download'));
+    assert(await page.isHidden('#original'));
     await page.click('#ref');
     await page.evaluate(block=>{window.denyCopy=block},width===390);
     await page.click('#copy');
