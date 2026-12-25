@@ -15,7 +15,12 @@ input,select,button{max-width:100%;display:block;margin-top:8px;font:inherit;fon
 button,select,input::file-selector-button{cursor:pointer;background:#e4edeb;color:#075e5e;border:0;border-radius:5px;padding:10px}
 button{background:#086866;color:white;width:100%;padding:14px}button:disabled{opacity:.45;cursor:default}
 figure{margin:0;min-width:0;background:repeating-conic-gradient(#e5ebe9 0 25%,#f2f4ef 0 50%) 0/24px 24px;display:grid;place-items:center;min-height:240px}
-canvas{max-width:100%;max-height:82vh;box-shadow:0 0 0 1px #aabcd0}output{display:block;margin:10px 0;color:#086866;overflow-wrap:anywhere}
+#frame{position:relative;display:grid;max-width:100%;min-width:0}
+#regions{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#regions span{position:absolute;outline:2px solid #fe6235;box-shadow:inset 0 0 0 1px white}
+#quality{padding:9px 12px;background:#fff0da;color:#784510;margin:10px 0}
+[hidden]{display:none!important}
+canvas{display:block;max-width:100%;max-height:82vh;box-shadow:0 0 0 1px #aabcd0}output{display:block;margin:10px 0;color:#086866;overflow-wrap:anywhere}
 label.switch{display:flex;gap:10px;align-items:center}
 .switch input{width:18px;height:18px;margin:0;accent-color:#086866}
 #adjust{padding:8px 12px 14px;background:#eef2ed;border-radius:6px;margin-bottom:10px}
@@ -31,7 +36,9 @@ output.error{color:#9d3518} @media(max-width:740px){main{display:flex;flex-direc
 <label>商品原图<input type="file" id="source" accept="image/png,image/jpeg,image/webp"></label>
 <label>查看分镜<select id="shot"></select></label>
 <label>背景图，可多选<input type="file" id="files" multiple accept="image/png,image/jpeg"></label>
-<label class="switch"><input type="checkbox" id="blend">场景融合</label>
+<label class="switch" id="table"><input type="checkbox" id="blend">场景融合</label>
+<label class="switch" id="inspect"><input type="checkbox" id="boxes">显示保护框（不会导出）</label>
+<div id="quality" hidden></div>
 <div id="adjust" hidden>
   <small id="explain"></small>
   <label>商品底边　<span id="position"></span><input type="range" min="1" max="100" id="baseline" disabled></label>
@@ -41,7 +48,7 @@ output.error{color:#9d3518} @media(max-width:740px){main{display:flex;flex-direc
 <output id="status" aria-live="polite">请选择提案使用的原始文件。</output>
 <button id="save" disabled>保存当前成片 PNG</button>
 </section>
-<figure><canvas hidden></canvas></figure></main>
+<figure><div id="frame"><canvas hidden></canvas><div id="regions" aria-hidden="true"></div></div></figure></main>
 <script>
 "use strict";
 /*FUSION*/
@@ -54,7 +61,38 @@ plan.layouts.forEach((layout,i) => shot.add(new Option(nameOf(i)+'　商品占�
 let revision=0, cachedFile, product;
 const blend=el('blend'),slider=el('baseline'),reset=el('reset');
 const overrides=new Map();
-blend.checked=!!plan.blend;
+const tabletop=!plan.presentation || plan.presentation==='tabletop';
+el('table').hidden=blend.disabled=!tabletop;
+blend.checked=tabletop && !!plan.blend;
+el('inspect').hidden=!plan.protect?.length;
+el('boxes').checked=!!plan.protect?.length;
+el('boxes').onchange=()=>{el('regions').hidden=!el('boxes').checked};
+function showRegions(source, rect){
+  const markers=el('regions');
+  for(const [l,t,r,b] of plan.protect||[]){
+    const mark=document.createElement('span');
+    const sx=source.layer.width/1000, sy=source.layer.height/1000;
+    const dx=rect.w/source.w*100/canvas.width, dy=rect.h/source.h*100/canvas.height;
+    Object.assign(mark.style,{
+      left:(100*rect.x/canvas.width+(l*sx-source.x)*dx)+'%',
+      top:(100*rect.y/canvas.height+(t*sy-source.y)*dy)+'%',
+      width:((r-l)*sx*dx)+'%',height:((b-t)*sy*dy)+'%'
+    });
+    markers.append(mark);
+  }
+}
+function quality(source,target){
+  const warnings=[];
+  if(source.lowDetail) warnings.push('主体纹理少或边缘偏软，请放大核对原片。');
+  if(target && target>source.w){
+    const scale=target/source.w;
+    warnings.push((scale>=2?'大幅放大 ':'放大 ')+scale.toFixed(2)+' 倍，建议原片主体宽至少 '+Math.ceil(target)+' px，或减小占宽。');
+  }
+  if(!target) warnings.push('实际底图尺寸待确认，导出前再核对放大倍数。');
+  const box=el('quality');
+  box.hidden=!warnings.length;
+  box.textContent=warnings.join(' ');
+}
 el('explain').textContent=plan.protect?.length
   ? '已指定 '+plan.protect.length+' 个原色保护区，请核对是否覆盖字标与规格。'
   : '未指定原色保护区，保留主体颜色，仅调整摆位、阴影和轮廓。';
@@ -95,12 +133,15 @@ async function original(file){
   }
   check(transparent && x<right && y<bottom,'没有可用的透明区域或商品主体，请检查原图和轮廓。');
   const invalid=Fusion.invalidRegion(plan.protect||[],pixels,w,h);
-  return {layer,x,y,w:right-x,h:bottom-y,invalid};
+  const bounds={x,y,w:right-x,h:bottom-y};
+  return {layer,...bounds,invalid,...Fusion.analyze(pixels,w,bounds)};
 }
 async function render(){
   const id=++revision;
   save.disabled=true;
   delete canvas.dataset.fusion;
+  el('regions').replaceChildren();
+  el('quality').hidden=true;
   el('adjust').hidden=!blend.checked;
   slider.disabled=reset.disabled=true;
   el('position').textContent='待选择背景';
@@ -145,19 +186,23 @@ async function render(){
       el('position').textContent=info.baseline+'% · '+(overrides.has(i)?'手动':'自动');
       hint=info.edge===null ? '未找到可靠桌沿，沿用计划或手动位置，请人工确认摆位。' : '估计桌沿 '+info.edge+'%。';
       hint+='底边 '+info.baseline+'%。';
+      if(info.hasShadow) hint+='保留原有软影，估计实体底边 '+info.contact+'%。';
+      if(info.uncertain) hint+='商品可能悬空，请手动确认落点。';
+      showRegions(source,info);
     } else {
       if(bg){
         ctx.shadowColor='rgba(0,0,0,.27)';
         ctx.shadowOffsetY=Math.max(1,h*.008);
         ctx.shadowBlur=Math.max(2,h*.016);
       }
+      showRegions(source,{x,y,w,h});
       ctx.imageSmoothingQuality='high';
       ctx.drawImage(source.layer,source.x,source.y,source.w,source.h,x,y,w,h);
     }
     canvas.hidden=false;
     const target=bg ? W : plan.ext==='png' ? sw : null;
-    const detail=target ? '原主体宽 '+source.w+' px，目标约 '+Math.round(target*width/100)+' px。'+
-      (target*width/100>source.w?'需要放大，细小字样可能变软。':'') : '请按实际底图核验放大比例。';
+    const detail='原主体宽 '+source.w+' px。';
+    quality(source,target && target*width/100);
     statusBox.textContent=bg ? hint+W+' × '+H+'　请核对字标、数字和接触阴影。'+detail
       : '仅预检 · 请检查轮廓和构图。待选背景 '+nameOf(i)+'。'+detail;
     save.disabled=!bg;

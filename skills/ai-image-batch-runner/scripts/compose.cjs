@@ -22,6 +22,8 @@ async function main([folder, source, ...targets]) {
   const {placement:plan,series} = JSON.parse(requireFile(path.join(root,'previews.json')));
   if (!plan || !['png','jpg'].includes(plan.ext) || !Array.isArray(plan.layouts)) throw Error('Missing product plan');
   if (targets[0]==='--blend') {plan.blend=true;targets.shift()}
+  if(plan.blend && plan.presentation && plan.presentation!=='tabletop')
+    throw Error('场景融合仅支持桌拍。');
   const proofs = targets.length===1 && targets[0]==='--proofs';
   const preview = proofs || !targets.length;
   const rows = preview ? plan.layouts.map((_,i)=>i+1) : targets.map(Number);
@@ -38,6 +40,11 @@ async function main([folder, source, ...targets]) {
     await page.route(url, route=>route.fulfill({contentType:'text/html',body:pageHtml}));
     await page.goto(url);
     await page.setInputFiles('#source',source);
+    const status = async () => {
+      const notice=page.locator('#quality');
+      return await page.locator('#status').textContent() +
+        (await notice.isVisible() ? await notice.textContent() : '');
+    };
     const ready = async () => {
       await page.waitForFunction(()=>!document.getElementById('status').textContent.startsWith('正在'));
       if (await page.locator('#status.error').count()) throw Error(await page.locator('#status').textContent());
@@ -51,11 +58,11 @@ async function main([folder, source, ...targets]) {
       if(preview) {
         if(proofs) {
           const proof = path.join(proofDir,n+'.png');
-          const bytes = await page.locator('canvas').screenshot();
+          const bytes = await page.locator('#frame').screenshot();
           fs.writeFileSync(proof,bytes,{flag:'wx',mode:0o600});
           console.log(proof);
         }
-        console.log(n,await page.locator('#status').textContent());
+        console.log(n,await status());
         continue;
       }
       const bg = childDir(root,'backgrounds');
@@ -72,8 +79,10 @@ async function main([folder, source, ...targets]) {
         const stats=await page.locator('canvas').getAttribute('data-fusion');
         if(!stats) throw Error('Scene blend unavailable');
         console.log(n,'placement',stats);
-        if(JSON.parse(stats).edge===null) console.warn(n,await page.locator('#status').textContent());
+        const info=JSON.parse(stats);
+        if(info.edge===null || info.uncertain) console.warn(n,await page.locator('#status').textContent());
       }
+      if(await page.isVisible('#quality')) console.warn(n,await page.locator('#quality').textContent());
       const png = await page.locator('canvas').evaluate(c=>c.toDataURL('image/png'));
       if(!png.startsWith('data:image/png;base64,')) throw Error('Canvas export failed');
       const dest = path.join(root,(plan.blend?'blend-':'product-')+n+'.png');

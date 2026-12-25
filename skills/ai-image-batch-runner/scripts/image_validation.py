@@ -59,7 +59,7 @@ def valid_jpeg(data: bytes) -> bool:
     return jpeg_dimensions(data) is not None
 
 
-def valid_webp(data: bytes) -> bool:
+def valid_webp(data: bytes, *, static: bool = False) -> bool:
     if not data.startswith(b"RIFF") or data[8:12] != b"WEBP":
         return False
     if int.from_bytes(data[4:8], "little") + 8 != len(data):
@@ -72,6 +72,9 @@ def valid_webp(data: bytes) -> bool:
         start = offset + 8
         offset = start + length + length % 2
         if offset > len(data):
+            return False
+        if static and (kind in (b"ANIM", b"ANMF") or
+                       (kind == b"VP8X" and (length != 10 or data[start] & 2))):
             return False
         if kind == b"VP8 " and length >= 10 and data[start + 3:start + 6] == b"\x9d\x01\x2a":
             found_image_data = True

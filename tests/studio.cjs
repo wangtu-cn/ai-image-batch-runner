@@ -141,6 +141,52 @@ async function test(){
     await page.setInputFiles('#files',{name:'01.png',mimeType:'image/png',buffer:Buffer.from('invalid')});
     await page.waitForSelector('#status.error');
     assert(await page.isDisabled('#save'));
+    // A static WebP with opaque body, soft alpha shadow, low detail and a 2x target.
+    const webp=await page.evaluate(()=>{
+      const c=document.createElement('canvas');c.width=c.height=120;
+      const g=c.getContext('2d');
+      g.fillStyle='#333';g.fillRect(30,20,60,50);
+      g.fillStyle='rgba(0,0,0,.12)';g.fillRect(30,70,60,20);
+      return c.toDataURL('image/webp',1);
+    });
+    const source=path.join(temp,'soft.webp'),work=path.join(temp,'shadow');
+    fs.writeFileSync(source,Buffer.from(webp.split(',')[1],'base64'));
+    run(process.env.PYTHON||'python3',['-B',path.join(scripts,'creative_plan.py'),'--preserve','--blend',
+      '--brief',brief,'--reference',source,'--workspace',work,'--size','240x240']);
+    await page.goto(pathToFileURL(path.join(work,'studio.html')).href);
+    await page.setInputFiles('#source',source);await page.waitForSelector('canvas:visible');
+    assert.match(await page.textContent('#quality'),/纹理少.*2\.00.*120 px/);
+    await page.setInputFiles('#files',file);await page.waitForSelector('canvas[data-fusion]');
+    const placed=await stateOf();
+    assert(placed.hasShadow && !placed.uncertain && placed.contact>=placed.edge+4,JSON.stringify(placed));
+    const thin=await page.evaluate(()=>{
+      const pixels=new Uint8Array(100*100*4);
+      for(let i=0;i<10000;i++) if(i<7000 || i%100===50) pixels[i*4+3]=255;
+      return Fusion.analyze(pixels,100,{x:0,y:0,w:100,h:100});
+    });
+    assert(!thin.softTail && thin.foot===.7);
+    const mark=await page.locator('#regions span').boundingBox();
+    const frame=await page.locator('canvas').boundingBox();
+    const overlay=await page.locator('#regions').boundingBox();
+    for(const key of ['x','y','width','height']) assert(Math.abs(overlay[key]-frame[key])<1);
+    assert(mark && Math.abs(mark.x-frame.x-(placed.x+18)*frame.width/240)<1);
+    assert(Math.abs(mark.y-frame.y-(placed.y+58.4)*frame.height/240)<1);
+    const withoutOverlay=await page.locator('canvas').evaluate(c=>c.toDataURL());
+    const [download]=await Promise.all([page.waitForEvent('download'),page.click('#save')]);
+    assert.deepEqual(fs.readFileSync(await download.path()),Buffer.from(withoutOverlay.split(',')[1],'base64'));
+    await page.uncheck('#boxes');
+    assert(await page.isHidden('#regions'));
+    assert.equal(await page.locator('canvas').evaluate(c=>c.toDataURL()),withoutOverlay);
+    input.presentation='flatlay';
+    input.product='连衣裙';
+    input.shots[0].visual='俯拍纯色布面';
+    fs.writeFileSync(brief,JSON.stringify(input));
+    const flat=path.join(temp,'flat');
+    run(process.env.PYTHON||'python3',['-B',path.join(scripts,'creative_plan.py'),'--preserve',
+      '--brief',brief,'--reference',source,'--workspace',flat,'--size','240x240']);
+    await page.goto(pathToFileURL(path.join(flat,'studio.html')).href);
+    assert(await page.isHidden('#blend'));
+    assert.match(run(process.execPath,[path.join(scripts,'compose.cjs'),flat,source,'--blend','1'],false),/仅支持桌拍/);
     assert.deepEqual(errors,[]);
     console.log('OK · offline, 390px, preview, file guards, receipt identity, no overwrite, all 9600 label pixels identical');
   } finally {await browser.close()}

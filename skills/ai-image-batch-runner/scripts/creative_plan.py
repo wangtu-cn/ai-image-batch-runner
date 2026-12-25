@@ -14,7 +14,7 @@ import sys
 
 from batch_state import write_atomic
 from gemini_image import MODEL as NANO, RATIOS, SIZES
-from image_validation import validate_image_bytes
+from image_validation import valid_webp, validate_image_bytes
 from provider_config import default_env_file, SECRET_PATTERNS
 from scene_compare import ROOT, CATALOG
 
@@ -75,6 +75,51 @@ def validate_cutout(cutout):
             raise ValueError("Empty product outline.")
 
 
+PRESENTATIONS = {"tabletop": "桌拍", "flatlay": "俯拍平铺", "hanging": "挂拍", "model": "模特展示"}
+GARMENT = re.compile(r"裙|衬衫|外套|上衣|毛衣|卫衣|大衣|风衣|西装|裤|T恤|连体衣|羽绒服|"
+                     r"\b(?:dress(?:es)?|frock|skirt|shirt|t-shirt|trousers|pants|jeans|jacket|hoodie|sweater)\b", re.I)
+ACCESSORY = re.compile(r"鞋|手袋|配饰|包装|衣架|\b(?:shoes?|bags?|accessories|packaging)\b", re.I)
+TABLE_SCENE = re.compile(r"桌沿|桌面|木桌|石台|展台|水平承托|\b(?:tabletop|pedestal|horizon)\b", re.I)
+
+
+def presentation_for(brief, preserve):
+    """Codex inspects the photo. Catch incompatible plans before creating a workspace."""
+    mode = brief.get("presentation", "auto")
+    if mode != "auto" and mode not in PRESENTATIONS:
+        raise ValueError("Expected presentation auto, tabletop, flatlay, hanging or model.")
+    category = brief.get("category", "auto")
+    if category not in ("auto", "garment", "object"):
+        raise ValueError("Expected category auto, garment or object.")
+    name = brief["product"]
+    garment = category == "garment" or (category == "auto" and GARMENT.search(name) and not ACCESSORY.search(name))
+    if mode == "auto":
+        if not preserve:
+            return None  # Existing reference edits keep their exact prompts.
+        if garment:
+            raise ValueError("服装请先核对原片姿态。平铺用 flatlay，带衣架用 hanging。"
+                             "模特上身需另做 model 改图方案，不自动上传。")
+        mode = "tabletop"
+    if mode == "model" and preserve:
+        raise ValueError("模特上身需单独的参考图改图方案，确认上传与费用后才能执行。")
+    if garment and mode == "tabletop":
+        raise ValueError("服装不宜直立桌拍。请按原片改用 flatlay 平铺、hanging 挂拍或另做模特方案。")
+    if preserve and mode in ("flatlay", "hanging"):
+        for i, shot in enumerate(brief["shots"], 1):
+            visual = re.sub(r"(?:不要|不出现|不含|无|没有|避免)(?:任何|出现)?(?:桌沿|桌面|木桌|石台|展台)", "", shot["visual"])
+            if TABLE_SCENE.search(visual) or (mode == "hanging" and re.search("平铺|俯拍", visual)):
+                raise ValueError(f"第 {i} 张空景与{PRESENTATIONS[mode]}冲突，请重写 visual 并核对拍摄角度。")
+    return mode
+
+
+def composition_prompt(mode, x, y, width):
+    if mode == "tabletop":
+        return (f"画面从左向右 {x}% 处，距顶部 {y}% 的位置是放置基线。为占画宽 {width}% 的主体"
+                "向上留出干净空间，承托面平稳，不要画出商品或它的倒影。")
+    view = ("垂直俯拍平铺底面，整幅为平整连续的材质，不出现桌沿或地平线。" if mode == "flatlay" else
+            "正面挂拍，使用干净的竖直墙面，衣架及挂点随原片保留，背景不要再画支架或桌面。")
+    return view + f"在水平中心 {x}%、底边距顶部 {y}% 的位置向上预留占画宽 {width}% 的干净空间。"
+
+
 def load_brief(path, preserve=False):
     brief = json.loads(local_input(path, {".json"}).read_text(encoding="utf-8-sig"))
     if preserve:
@@ -86,7 +131,7 @@ def load_brief(path, preserve=False):
         if (not isinstance(protect, list) or len(protect)>32 or
                 any(not numbers(box, 4, 1000) or box[0]>=box[2] or box[1]>=box[3] for box in protect)):
             raise ValueError("Expected protect rectangles [left, top, right, bottom] in 0..1000.")
-    validate_fields(brief, ("product", "goal", "scene", "identity", "style", "model", "reason", "shots"), ("unknowns",))
+    validate_fields(brief, ("product", "goal", "scene", "identity", "style", "model", "reason", "shots"), ("unknowns", "presentation", "category"))
     shots = brief.get("shots")
     if not isinstance(shots, list) or not shots:
         raise ValueError("Plan at least one shot.")
@@ -109,6 +154,7 @@ def load_brief(path, preserve=False):
     scene = json.loads(CATALOG.read_text(encoding="utf-8")).get(brief["scene"])
     if not scene:
         raise ValueError("Unknown scene. Use scene_compare.py to see available scenes.")
+    brief["presentation"] = presentation_for(brief, preserve)
     return brief, scene
 
 
@@ -198,6 +244,8 @@ def proposal(brief, ref, prompts, first, series, timing):
             note += f'已设 {len(brief["protect"])} 个原色保护区。' if brief["protect"] else "没有指定保护区，关闭主体调色。"
         mode = ('商品保真 · 原图留在本机，按原比例合成。'
                 '<a href="studio.html">先核对轮廓和构图 →</a>')
+    if brief["presentation"]:
+        mode = PRESENTATIONS[brief["presentation"]] + " · " + mode
     cards = []
     for i, (shot, prompt) in enumerate(zip(brief["shots"], prompts), 1):
         layout = ""
@@ -222,6 +270,8 @@ def prepare(args):
     brief, scene = load_brief(args.brief, args.preserve)
     if brief["model"] not in (SUN, NANO):
         raise ValueError("Choose the Sunburst or Nano Banana 3 model ID in the brief.")
+    if args.blend and brief["presentation"] != "tabletop":
+        raise ValueError("场景融合仅用于桌拍，平铺和挂拍请保留 --preserve 并移除 --blend。")
     brief["blend"] = args.blend
     args.model = brief["model"]
     flags = options(args)
@@ -234,9 +284,11 @@ def prepare(args):
     ref = local_input(args.reference, {".png", ".jpg", ".jpeg", ".webp"})
     fmt = ref.suffix[1:].lower()
     data = ref.read_bytes()
-    if args.preserve and brief["cutout"] == "alpha" and fmt != "png":
-        raise ValueError("Alpha mode needs a transparent PNG. Otherwise trace the outline.")
+    if args.preserve and brief["cutout"] == "alpha" and fmt not in ("png", "webp"):
+        raise ValueError("Alpha mode needs a transparent PNG or static WebP. Otherwise trace the outline.")
     validate_image_bytes(data, "jpeg" if fmt == "jpg" else fmt)
+    if args.preserve and fmt == "webp" and not valid_webp(data, static=True):
+        raise ValueError("请使用静态 WebP，动画无法保持同一帧。")
     folder = local_path(args.workspace)
     if folder == ROOT or ROOT in folder.parents:
         raise ValueError("Choose a separate workspace outside the installed Skill.")
@@ -255,11 +307,12 @@ def prepare(args):
             prompt = "\n\n".join([
                 "只生成空场景底图。画面中不要放入主体商品、人物、文字、标识或占位框。",
                 shot["visual"],
-                f"画面从左向右 {x}% 处，距顶部 {y}% 的位置是放置基线。为占画宽 {width}% 的主体"
-                "向上留出干净空间，承托面平稳，不要画出商品或它的倒影。"])
+                composition_prompt(brief["presentation"], x, y, width)])
         else:
             prompt = "\n\n".join(["以所附商品图为唯一产品参考。" + brief["identity"], brief["style"],
                                   shot["visual"], "只呈现可核实的商品特征，不添加未提供的功效、价格、认证或规格。"])
+            if brief["presentation"]:
+                prompt = "拍摄方式为" + PRESENTATIONS[brief["presentation"]] + "。\n\n" + prompt
         prompts.append(prompt)
         put(f"prompts/{i:02d}.txt", prompt + "\n")
         fields = [f"prompts/{i:02d}.txt", f"{i:02d}.{ext}"]
@@ -277,7 +330,7 @@ def prepare(args):
                 list(map(int, plan["aspect_ratio"].split(":"))))
         config = dict(sha256=hashlib.sha256(data).hexdigest(), cutout=brief["cutout"],
                       layouts=[shot["layout"] for shot in brief["shots"]], size=size, ext=ext)
-        config.update(blend=args.blend, protect=brief["protect"])
+        config.update(blend=args.blend, protect=brief["protect"], presentation=brief["presentation"])
         previews["placement"] = config
         # Only validated numbers, constants and the digest enter the script. Never embed product data.
         template = (ROOT / "scripts" / "studio.html").read_text(encoding="utf-8")
@@ -288,7 +341,7 @@ def prepare(args):
         timing = sample_note(scene, first["plan"])
     put("proposal.html", proposal(brief, ref, prompts, first, series, timing))
     put("previews.json", json.dumps(previews, ensure_ascii=False, indent=2))
-    return dict(submitted=0, operation=first["plan"]["operation"],
+    return dict(submitted=0, operation=first["plan"]["operation"], presentation=brief["presentation"],
                 studio=str(folder / "studio.html") if args.preserve else None, framing=framing_note(brief),
                 proposal=str(folder / "proposal.html"), previews=str(folder / "previews.json"),
                 timing=timing, model=args.model, count=len(rows), first=first["estimate"], series=series["estimate"])

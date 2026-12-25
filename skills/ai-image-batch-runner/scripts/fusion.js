@@ -186,6 +186,40 @@ const Fusion = (() => {
     ctx.restore();
   }
 
+  // Distinguish a dense footprint from translucent padding already in the photo.
+  // A few isolated pixels should not anchor an entire product.
+  function analyze(pixels, w, bounds) {
+    const {x,y,w:width,h:height}=bounds;
+    let bottom=0, solid=0, soft=0, samples=0, edges=0;
+    const stride=Math.max(1,Math.floor(Math.sqrt(width*height/250000)));
+    const threshold=Math.max(1,Math.ceil(width*.03));
+    const gray=a=>(pixels[a]+2*pixels[a+1]+pixels[a+2])/4;
+    for(let j=height-1;j>=0;j--) {
+      let count=0;
+      for(let i=0;i<width;i++) {
+        const k=4*((j+y)*w+i+x);
+        if(pixels[k+3]<221) {
+          if(!bottom && pixels[k+3]>=8) soft++;
+          continue;
+        }
+        count++;
+        if(i%stride || j%stride || i+1>=width || j+1>=height) continue;
+        // Examine detail inside the cutout, excluding the outline itself.
+        if(pixels[k+7]<221 || pixels[k+4*w+3]<221) continue;
+        samples++;
+        const v=gray(k);
+        if(Math.max(Math.abs(v-gray(k+4)),Math.abs(v-gray(k+4*w)))>=18) edges++;
+      }
+      if(!bottom){
+        if(count>=threshold) bottom=j+1;
+        else solid+=count;
+      }
+    }
+    const lowDetail=samples<200 || edges/samples<.003;
+    const softTail=bottom>0 && soft>Math.max(3*solid,width*(height-bottom)*.04);
+    return {lowDetail,softTail,foot:bottom/height};
+  }
+
   function draw(ctx, image, source, plan, layout, override) {
     const [cx,requested,width]=layout;
     const W=image.width, H=image.height;
@@ -194,7 +228,12 @@ const Fusion = (() => {
     const light=inspect(image,cx,width);
     const detected=light.edge!==null;
     const floor=detected ? light.edge+clamp(h/H*.3,.085,.13) : null;
-    const auto=detected ? Math.max(requested, Math.min(95,Math.round(floor*100))) : requested;
+    const tail=plan.cutout==='alpha' && source.foot ? (1-source.foot)*h/H : 0;
+    const hasShadow=source.softTail && tail>.015;
+    // Keep all original pixels in frame. Leave at least 5% of the canvas
+    // between the support edge and the visible object, not its soft shadow.
+    const minimum=detected && hasShadow ? Math.ceil(100*(light.edge+.05+tail)) : 0;
+    const auto=detected ? Math.max(requested, Math.min(95,Math.round(floor*100)),Math.min(100,minimum)) : requested;
     const baseline=override ?? auto;
     const x=clamp(Math.round(W*cx/100-w/2),0,W-w), y=Math.round(H*baseline/100)-h;
     if(y<0 || y+h>H) throw Error('商品会超出画幅，请调整底边。');
@@ -202,9 +241,13 @@ const Fusion = (() => {
     layer.imageSmoothingQuality='high';
     layer.drawImage(source.layer,source.x,source.y,source.w,source.h,0,0,w,h);
     finish(layer,source,plan.protect||[],light,plan.cutout!=='alpha');
-    shadows(ctx,layer.canvas,x,y,light,detected ? light.edge*H : y+h*.8);
+    // Avoid stacking another broad black projection over a baked-in shadow.
+    if(!hasShadow) shadows(ctx,layer.canvas,x,y,light,detected ? light.edge*H : y+h*.8);
     ctx.drawImage(layer.canvas,x,y);
+    const contact=source.foot ? (y+h*source.foot)/H : null;
+    const uncertain=contact===null || (!hasShadow && tail>.025) || (detected && contact<light.edge+.025);
     return {baseline,edge:detected ? Math.round(light.edge*100) : null,requested,
+            contact:contact===null ? null : Math.round(contact*1000)/10,uncertain,hasShadow,
             x,y,w,h,side:Math.round(light.side*100)/100,tint:light.tint.map(v=>Math.round(100*v)/100)};
   }
   // Check against the actual clipped source at full resolution, including holes.
@@ -220,5 +263,5 @@ const Fusion = (() => {
       return true;
     });
   }
-  return {draw,invalidRegion};
+  return {draw,invalidRegion,analyze};
 })();

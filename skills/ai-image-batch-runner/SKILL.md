@@ -1,6 +1,6 @@
 ---
 name: ai-image-batch-runner
-description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图 v1.4.0、商品保真、场景融合、只生成背景、商品图创作引导、小红书组图、双模型对比、场景选型、商品换景、Nano Banana 3、gemini-nano-banana-3、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
+description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图 v1.4.0、商品保真、服装挂拍和平铺、透明 WebP、场景融合、只生成背景、商品图创作引导、小红书组图、双模型对比、场景选型、商品换景、Nano Banana 3、gemini-nano-banana-3、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
 ---
 
 # 星途批量生图 v1.4.0
@@ -16,6 +16,8 @@ description: Batch image generation and reference editing, offline examples, cos
 用户想用自己的商品做一套图、广告或小红书笔记时，直接按 [商品创作引导](examples/creative/guide.md) 看图、策划和预览。先用视觉能力查看真实图片，分清可见特征与未知信息，替用户写简报。无需用户准备提示词、JSON 或清单。已有明确目标就跳过画册介绍。
 
 用户要求商标、型号、规格或包装字样准确时，优先按引导中的「商品保真」预检原图和不同景别，添加 `--preserve` 仅规划空景，商品留在本机。复杂遮挡、透明折射或角度变化无法满足时先解释限制。不要自动改用上传原图的模式。模型改图可能改写数字，首图逐字核对，未通过就停。只有用户明确接受作为风格样张才按新授权继续。
+
+先看实际商品、姿态和支撑，再按引导中「按商品选拍法」填写 presentation。服装不能直接立在桌上。保真平铺和挂拍沿用原片姿态，不加桌面融合。模特展示需单独的改图方案，不能自动切换上传。提交空景前检查工作台的原图清晰度提示、放大倍数和保护框截图，框漏字时先修正。
 
 用户希望商品融入桌面、改善投影或匹配现场光线时，在保真模式加 `--blend`。先看原图，按创作引导给字标、规格和必须保留原色的部分划保护区。对原色有严格要求时关闭调色。只在本机处理，已有底图可直接复用。检查实际底边、光向、细小文字与遮挡，不能把自动估算说成实测光照。
 

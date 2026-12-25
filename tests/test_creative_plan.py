@@ -128,6 +128,63 @@ class CreativePlanTests(unittest.TestCase):
             self.assertEqual(plans[scope]["plan"]["items"], old[scope]["plan"]["items"])
             self.assertEqual(plans[scope]["estimate"], old[scope]["estimate"])
 
+    def test_garment_routing_never_silently_switches_to_edits(self):
+        self.preserve()
+        self.brief["product"] = "格纹连衣裙"
+        for mode in ("auto", "tabletop", "model", "bogus"):
+            self.brief["presentation"] = mode
+            self.plan("--preserve", ok=False)
+            self.assertFalse(self.folder.exists())
+        for mode, keyword in (("flatlay", "俯拍"), ("hanging", "挂拍")):
+            self.folder = self.base / mode
+            self.brief["presentation"] = mode
+            for i, shot in enumerate(self.brief["shots"]):
+                shot["visual"] = f"{keyword}浅色空景 {i}"
+            self.plan("--preserve", "--blend", ok=False)
+            self.assertFalse(self.folder.exists())
+            doc, plans = self.plan("--preserve")
+            self.assertEqual(doc["operation"], "generate")
+            self.assertEqual(plans["placement"]["presentation"], mode)
+            text = (self.folder / "prompts/01.txt").read_text(encoding="utf-8")
+            self.assertIn(keyword, text)
+            self.assertNotIn("放置基线", text)
+            self.assertNotIn("格纹", text)
+            self.assertNotIn(str(self.source), (self.folder / "series.tsv").read_text(encoding="utf-8"))
+
+    def test_category_and_scene_conflicts(self):
+        self.preserve()
+        for name in ("格纹裙", "牛仔裤", "西装"):
+            self.brief["product"] = name
+            self.assertIn("服装", self.plan("--preserve", ok=False))
+        self.brief.update(product="A001", category="garment")
+        self.assertIn("服装", self.plan("--preserve", ok=False))
+        self.brief.update(presentation="flatlay")
+        self.assertIn("重写 visual", self.plan("--preserve", ok=False))
+        self.assertFalse(self.folder.exists())
+        self.brief.update(category="auto", product="dress shoes", presentation="auto")
+        doc, _ = self.plan("--preserve")
+        self.assertEqual(doc["presentation"], "tabletop")
+
+    def test_animated_webp_rejected_only_for_local_placement(self):
+        from image_validation import valid_webp
+        self.preserve()
+        self.brief.update(cutout="alpha")
+        self.source = self.base / "animated.webp"
+        body = b"WEBPANMF" + (24).to_bytes(4, "little") + bytes(24)
+        data = b"RIFF" + len(body).to_bytes(4, "little") + body
+        self.assertTrue(valid_webp(data))
+        self.source.write_bytes(data)
+        self.assertIn("静态", self.plan("--preserve", ok=False))
+        self.assertFalse(self.folder.exists())
+
+    def test_model_is_an_explicit_reference_edit_preview_only(self):
+        self.brief.update(product="shirt", presentation="model")
+        doc, plans = self.plan()
+        self.assertEqual(doc["operation"], "edit")
+        self.assertEqual(plans["series"]["plan"]["submitted"], 0)
+        self.assertIn("模特展示", (self.folder / "prompts/01.txt").read_text(encoding="utf-8"))
+        self.assertIn("确认提交后才会将参考图", Path(doc["proposal"]).read_text(encoding="utf-8"))
+
     def test_preserve_nano_and_alpha(self):
         self.preserve()
         self.source = self.source.with_suffix(".png")
