@@ -81,18 +81,51 @@ pre{white-space:pre-wrap;font:14px/1.95 system-ui;overflow-wrap:anywhere;color:#
 .intro{display:flex;justify-content:space-between;color:var(--gray);margin:-5px 0 16px;font-size:14px}
 .intro a,#pack summary{color:var(--gold)}
 #pack p{margin-top:12px;color:var(--gray);max-width:76ch}
+[hidden]{display:none!important}
+nav{flex-wrap:wrap}
+#feature{border-block:1px solid var(--rule);padding:20px 0;margin-bottom:28px}
+.feature-head,#zoom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.feature-head{justify-content:space-between;margin-bottom:18px}
+#feature h2{margin:5px 0;font-size:clamp(24px,3vw,38px)}
+#zoom{gap:4px}
+#zoom button{padding:7px 12px;font-size:13px;color:var(--gray);border-radius:6px}
+#zoom button[aria-pressed=true]{background:var(--gold);color:var(--ground)}
+#looks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+#looks .card{grid-column:auto;min-width:0;text-decoration:none}
+#looks .frame{background:#eeeae4}
+#looks img{object-fit:cover}
+#looks .original img{transform:scale(1.1)}
+#feature .hint{margin:14px 0 0}
+#studio img.original{background:#eeeae4}
+@media(max-width:740px){
+ #looks{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
+ .intro{font-size:12px;flex-wrap:wrap;gap:6px}
+ #feature{padding:16px 0}
+ #zoom button{padding:8px 10px}
+}
 </style>
 </head>
 <body>
 <main>
 <header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 0C20 13 23 16 36 18C23 20 20 23 18 36C16 23 13 20 0 18C13 16 16 13 18 0Z"/><circle cx="29" cy="6" r="3"/></svg>星途影集</div><span class="small">gpt-image-2.6-sunburst　·　max</span></header>
-<div class="bar"><h1><span>Sunburst</span>　作品选</h1><nav aria-label="分类"><button data-group="all" aria-pressed="true">全部</button><button data-group="brand">商业</button><button data-group="film">人物</button><button data-group="art">图文</button></nav></div>
-<div class="intro"><span>8 张实测作品　·　离线预览</span><a href="#pack" id="hd">高清原图包 ↓</a></div>
+<div class="bar"><h1><span>Sunburst</span>　作品选</h1><nav aria-label="分类"><button data-group="all" aria-pressed="true">全部</button><button data-group="dress">服装</button><button data-group="brand">商业</button><button data-group="film">人物</button><button data-group="art">图文</button></nav></div>
+<div class="intro"><span>11 张实测作品　·　离线预览</span><a href="#pack" id="hd">高清原图包 ↓</a></div>
+<section id="feature" aria-label="服装专题">
+<div class="feature-head"><div><div class="overline">服装专题　 /　 09 — 11</div>
+<h2>同一条格纹裙，三种拍法</h2>
+<p class="small">一张参考图，三次独立改图。点开成片，查看和复制实测提示词。</p></div>
+<div id="zoom" role="group" aria-label="对照细节">
+<button data-view="full" aria-pressed="true">全貌</button>
+<button data-view="chest" aria-pressed="false">领口与格纹</button>
+<button data-view="bow" aria-pressed="false">腰结与飘带</button></div></div>
+<div id="looks"></div>
+<p class="hint">参考图来自 <a href="https://dummyjson.com/products/166" target="_blank" rel="noopener noreferrer">DummyJSON · Tartan Dress ↗</a>。成片由 AI 重绘，格距、褶皱和比例有变化。耗时为单次实测，含传输与保存。浏览免费，重新改图需要上传参考图并可能产生费用。</p>
+</section>
 <div id="works"></div>
 <footer><span>离线预览 · 点击作品查看提示词，改图可切换参考图</span>
 <span>星途交付尺寸含裁切与缩放，提示词中的 8K 为风格要求。</span></footer>
 <details id="pack"><summary>如何获取高清原图和改图清单？</summary>
-<p>将独立作品包 Sunburst-Max-8.zip 解压到工作区，在 portfolio 中打开 index.html。images 包含八张交付 PNG，edits.tsv 使用其中两张作为参考。请将原图保存在 Skill 安装目录之外。</p>
+<p>将独立作品包 Sunburst-Max-11.zip 解压到工作区，打开 portfolio/index.html。images 包含 11 张交付 PNG。服装三张使用 garment.tsv 和同一张 tartan-dress.webp，原有香水与人物改图仍用 edits.tsv。请将原图保存在 Skill 安装目录之外。</p>
 <p>可在 <a href="https://github.com/wangtu-cn/ai-image-batch-runner/releases" target="_blank" rel="noopener noreferrer">GitHub 发布页 ↗</a> 查找对应版本的作品包。浏览和复制免费，重新生成可能收费。</p>
 <p>《潮汐 03》改编自 API Models 商品摄影提示结构，调整了商品、场景和布光，原资料采用 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 ↗</a>。各作品的创意参考见详情。</p></details>
 </main>
@@ -101,13 +134,14 @@ pre{white-space:pre-wrap;font:14px/1.95 system-ui;overflow-wrap:anywhere;color:#
 <div id="detail">
 <div id="studio"><img alt="" id="art"></div>
 <aside><span class="overline" id="category"></span><h2 id="title"></h2><p id="desc"></p><div id="spec" class="hint"></div>
-<div class="action"><button id="copy" class="cta">复制提示词</button><button id="ref" class="pill">对照参考图</button></div>
+<div class="action"><button id="copy" class="cta">复制提示词</button><button id="ref" class="pill">对照参考图</button><a class="pill" id="download" hidden download>下载原图</a></div>
 <div id="note" role="status"></div>
 <details open><summary>实际提交的提示词</summary><pre id="prompt"></pre></details>
 <a id="source" target="_blank" rel="noopener noreferrer"></a>
 </aside></div>
 </dialog>
 <script type="application/json" id="catalog">
+
 [
   {
     "id": "07-harbor",
@@ -212,6 +246,78 @@ pre{white-space:pre-wrap;font:14px/1.95 system-ui;overflow-wrap:anywhere;color:#
     "wide": true,
     "size": "3456 × 2400",
     "prompt": "一位仙气优雅的少女角色设计图,黑色秀发盘成慵懒发髻,几缕碎发垂落,发间点缀淡粉立体花朵与珍珠流苏发饰。灰紫色朦胧大眼睛,眼神温柔,脸颊晕染淡淡腮红,眼下有小泪痣,唇色淡粉,皮肤白皙通透。佩戴精致珍珠吊坠耳环。身穿淡粉色挂脖吊带连衣裙,领口系蕾丝蝴蝶结,胸前缀珠链与花朵装饰,裙身层叠荷叶边薄纱,前短后长的不对称裙摆轻盈飘逸,露背绑带设计。脚穿同色系系带厚底高跟鞋,脚踝缠绕珍珠链。整体色调柔和的浅粉与淡紫灰,纯色背景,画面包含面部特写与正面、侧面、背面全身三视图,角色设定图风格,超高清细节,精致唯美,仙气梦幻,8k。"
+  },
+  {
+    "id": "09-flatlay",
+    "title": "平铺",
+    "kind": "格纹连衣裙",
+    "group": "dress",
+    "desc": "从正上方看裙摆展开的宽度。双飘带落在前片上，腰结保留了缎面的光泽。",
+    "credit": "DummyJSON · Tartan Dress",
+    "url": "https://dummyjson.com/products/166",
+    "ref": "tartan-dress",
+    "wide": false,
+    "size": "2400 × 3456",
+    "prompt": "拍摄方式为俯拍平铺。\n\n以所附商品图为唯一产品参考。保持原图的浅圆领、无袖宽肩、收腰短上身、腰间宽黑色缎带和向外展开的有褶大摆。白底、雾灰与黑色粗细相间的格纹，宽色带之间有纤细的平行双线，前胸的格子数量与相对宽度保持不变。正前方看，黑色缎面大蝴蝶结的结心在画面偏右的位置，不能镜像或移到正中。保留两只宽结耳和两条分开的、长至裙摆下半段的尖头飘带。\n\n精致而克制的服装品牌摄影，竖幅 25:36，乳白色暖灰无缝背景，左上方大窗的柔和斜光，右侧微有明暗反差。黑缎有细腻高光，格纹织物保留细小纹理，不改变黑白灰色系。画面清爽，主体完整，边缘有呼吸感。无文字、水印、拼贴、边框、价格或多余配件，不加纽扣、花边、腰扣、袖子或第二件衣物。\n\n严格正上方垂直俯拍，一件裙子正面向上，自然平铺在浅象牙色的细纹亚麻面上。像高级百货的目录大片。肩部等高，领口与两处袖窿平整贴近底面，裙摆对称铺开成柔和扇形，有少量真实布褶和紧贴布边的细小接触阴影。保留腰结自然隆起。整裙从肩到下摆占画面高度约八成。不要人体、衣架、立体人台或水平地平线，不能像空心人穿着站立。\n\n只呈现可核实的商品特征，不添加未提供的功效、价格、认证或规格。",
+    "elapsed": "40.5 秒",
+    "chest": [
+      50,
+      24,
+      2
+    ],
+    "bow": [
+      58,
+      54,
+      1.8
+    ]
+  },
+  {
+    "id": "10-hanging",
+    "title": "挂拍",
+    "kind": "格纹连衣裙",
+    "group": "dress",
+    "desc": "看金属钩和衣架怎样支撑双肩。垂下的格纹随褶皱转向，裙摆仍略显蓬松。",
+    "credit": "DummyJSON · Tartan Dress",
+    "url": "https://dummyjson.com/products/166",
+    "ref": "tartan-dress",
+    "wide": false,
+    "size": "2400 × 3456",
+    "prompt": "拍摄方式为挂拍。\n\n以所附商品图为唯一产品参考。保持原图的浅圆领、无袖宽肩、收腰短上身、腰间宽黑色缎带和向外展开的有褶大摆。白底、雾灰与黑色粗细相间的格纹，宽色带之间有纤细的平行双线，前胸的格子数量与相对宽度保持不变。正前方看，黑色缎面大蝴蝶结的结心在画面偏右的位置，不能镜像或移到正中。保留两只宽结耳和两条分开的、长至裙摆下半段的尖头飘带。\n\n精致而克制的服装品牌摄影，竖幅 25:36，乳白色暖灰无缝背景，左上方大窗的柔和斜光，右侧微有明暗反差。黑缎有细腻高光，格纹织物保留细小纹理，不改变黑白灰色系。画面清爽，主体完整，边缘有呼吸感。无文字、水印、拼贴、边框、价格或多余配件，不加纽扣、花边、腰扣、袖子或第二件衣物。\n\n正面平视，象牙灰石灰墙上有一枚固定的短黄铜挂钉，完整可见的银色金属弯钩真实勾在挂钉上，连接一只纤细的浅木色衣架。衣架两端真实地穿入裙子两个肩部，正面裙身完全可见。裙摆受重力自然下垂，有纵向布褶与宽摆，飘带随重力落下，衣物和衣架在后墙留下柔和连贯的投影。画面从挂钉上方至完整下摆下方，居中，充满画面但不裁切。无人体、无模特、无落地支撑、无第二个挂钩。\n\n只呈现可核实的商品特征，不添加未提供的功效、价格、认证或规格。",
+    "elapsed": "45.3 秒",
+    "chest": [
+      50,
+      26,
+      2
+    ],
+    "bow": [
+      58,
+      55,
+      1.8
+    ]
+  },
+  {
+    "id": "11-model",
+    "title": "模特上身",
+    "kind": "格纹连衣裙",
+    "group": "dress",
+    "desc": "观察收腰处的格纹与手臂的位置。模型按成年模特重绘了上身比例，实际裙长需对照实物。",
+    "credit": "DummyJSON · Tartan Dress",
+    "url": "https://dummyjson.com/products/166",
+    "ref": "tartan-dress",
+    "wide": false,
+    "size": "2400 × 3456",
+    "prompt": "拍摄方式为模特展示。\n\n以所附商品图为唯一产品参考。保持原图的浅圆领、无袖宽肩、收腰短上身、腰间宽黑色缎带和向外展开的有褶大摆。白底、雾灰与黑色粗细相间的格纹，宽色带之间有纤细的平行双线，前胸的格子数量与相对宽度保持不变。正前方看，黑色缎面大蝴蝶结的结心在画面偏右的位置，不能镜像或移到正中。保留两只宽结耳和两条分开的、长至裙摆下半段的尖头飘带。\n\n精致而克制的服装品牌摄影，竖幅 25:36，乳白色暖灰无缝背景，左上方大窗的柔和斜光，右侧微有明暗反差。黑缎有细腻高光，格纹织物保留细小纹理，不改变黑白灰色系。画面清爽，主体完整，边缘有呼吸感。无文字、水印、拼贴、边框、价格或多余配件，不加纽扣、花边、腰扣、袖子或第二件衣物。\n\n一名约三十岁的成年女性时装模特穿着参考裙的成人尺码版本，在乳白暖灰色影棚里自然站立。正面平视，标准中长焦服装画册摄影，头顶至鞋底完整入镜，主体约占画高九成。成熟女性五官，发髻，简洁黑色低跟鞋。肩线平直，双手自然下垂，略离开裙子两侧，不遮挡腰结。适度收腰，裙长至膝附近，大摆自然蓬开，格纹沿身体与褶裥发生合理透视变化。无包、无首饰、无其他人物。\n\n只呈现可核实的商品特征，不添加未提供的功效、价格、认证或规格。",
+    "elapsed": "35.8 秒",
+    "chest": [
+      50,
+      25,
+      2.75
+    ],
+    "bow": [
+      55,
+      44,
+      2.75
+    ]
   }
 ]
 </script>
@@ -219,28 +325,57 @@ pre{white-space:pre-wrap;font:14px/1.95 system-ui;overflow-wrap:anywhere;color:#
 const items=JSON.parse(document.getElementById("catalog").textContent);
 const el=id=>document.getElementById(id),panel=el('panel'),all=el('works');
 let group='all',active,refShown;
-const path=item=>'previews/'+item.id+'.jpg';
+const hd=false;
+const reference={id:'tartan-dress',title:'格纹裙参考图',chest:[50,30,2.35],bow:[61,54,2.05]};
+const isDress=item=>item.group==='dress';
+const path=item=>item===reference?'tartan-dress.webp':hd?'images/'+item.id+'.png':'previews/'+item.id+'.jpg';
+const ordered=[...items.filter(isDress),...items.filter(i=>!isDress(i))];
 el('hd').onclick=()=>{el('pack').open=true};
-const shown=()=>items.filter(a=>group==='all'||a.group===group);
-for(const item of items){
- const card=document.createElement('button');
+const shown=()=>ordered.filter(a=>group==='all'||a.group===group);
+for(const item of [reference,...ordered]){
+ const original=item===reference;
+ const card=document.createElement(original?'a':'button');
  card.className='card'+(item.wide?' horizontal':'');card.dataset.group=item.group;
  const frame=document.createElement('span'),image=document.createElement('img');
  frame.className='frame';image.alt=item.title;image.src=path(item);frame.append(image);
  const line=document.createElement('span'),name=document.createElement('b'),kind=document.createElement('em');
  line.className='line';name.textContent=item.title;kind.textContent=item.kind;line.append(name,kind);
- card.append(frame,line);card.onclick=()=>select(item);all.append(card);
+ card.append(frame,line);
+ if(original||isDress(item)){
+  image.dataset.chest=item.chest.join(',');image.dataset.bow=item.bow.join(',');
+  kind.textContent=original?'查看原片 ↗':item.elapsed;
+  el('looks').append(card);
+ }else all.append(card);
+ if(original){
+  card.href=path(item);card.target='_blank';card.rel='noopener';card.classList.add('original');
+ }else card.onclick=()=>select(item);
+}
+for(const control of el('zoom').children)control.onclick=()=>{
+ const view=control.dataset.view;
+ for(const button of el('zoom').children)button.setAttribute('aria-pressed',String(button===control));
+ for(const image of el('looks').querySelectorAll('img')){
+  if(view==='full'){image.style.transform='';image.style.transformOrigin='';continue}
+  const [x,y,scale]=image.dataset[view].split(',').map(Number);
+  image.style.transformOrigin='0 0';
+  image.style.transform='translate('+(50-x*scale)+'%,'+(50-y*scale)+'%) scale('+scale+')';
+ }
+
 }
 for(const button of document.querySelectorAll('nav button'))button.onclick=()=>{
  group=button.dataset.group;
+ el('feature').hidden=group!=='all'&&group!=='dress';
+ all.hidden=group==='dress';
  for(const card of all.children)card.hidden=group!=='all'&&group!==card.dataset.group;
  for(const other of document.querySelectorAll('nav button'))other.setAttribute('aria-pressed',String(other===button));
 };
 function showArt(){
- const item=refShown?items.find(i=>i.id===active.ref):active;
+ const item=refShown?(isDress(active)?reference:items.find(i=>i.id===active.ref)):active;
+ el('art').classList.toggle('original',item===reference);
+ el('download').hidden=!hd||item===reference;
+ if(!el('download').hidden)el('download').href=path(item);
  el('art').src=path(item);el('art').alt=item.title;
  el('ref').textContent=refShown?'返回改图':'对照参考图';
- el('spec').textContent=(refShown?'参考图 · ':'')+item.title+'　/　原图 '+item.size+' px　/　max';
+ el('spec').textContent=item===reference?'公开参考图　/　1000 × 1000 px　/　WebP':(refShown?'参考图 · ':'')+item.title+'　/　原图 '+item.size+' px　/　max';
 }
 function select(item){
  active=item;refShown=false;showArt();
@@ -249,7 +384,7 @@ function select(item){
  el('category').textContent=item.kind+'　/　'+(item.ref?'参考图改图':'文生图');
  el('copy').textContent=item.ref?'复制改图提示词':'复制提示词';
  el('ref').hidden=!item.ref;el('prompt').textContent=item.prompt;el('note').textContent='';
- el('source').hidden=!item.url;el('source').href=item.url;el('source').textContent='创意参考　'+item.credit+' ↗';
+ el('source').hidden=!item.url;el('source').href=item.url;el('source').textContent=(isDress(item)?'商品参考图　':'创意参考　')+item.credit+' ↗';
  if(!panel.open)panel.showModal();
  panel.scrollTop=0;document.querySelector('aside').scrollTop=0;
 }
@@ -259,7 +394,7 @@ el('prev').onclick=()=>shift(-1);el('next').onclick=()=>shift(1);el('close').onc
 panel.onkeydown=e=>{if(e.key==='ArrowLeft')shift(-1);if(e.key==='ArrowRight')shift(1)};
 el('copy').onclick=async()=>{
  const item=active;
- const hint=item.ref?'，请附上高清包里的 '+item.ref+'.png 作为参考图。':'。';
+ const hint=isDress(item)?'，请附上 tartan-dress.webp。换成自己的商品时请同步改写特征。':item.ref?'，请附上高清包里的 '+item.ref+'.png 作为参考图。':'。';
  try{await navigator.clipboard.writeText(item.prompt);if(item===active)el('note').textContent='已复制'+hint}
  catch{if(item!==active)return;document.querySelector('aside details').open=true;const r=document.createRange();r.selectNodeContents(el('prompt'));getSelection().removeAllRanges();getSelection().addRange(r);el('note').textContent='已选中，请手动复制'+hint}
 };

@@ -173,13 +173,16 @@ class ExperienceTests(unittest.TestCase):
         page = (folder / "index.html").read_text(encoding="utf-8")
         items = json.loads(page.split('id="catalog">')[1].split("</script>")[0])
         names = [item["id"] for item in items]
-        self.assertEqual(len(set(names)), 8)
+        self.assertEqual(len(set(names)), 11)
+        self.assertEqual(names[:8], ["07-harbor", "03-orbit", "02-tea", "01-tide",
+                                     "05-campaign", "04-return", "06-atlas", "08-couture"])
         self.assertEqual(names, list(welcome_data["works"]))
         self.assertEqual([Path(p).stem for p in welcome_data["previews"]], names[:3])
         self.assertEqual([item["group"] for item in items[:3]], ["brand", "film", "art"])
         self.assertIn(welcome_data["hd_pack"], page)
         self.assertEqual({i["id"]: i["ref"] for i in items if i["ref"]},
-                         {"05-campaign": "01-tide", "04-return": "03-orbit"})
+                         {"05-campaign": "01-tide", "04-return": "03-orbit",
+                          "09-flatlay": "tartan-dress", "10-hanging": "tartan-dress", "11-model": "tartan-dress"})
         for item in items:
             name = item["id"]
             image = folder / "previews" / (name + ".jpg")
@@ -199,6 +202,27 @@ class ExperienceTests(unittest.TestCase):
             self.assertEqual(plan["new_submissions"], count)
             self.assertIsNone(plan["cost"]["estimated_total_usd"])
         self.assertFalse(self.out.exists())
+
+    def test_garment_feature_offline_and_three_independent_edit_previews(self):
+        data = welcome.welcome()
+        feature = data["featured"]
+        names = ["09-flatlay", "10-hanging", "11-model"]
+        self.assertEqual(feature["works"], names)
+        self.assertEqual(list(data["works"])[-3:], names)
+        self.assertIn("格纹裙", data["message"])
+        manifest, ref = Path(feature["manifest"]), Path(feature["reference"])
+        self.assertEqual(ref, manifest.parent / "tartan-dress.webp")
+        self.assertEqual(manifest.read_text(encoding="utf-8").splitlines(),
+                         [f"prompts/{name}.txt\t{ref.name}\t{name}.png" for name in names])
+        result = self.plan("--async", "--manifest", str(manifest), "--size", "2400x3456",
+                           "--quality", "max", edit=True)
+        self.assertEqual((result["operation"], result["new_submissions"], result["temporary_uploads"]),
+                         ("edit", 3, 0))
+        self.assertFalse(self.out.exists())
+        original = Path.is_file
+        for missing in (ref, manifest, Path(data["works"][names[-1]])):
+            with patch.object(Path, "is_file", lambda p: p != missing and original(p)):
+                self.assertFalse(welcome.welcome()["ok"])
 
     def test_legacy_showcase_preview_only(self):
         examples = welcome.EXAMPLES

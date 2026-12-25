@@ -1,6 +1,6 @@
 ---
 name: ai-image-batch-runner
-description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图 v1.4.0、商品保真、服装挂拍和平铺、透明 WebP、场景融合、只生成背景、商品图创作引导、小红书组图、双模型对比、场景选型、商品换景、Nano Banana 3、gemini-nano-banana-3、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
+description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图 v1.4.0、商品保真、格纹裙一图三拍、服装挂拍和平铺、透明 WebP、场景融合、只生成背景、商品图创作引导、小红书组图、双模型对比、场景选型、商品换景、Nano Banana 3、gemini-nano-banana-3、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
 ---
 
 # 星途批量生图 v1.4.0
@@ -25,11 +25,16 @@ description: Batch image generation and reference editing, offline examples, cos
 
 ## 第一次使用与免费案例
 
-- 用户刚安装并希望开始、问“能做什么”“看案例”或没有具体任务时，先运行 `python3 -B scripts/runner_info.py`，通过后运行 `python3 -B scripts/welcome.py --json`。用 gallery 的绝对路径给出本地画册链接，按 previews 顺序展示三张封面与 options 的三个选项。用户说“第二个”时展示人物组。只介绍一次。
+- 用户刚安装并希望开始、问“能做什么”“看案例”或没有具体任务时，先运行 `python3 -B scripts/runner_info.py`，通过后运行 `python3 -B scripts/welcome.py --json`。用 gallery 的绝对路径给出本地画册链接，先介绍 featured 的格纹裙专题（不编号），再按 previews 顺序展示三张封面与 options 的三个选项。用户说“第二个”时展示人物组。只介绍一次。
 - 用户只要求安装、升级、诊断、恢复，或已提供明确目标时，直接处理对应需求。不要反复介绍、索要 Key 或自动生成测试图。浏览、复制提示词和预览清单均免费。文件缺失时先提示修复。
 - 想试一张时，只取所选作品对应的一行，在工作区创建清单，使用绝对路径指向提示词和必要的参考图。不要默认提交整组。多图任务可先选一张确认风格，再对原输出路径用 `--skip-existing` 预览剩余项。不要把“看案例”或“估一下”当成提交授权。
 
-### 八张实测作品
+### 服装专题与 11 张实测作品
+
+用户说「服装」「格纹裙」「一图三拍」时，展示 featured.reference 与 featured.works 对应的平铺、挂拍和模特图。用户只看某一种时只展示那张和参考图。画册可同步放大领口格纹和腰结飘带。原片来自 [DummyJSON](https://dummyjson.com/products/166)，三张均为模型独立改图，格距、裙摆和比例有变化，无实物尺码依据。
+
+- 09-flatlay、10-hanging、11-model 共用 `examples/gallery/tartan-dress.webp`。演示整组可用 `python3 -B scripts/run_image_edit_batch.py --async --manifest examples/gallery/garment.tsv --out-dir /path/to/workspace/dress --size 2400x3456 --quality max --preview`。用安装目录的脚本和清单路径，输出另选工作目录。默认独立上传，预览不会上传。只做一张时只复制对应行并改用绝对输入路径。
+- 客户换自己的衣服时，先看原片和实际姿态，在工作区重写格纹裙专属特征与路径，沿用创作引导和费用确认流程。保真平铺或挂拍使用空景方案，不能把这三条改图提示词作为空景提交。
 
 按 works 中的编号展示预览，对应提示词在 `examples/gallery/prompts/<编号>.txt`。模型为 `gpt-image-2.6-sunburst`，画质 max。竖图交付 2400 × 3456，横图交付 3456 × 2400。星途网关有裁切与缩放，提示词里的 8K 仅为创作要求。
 
@@ -37,7 +42,7 @@ description: Batch image generation and reference editing, offline examples, cos
 2. 人物含 03-orbit、04-return 和横图 08-couture。前两张对照角色与三联分镜。四宫格与三联分镜各是一张图。
 3. 中文图文含 02-tea 和横图 06-atlas。正式使用前复核文字与科普内容。
 
-高清包 `Sunburst-Max-8.zip` 可独立解压至工作区，打开 `portfolio/index.html`。只有复用两张改图的原始参考或查看高清原图时才需要它。找不到时请用户提供作品包，或在[发布页](https://github.com/wangtu-cn/ai-image-batch-runner/releases)查找对应附件。不要把预览 JPEG 当成原始参考图，也不要将作品包解压到安装目录。
+高清包 `Sunburst-Max-11.zip` 可独立解压至工作区，打开 `portfolio/index.html`。复用香水、人物改图的高清参考或查看交付 PNG 时才需要它。服装参考图已随安装包提供。找不到时请用户提供作品包，或在[发布页](https://github.com/wangtu-cn/ai-image-batch-runner/releases)查找对应附件。不要把预览 JPEG 当成原始参考图，也不要将作品包解压到安装目录。
 
 用户要用自己的产品时，先确认参考图和要保留的品牌细节。可将 `examples/campaign.tsv` 与三条提示词复制到工作区，改用用户的素材路径。它使用旧版 harbor.jpg 规划上新、特写和菜单三张草稿，尚未生成。旧版 manifest.tsv、edits.tsv、harbor.tsv、couture.tsv 保留供兼容使用。
 
@@ -47,7 +52,7 @@ description: Batch image generation and reference editing, offline examples, cos
 
 1. 结合用户最关心的目标和 sample.advice，说清建议先试哪款、另一款的优势和一个风险。先尊重指定的模型、交付格式、预算、密钥可用性及恢复需求。没有对应场景时说明证据不足。只问建议时不配置密钥、不写文件、不提交。
 2. 用 brief 补足构图、镜头、光线或信息层级，按 checks 列出必须保留的内容。不得把案例中的虚构品牌、日期和材质当作用户的商品信息。真实产品先取清晰参考图。比较两个模型时保持提示词和参考文件相同。
-3. sample 是 2026-12-25 每题每模型一张真实样图的观察。Sunburst max 异步 PNG 和 Nano Banana 3 4K 同步 JPEG 的比例、像素与交付方式不同。elapsed_seconds 包含等待、传输及保存。单次时长仅作历史参考，不承诺时效或当前价格。若用户已有独立画册包 Xingtu-Dual-Model-16.zip，解压至工作区后打开 gallery/index.html。内置八张 Sunburst 作品是另一轮样本。
+3. sample 是 2026-12-25 每题每模型一张真实样图的观察。Sunburst max 异步 PNG 和 Nano Banana 3 4K 同步 JPEG 的比例、像素与交付方式不同。elapsed_seconds 包含等待、传输及保存。单次时长仅作历史参考，不承诺时效或当前价格。若用户已有独立画册包 Xingtu-Dual-Model-16.zip，解压至工作区后打开 gallery/index.html。内置画册的 11 张 Sunburst 作品与双模型对比样本分开记录。
 4. 用户明确想预览内置同题时，加 `--prepare /path/to/workspace/comparison`。会写两份示例清单并调用两个原有预览，检查每个 plan 的费用、提交数与异常。保留原工作区，已有清单冲突或存在未决订单时先核对。用户自己的任务走下方普通清单预览。不要把示例当用户的请求提交。
 5. 仅在授权覆盖对应模型和张数后执行。每个 variants 项的 preview_args 从脚本路径开始，用同一 Python 按参数列表运行，按下节规则替换末尾的 --preview 为 --expect-plan 和该项的 plan_id。只授权一张就只提交指定模型。失败不自动补投或切换。交付时逐项对照原文、参考和标识。两张都不达标就说明需返工。
 

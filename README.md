@@ -4,6 +4,21 @@
 
 [打开 Skill 目录](skills/ai-image-batch-runner) · [查看正式发布版本](https://github.com/wangtu-cn/ai-image-batch-runner/releases)
 
+## 同一条格纹裙，三种拍法
+
+| 一张参考图 | 平铺 | 挂拍 | 模特上身 |
+|---|---|---|---|
+| [![格纹裙参考图](skills/ai-image-batch-runner/examples/gallery/tartan-dress.webp)](skills/ai-image-batch-runner/examples/gallery/tartan-dress.webp) | [![平铺](skills/ai-image-batch-runner/examples/gallery/previews/09-flatlay.jpg)](skills/ai-image-batch-runner/examples/gallery/previews/09-flatlay.jpg) | [![挂拍](skills/ai-image-batch-runner/examples/gallery/previews/10-hanging.jpg)](skills/ai-image-batch-runner/examples/gallery/previews/10-hanging.jpg) | [![成年模特上身](skills/ai-image-batch-runner/examples/gallery/previews/11-model.jpg)](skills/ai-image-batch-runner/examples/gallery/previews/11-model.jpg) |
+| [参考图来源](https://dummyjson.com/products/166) | [平铺提示词](skills/ai-image-batch-runner/examples/gallery/prompts/09-flatlay.txt) | [挂拍提示词](skills/ai-image-batch-runner/examples/gallery/prompts/10-hanging.txt) | [模特提示词](skills/ai-image-batch-runner/examples/gallery/prompts/11-model.txt) |
+
+看腰间偏右的黑色蝴蝶结和两条飘带，再比较三张图的裙摆。2026 年 12 月 25 日，星途 Sunburst max 用同一张公开参考图独立改图三次，分别用时 40.5、45.3、35.8 秒，含传输与保存。每张交付 2400 × 3456 PNG。格线间距、褶皱和比例经过重绘，实际版型仍需核对实物。
+
+参考图来自 [DummyJSON 的 Tartan Dress](https://dummyjson.com/products/166)。项目代码许可不涵盖这张第三方图片，公开分发或商用前请先确认授权。
+
+**免费查看**　对 Codex 说「打开格纹裙案例，放大看领口和腰结」。安装后也能直接打开 `examples/gallery/index.html`。查看对照、复制提示词都无需密钥。[三张改图清单](skills/ai-image-batch-runner/examples/gallery/garment.tsv) 用于复现实测，重新生成会上传参考图并可能收费。
+
+> 换成我的服装图，先判断哪种拍法适合。保留原来的花纹、颜色和配件，先给我看方案和费用，不上传、不生图。
+
 ## 给一张商品图，先看一套方案
 
 把商品图发给 Codex，说「用这款香水做 5 张小红书图片，清晨海边的感觉。保持瓶型和编号，先看方案与费用，不提交。」
@@ -55,7 +70,7 @@ python3 -B scripts/scene_compare.py --scene poster --prepare /path/to/workspace/
 
 不带参数列出八个场景。示例用仓库中的提示词和参考图。改成自己的任务时请重新准备清单与预览。两边实际提交分别计费，单价未知时先确认费用。需要异步补下载请优先考虑 Sunburst。
 
-## Sunburst 实测画册 · 8 张作品
+## Sunburst 实测画册 · 其余 8 张作品
 
 走进柠檬里的海港，看看工程师瞳孔中的火光，再沿着金色茶溪读一幅中文海报。点图看大图，点标题看实际提示词。
 
@@ -81,9 +96,9 @@ python3 -B scripts/scene_compare.py --scene poster --prepare /path/to/workspace/
 ### 如何使用画册
 
 - **离线看图**　安装后打开 `examples/gallery/index.html`，可以筛选作品、复制提示词、切换参考图。浏览与复制无需密钥，不会提交生图请求。
-- **查看高清原图**　独立作品包 `Sunburst-Max-8.zip` 可在对应版本的[发布页](https://github.com/wangtu-cn/ai-image-batch-runner/releases)查找。解压到工作区，打开 `portfolio/index.html`。原图包无需安装，请放在 Skill 目录之外。
-- **复用案例**　对 Codex 说“用《春山有信》的构图，换成桂花乌龙，只做一张，先看提示词和费用”。内置 `examples/gallery/generate.tsv` 和 `landscape.tsv` 分别对应四张竖图与两张横图。高清包内的 `portfolio/edits.tsv` 配有两张改图所需的原始参考。
-- **画质与来源**　八张均使用 `gpt-image-2.6-sunburst` 和 `max`。交付 PNG 为 2400 × 3456 或 3456 × 2400，经过网关裁切与缩放。提示词中的 8K 仅为创作要求。各图创意来源见画册详情。《潮汐 03》改编自 [API Models 商品摄影提示结构](https://github.com/apimodels/gpt-image-2-prompts)，调整了商品、场景和布光，原资料采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+- **查看高清原图**　独立作品包 `Sunburst-Max-11.zip` 可在对应版本的[发布页](https://github.com/wangtu-cn/ai-image-batch-runner/releases)查找。解压到工作区，打开 `portfolio/index.html`。原图包无需安装，请放在 Skill 目录之外。
+- **复用案例**　对 Codex 说“用《春山有信》的构图，换成桂花乌龙，只做一张，先看提示词和费用”。内置 `examples/gallery/generate.tsv` 和 `landscape.tsv` 分别对应四张竖图与两张横图。高清包内的 `portfolio/edits.tsv` 配有香水和人物改图所需的原始参考。服装专题的三次改图另用 `portfolio/garment.tsv` 与 `portfolio/tartan-dress.webp`。
+- **画质与来源**　共 11 张，均使用 `gpt-image-2.6-sunburst` 和 `max`。交付 PNG 为 2400 × 3456 或 3456 × 2400，经过网关裁切与缩放。提示词中的 8K 仅为创作要求。各图创意来源见画册详情。《潮汐 03》改编自 [API Models 商品摄影提示结构](https://github.com/apimodels/gpt-image-2-prompts)，调整了商品、场景和布光，原资料采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
 
 ## 第一次使用
 
