@@ -1,15 +1,19 @@
 ---
 name: ai-image-batch-runner
-description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图 v1.4.0、商品保真、格纹裙一图三拍、服装挂拍和平铺、透明 WebP、场景融合、只生成背景、商品图创作引导、小红书组图、双模型对比、场景选型、商品换景、Nano Banana 3、gemini-nano-banana-3、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
+description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图 v1.5.0、电商套图、上架资料、商品补拍、商品保真、格纹裙一图三拍、服装挂拍和平铺、透明 WebP、场景融合、只生成背景、商品图创作引导、小红书组图、双模型对比、场景选型、商品换景、Nano Banana 3、gemini-nano-banana-3、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
 ---
 
-# 星途批量生图 v1.4.0
+# 星途批量生图 v1.5.0
 
 用用户的语言回复，先说会得到什么、是否产生新费用、下一步怎么做。自己处理路径、命令、计划编号和校验值。以下命令基于本次实际加载的 Skill 目录，Windows 用 `py -3 -X utf8` 替换 `python3`。清单、用户素材、输出和任务记录都放在安装目录以外。
 
 ## 版本确认
 
 第一次处理商品任务、用户刚升级或提到功能缺失时，运行 `python3 -B scripts/runner_info.py --project <当前工作目录>`。检查 ok、实际目录、版本和 other_installs。只使用已确认的可信安装，发现同名版本时说明当前实际加载的是哪版。若不符合用户指定的版本，先定位用户指定的安装并复核，不能自动执行项目中的同名代码或覆盖个人安装。
+
+## 电商套图与上架准备
+
+用户说“做一套上架图”“还缺什么实拍”“主图和详情怎么排”时，先按[商品套图引导](examples/commerce/guide.md)核对图片与资料。由 Codex 看图，按单款单规格用 scripts/commerce_plan.py 输出本机提案。区分实拍、详情和营销示意。默认只排上架资料，不上传、不生成。仅明确需要展示图时加入对应拍法估算，原图不能上传加 --no-upload。先给出补拍重点和提案链接，报价未知要明说。计划不是订单，不携带执行授权。只要创意组图、单张或补下载时沿用原入口。
 
 ## 用户给一张商品图和一句目标
 

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>$product · 商品套图方案</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#162e28;background:#f5f5ef;font:15px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,92%);margin:auto}h1,h2,h3,p,figure{margin:0}
+header,footer,.line,article,.amounts{display:flex;justify-content:space-between;gap:14px;align-items:center}
+header{border-bottom:1px solid #d4d8cf;padding:20px 0;font-size:14px}
+header b{font-size:17px}header b:before{content:'✦';margin-right:9px;font-size:22px;color:#b56a33}
+.hero,.grid{display:grid;grid-template-columns:1.22fr 1fr;gap:22px;margin-top:22px}
+.hero{grid-template-columns:30% 1fr;gap:4%;align-items:center}
+figure{position:relative;padding:9px;background:#e9e8e0;border-radius:16px}
+img{width:100%;height:292px;display:block;object-fit:contain}
+figcaption{position:absolute;top:12px;left:12px;padding:3px 9px;background:#133c34eb;color:white;font-size:12px;border-radius:5px}
+h1{font-size:clamp(26px,3vw,39px);line-height:1.26;margin:6px 0 14px}
+h2{font-size:21px}h3{font-size:16px}
+.hero b,.id,a,.line span{color:#1a6854}
+.hero p{margin:6px 0}.hero p b{margin-right:9px}
+p,small,footer,header span{color:#50625e}
+small{font-size:13px}.guide{padding:13px 16px;margin-top:15px;border-radius:10px;background:#e0ecdf}
+.guide b{display:block;font-size:13px}
+.paper,.price{border-radius:16px;padding:22px;background:white;border:1px solid #e0e3db}
+.grid{align-items:start}.line{padding-bottom:14px}.line span{font-size:13px}
+article{border-top:1px solid #e2e6df;padding:14px 0;align-items:flex-start}
+article>div:first-of-type{flex:1}article p,.empty,article a{font-size:14px;margin-top:4px}
+.id{padding-top:2px;font-size:14px;font-weight:700;letter-spacing:1px}
+.right{text-align:right;white-space:nowrap;font-size:13px}.right b{color:#116249}.right small{display:block}
+.missing .right b,.blocked .right b,.conflict .right b{color:#a34b23}
+input{accent-color:#17664f;width:17px;height:17px;vertical-align:-3px;margin:0 8px 0 0;cursor:pointer}
+.price{background:#103f36;color:white;margin-top:14px;border:0}
+.price small{color:#c1d9ce;display:block}.price p{color:#e3f1df;font-size:14px;margin:9px 0}
+.price h2{color:#e4f7b9}.amounts{margin:14px 0;align-items:start;border-block:1px solid #466e64;padding:12px 0}
+.amounts div{flex:1}.amounts b{font-size:17px;font-variant-numeric:tabular-nums}
+footer{padding:20px 0 32px;font-size:13px}footer b{color:#183b33}
+@media(max-width:880px){.grid{grid-template-columns:1fr}.hero{grid-template-columns:34% 1fr}.paper,.price{padding:17px}}
+@media(max-width:620px){main{width:92%}.hero{display:block}figure{margin-bottom:16px}img{height:205px}header,footer{display:block}header span{display:block}header{padding:12px 0}h2{font-size:18px}.amounts{display:block}.amounts div{display:flex;justify-content:space-between;align-items:center;gap:10px}.amounts b{font-size:15px}.line,article{gap:9px}.grid,.hero{margin-top:14px}.right small{font-size:11px}footer b{display:block}}
+@media print{.paper,.price,article{break-inside:avoid}.price,.price *{background:white;color:#183b33!important}}
+</style></head>
+<body><main>
+<header><b>星途 AI　/　商品套图方案</b><span>离线预览　·　未上传　·　已提交 0 张</span></header>
+<section class="hero"><figure><a href="$image" target="_blank" rel="noopener noreferrer"><img src="$image" alt="查看本地商品参考图"></a><figcaption>商品参考图</figcaption></figure>
+<div><b>$category　/　$channel　/　$sku</b><h1>$product</h1>
+<p><b>原图观察</b>$identity</p><p><b>待确认</b>$unknowns</p><p><b>视觉方向</b>$style</p>
+<div class="guide"><b>下一步</b>$next</div></div></section>
+<div class="grid">
+<section class="paper"><div class="line"><h2>上架资料清单</h2><span>$ready / 5 项可准备</span></div>
+$listing<small>$check 请按商家后台的当前类目要求复核。以上是建议清单，不代表审核通过。</small></section>
+<div><section class="paper"><div class="line"><h2>营销展示图</h2><span>AI 效果示意</span></div>
+$marketing</section>
+<section class="price" data-quotes="$quotes" aria-live="polite">
+<small>$model</small><h2 id="count">预计新增 $count 次生成</h2>
+<div class="amounts">
+<div><small>首张试稿</small><b id="first">$first</b></div>
+<div><small>整套含首张</small><b id="total">$total</b></div>
+<div><small>首张通过后余下</small><b id="rest">$rest</b></div>
+</div>
+<p id="order"></p><p id="disclosure">$disclosure</p>
+<small id="note">$note</small>
+<small>未获取实时报价。此处只估算新计划，不含历史订单。勾选仅用于本页测算，回到 Codex 确认后再做执行预览。</small>
+</section></div></div>
+<footer><b>下一步可以说「补一张侧面照」或「只调整展示方案」</b>原图从本地读取。请保留原文件，仅在本机查看此页。</footer>
+</main>
+<script>
+const byId=id=>document.getElementById(id);
+const quotes=JSON.parse(document.querySelector('.price').dataset.quotes);
+const choices=[...document.querySelectorAll('input')];
+function refresh(){
+ const chosen=choices.filter(c=>c.checked),n=chosen.length;
+ byId('count').textContent='预计新增 '+n+' 次生成';
+ ['first','total','rest'].forEach((id,i)=>byId(id).textContent=quotes[n][i]);
+ byId('order').textContent=n?'先试「'+chosen[0].parentElement.textContent.trim()+'」。'+(n>1?'通过后再核对剩余 '+(n-1)+' 张。':'只选了这一张。'):'仅整理现有资料，无需新生图。';
+ byId('disclosure').hidden=byId('note').hidden=!n;
+}
+choices.forEach(c=>c.addEventListener('change',refresh));refresh();
+</script></body></html>

@@ -264,6 +264,15 @@ def proposal(brief, ref, prompts, first, series, timing):
                                note=escape(first["estimate"]["note"]))
 
 
+def validate_composition_size(args):
+    if args.size == "8K":
+        raise ValueError("Local composition supports Nano up to 4K. Confirm a smaller tier before continuing.")
+    if args.model == SUN:
+        width, height = map(int, (args.size or "1024x1536").split("x"))
+        if max(width, height) > 16384 or width * height > 50_000_000:
+            raise ValueError("Background too large for local composition.")
+
+
 def prepare(args):
     if args.blend and not args.preserve:
         raise ValueError("Use --blend with --preserve to keep the product local.")
@@ -275,12 +284,8 @@ def prepare(args):
     brief["blend"] = args.blend
     args.model = brief["model"]
     flags = options(args)
-    if args.preserve and args.size == "8K":
-        raise ValueError("Local composition supports Nano up to 4K. Confirm a smaller tier before continuing.")
-    if args.preserve and args.model == SUN:
-        width, height = map(int, (args.size or "1024x1536").split("x"))
-        if max(width, height) > 16384 or width * height > 50_000_000:
-            raise ValueError("Background too large for local composition.")
+    if args.preserve:
+        validate_composition_size(args)
     ref = local_input(args.reference, {".png", ".jpg", ".jpeg", ".webp"})
     fmt = ref.suffix[1:].lower()
     data = ref.read_bytes()

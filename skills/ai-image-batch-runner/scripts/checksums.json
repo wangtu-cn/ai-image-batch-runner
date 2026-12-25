@@ -4,7 +4,8 @@
   "batch_runner.py": "21ea2b1c925ca321d8acf0d3020c626c8a68fd749fcf38d7ef61bc81d014fac1",
   "batch_state.py": "878a9fae67f75cc6230817d196eae0d3b850bb3414a6b5e0488f33982246e8d6",
   "batch_timing.py": "bd07b37e68284a8c40ee6e8a4c18c5f44277ac2a66842ca5a1b8223a73ac8b04",
-  "creative_plan.py": "d989b37e1ba2d174570c26dfb327caf98c001a8f821ff0ab2105cda4f7f5e743",
+  "commerce_plan.py": "d569b1ed74d777c9b937ade9051f00084bc31668b017b27d0f264ec79a2c11b9",
+  "creative_plan.py": "60e1857b70e0da489f0bb3260dc27332670a5ac3ff4e625bcefd46a03baac218",
   "gemini_image.py": "b85b27a86fa16aed62779bebde759f36de6051291611844526ad3b842f4fa84d",
   "image_delivery.py": "34ac0b3a049263d3edd3fe3605cd93ab17e2b66d0126dab3e4027893d200cb9b",
   "image_validation.py": "7732015a2cd636e40626413d1c779351b4897f7674f86add7705297b4d50c1c2",
@@ -12,7 +13,7 @@
   "reference_upload.py": "2ba263f6cd243d4a5a2141fe64a150d5c96a84dab93f7c4b46861f851337df33",
   "run_image_batch.py": "3eb3a6ffa26248eb7e2c911375482b28695afdf1104a40d93fff2c147b228696",
   "run_image_edit_batch.py": "382bdfaca25c68dae616679d0b31e7325d09fc4c9c6eaaf51e78e40b059e52eb",
-  "runner_info.py": "9dcbce42f051e7cc7a18ba11414f2c85f1185462fca001be52b873b14fda33c0",
+  "runner_info.py": "6d0953859c8014ecf2f9015e82586ee54bdc955b69384b7ed3313ea844fca38b",
   "scene_compare.py": "73892e2f40af1a1b746cf331ead134003bcdc0013a151ba147dac8d1a04df1e6",
   "update.py": "97133adf78d0eeb66c50993550cff6cb7f8ccee193da0a69a89aacef4e7ecc6a",
   "welcome.py": "8b23e52931b75daacfdb18c2c44c8a2672ffc7db3b29f85c29fc2b2d01f86afc"

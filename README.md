@@ -1,8 +1,20 @@
-# 星途批量生图 · AI Image Batch Runner v1.4.0
+# 星途批量生图 · AI Image Batch Runner v1.5.0
 
 用 Codex 把一组提示词做成图片，或用一张参考图试多个版本。**先看成品，再决定是否生成。** 查看本地案例和预览费用无需 API Key。默认使用[星途 AI](https://www.xingtudeep.cloud) 的 `https://www.xingtudeep.cloud/v1` 与 `gpt-image-2.6-sunburst`。
 
 [打开 Skill 目录](skills/ai-image-batch-runner) · [查看正式发布版本](https://github.com/wangtu-cn/ai-image-batch-runner/releases)
+
+## 一张商品图，先看上架还缺什么
+
+发一张商品图给 Codex，说「准备上抖音商城，帮我排主图和详情，列出最该补拍的照片。另算一张挂拍的费用，先不上传。」
+
+先看本机方案。正面实拍、其他角度、局部近照、款式说明和规格页分别列出依据。近照可以复用，参数不明会留空。另选展示图才估算生成次数，首张已经包含在整套里。按商家提供的资料和 Codex 看图结果整理，实际发布前仍需商家复核。支持服装、美妆、食品、鞋包、数码和家居六类策划。
+
+在安装目录[免费试用套图策划](skills/ai-image-batch-runner/examples/commerce/guide.md)，以下示例使用内置格纹裙。将输出目录替换为新的工作区，打开生成的 `proposal.html`。仅整理本机资料，无需密钥。
+
+```bash
+python3 -B scripts/commerce_plan.py --brief examples/commerce/dress.json --reference examples/gallery/tartan-dress.webp --workspace /path/to/new-workspace --marketing flatlay hanging model --size 2400x3456 --quality max
+```
 
 ## 同一条格纹裙，三种拍法
 

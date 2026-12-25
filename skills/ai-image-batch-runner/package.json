@@ -1,8 +1,10 @@
 {
   "files": {
-    "SKILL.md": "00ac5da76c9c908cba8486608e16fd8cfcaca1edd51112bf5324336ec7cbe77a",
-    "agents/openai.yaml": "f1c693c3203a9a7bfadeea37c6603e480e2d30f5a7913e21c39201720e3e5de3",
+    "SKILL.md": "eec3fb7a316d339cd319cc9bf83eaef26d281d0cd441223632a986dfc5f47858",
+    "agents/openai.yaml": "e3d7727f97ddb6c2cfd8966a5bc9d3543faa33134e1c44ba53ee3b579131dab0",
     "examples/campaign.tsv": "1726da8c206618afcc84e1eccb1bbd043d610d30f486db8ec4fcb8f0bd29b3d4",
+    "examples/commerce/dress.json": "4a580b8688919d3c7d4e356beef51aac1af720080d316e11aceb56075878d054",
+    "examples/commerce/guide.md": "17411541935554ee4fb1161507d91a7ff529d39aa4c4af36551f713c34f37f72",
     "examples/couture.tsv": "276955e7f3b5c60db1b091b62690fdbd4ea3096c3a0535a49932fb2ec44f6ad7",
     "examples/couture.txt": "05e8c8466d334c957221712185aea3954b916af6b75089166a87a1328c4936de",
     "examples/creative/brief.json": "b81c98e4bcc2909bb5a4c2dcd9bea4816ad6232b9d200f41978dae9d042a8418",
@@ -58,10 +60,12 @@
     "scripts/batch_runner.py": "21ea2b1c925ca321d8acf0d3020c626c8a68fd749fcf38d7ef61bc81d014fac1",
     "scripts/batch_state.py": "878a9fae67f75cc6230817d196eae0d3b850bb3414a6b5e0488f33982246e8d6",
     "scripts/batch_timing.py": "bd07b37e68284a8c40ee6e8a4c18c5f44277ac2a66842ca5a1b8223a73ac8b04",
-    "scripts/checksums.json": "c39083ceee88c5fff76bd0d52713e05054d55083dd0e917aa77047112003b236",
+    "scripts/checksums.json": "bcbf13d055efd58f7157d58f1aede176c3d885103dcd824015196e21d2a01396",
+    "scripts/commerce_plan.html": "9bbc47c2f6397e609be9a54621868b6688358a8bd10409d03dad2bf6ee5ea058",
+    "scripts/commerce_plan.py": "d569b1ed74d777c9b937ade9051f00084bc31668b017b27d0f264ec79a2c11b9",
     "scripts/compose.cjs": "a946b7c223615006caf22752c85f079f00ea08e9300d1157f57c8927c1f43727",
     "scripts/creative_plan.html": "bd51fc16656fd4fa0e171052c5e287e7d0102c7b71eebfafc1d2bd3f6c30ba4a",
-    "scripts/creative_plan.py": "d989b37e1ba2d174570c26dfb327caf98c001a8f821ff0ab2105cda4f7f5e743",
+    "scripts/creative_plan.py": "60e1857b70e0da489f0bb3260dc27332670a5ac3ff4e625bcefd46a03baac218",
     "scripts/fusion.js": "fe84e29e522048db4d062de096b924e2541b5243bb6079b8d5a0a32af9a5c7f9",
     "scripts/gemini_image.py": "b85b27a86fa16aed62779bebde759f36de6051291611844526ad3b842f4fa84d",
     "scripts/image_delivery.py": "34ac0b3a049263d3edd3fe3605cd93ab17e2b66d0126dab3e4027893d200cb9b",
@@ -70,11 +74,11 @@
     "scripts/reference_upload.py": "2ba263f6cd243d4a5a2141fe64a150d5c96a84dab93f7c4b46861f851337df33",
     "scripts/run_image_batch.py": "3eb3a6ffa26248eb7e2c911375482b28695afdf1104a40d93fff2c147b228696",
     "scripts/run_image_edit_batch.py": "382bdfaca25c68dae616679d0b31e7325d09fc4c9c6eaaf51e78e40b059e52eb",
-    "scripts/runner_info.py": "9dcbce42f051e7cc7a18ba11414f2c85f1185462fca001be52b873b14fda33c0",
+    "scripts/runner_info.py": "6d0953859c8014ecf2f9015e82586ee54bdc955b69384b7ed3313ea844fca38b",
     "scripts/scene_compare.py": "73892e2f40af1a1b746cf331ead134003bcdc0013a151ba147dac8d1a04df1e6",
     "scripts/studio.html": "a843292e59938f108067d1b8f75003bf1bc463a7dacaeea033ea6efea88b8084",
     "scripts/update.py": "97133adf78d0eeb66c50993550cff6cb7f8ccee193da0a69a89aacef4e7ecc6a",
     "scripts/welcome.py": "8b23e52931b75daacfdb18c2c44c8a2672ffc7db3b29f85c29fc2b2d01f86afc"
   },
-  "version": "1.4.0"
+  "version": "1.5.0"
 }

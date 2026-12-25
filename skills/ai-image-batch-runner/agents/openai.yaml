@@ -1,4 +1,4 @@
 interface:
   display_name: "星途批量生图"
-  short_description: "一张商品图生成整套创意和首张试稿计划，支持 Sunburst 与 Nano Banana 3。"
+  short_description: "看商品图整理上架资料、补拍清单与展示图预算，支持 Sunburst 与 Nano Banana 3。"
   default_prompt: "用 $ai-image-batch-runner 带我看看免费画册里的广告、人物和中文图文，介绍怎么做样图和预览费用。先不配置密钥，也不提交图片。"
