@@ -50,7 +50,7 @@ class Item:
         return row
 
 
-def parse_args(edit):
+def parse_args(edit, argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--version", action="version", version=VERSION)
     parser.add_argument("--manifest", type=Path, required=True)
@@ -80,7 +80,7 @@ def parse_args(edit):
     group.add_argument("--force", action="store_true", help="Replace verified outputs with new paid requests")
     group.add_argument("--skip-existing", action="store_true", help="Skip valid matching images")
     add_preview(parser)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     validate_preview(parser, args)
     if not 1 <= args.concurrency <= 8 or args.timeout < 1:
         parser.error("Concurrency must be 1-8, timeout must be positive")
@@ -379,8 +379,11 @@ def schedule(items, concurrency, worker):
         yield row
 
 
-def execute(args):
+def execute(args, *, on_planned=None):
     started = time.monotonic()
+    if not args.preview and on_planned is None and any(
+            (base / ".commerce-shot").exists() for base in (args.manifest.parent, args.out_dir.parent)):
+        raise RuntimeError("套图项目请用 commerce_run.py 在原工作区审核、提交或恢复。")
     items, report = plan(args)
     credentials = gemini_credentials if args.gemini else provider_credentials
     if args.preview:
@@ -440,6 +443,9 @@ def execute(args):
             item.state = new_state(item.signature, "async" if args.asynchronous else "sync")
             if previous is None and not item.replace_digest:
                 write_json(journal_path(item.output), item.state)
+
+        if on_planned is not None:
+            on_planned(items)  # Durable parent handoff before a worker can send a POST.
 
         def worker(item):
             return process(item, args, base, key, endpoint, fields,

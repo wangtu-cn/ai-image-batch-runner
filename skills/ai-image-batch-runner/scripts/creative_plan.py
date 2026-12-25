@@ -273,7 +273,7 @@ def validate_composition_size(args):
             raise ValueError("Background too large for local composition.")
 
 
-def prepare(args):
+def prepare(args, *, commerce_shot=None):
     if args.blend and not args.preserve:
         raise ValueError("Use --blend with --preserve to keep the product local.")
     brief, scene = load_brief(args.brief, args.preserve)
@@ -304,6 +304,8 @@ def prepare(args):
     def put(name, data):
         write_atomic(folder / name, data.encode("utf-8"), force=False)
 
+    if commerce_shot is not None:
+        put(".commerce-shot", commerce_shot)
     rows, prompts = [], []
     ext = "jpg" if args.model == NANO else "png"
     for i, shot in enumerate(brief["shots"], 1):

@@ -16,6 +16,12 @@
 python3 -B scripts/commerce_plan.py --brief examples/commerce/dress.json --reference examples/gallery/tartan-dress.webp --workspace /path/to/new-workspace --marketing flatlay hanging model --size 2400x3456 --quality max
 ```
 
+## 先看挂拍，满意再做另外两张
+
+对 Codex 说「先看挂拍，确认腰带和格纹后，再做平铺和上身」。[套图审看页](skills/ai-image-batch-runner/examples/commerce/execution.md)把原片与各版本放在一起。首张选用后，下一轮只列剩下两张。平铺少了一条飘带，可以只退回这一张，保留挂拍和上身图。每轮先看费用和上传次数，订单中断先查原单。
+
+服装改图会上传原片，格纹与版型仍需逐张核对。数码等商品换景只发送空景描述，使用本机 Node、Playwright 与 Chrome 预检并合成。脚本校验订单和文件，商家决定选用哪些图片。
+
 ## 同一条格纹裙，三种拍法
 
 | 一张参考图 | 平铺 | 挂拍 | 模特上身 |

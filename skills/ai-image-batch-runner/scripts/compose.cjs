@@ -19,7 +19,12 @@ async function main([folder, source, ...targets]) {
   if (!folder || !source) throw Error('Expected workspace and original image');
   const {chromium} = require('playwright');
   const root = fs.realpathSync(folder);
-  const {placement:plan,series} = JSON.parse(requireFile(path.join(root,'previews.json')));
+  const previewBytes = requireFile(path.join(root,'previews.json'));
+  const {placement:plan,series} = JSON.parse(previewBytes);
+  const commerce = fs.existsSync(path.join(root,'.commerce-shot'));
+  const binding = commerce ? {reference:hash(requireFile(source)),preview:hash(previewBytes)} : null;
+  if (commerce && (plan?.sha256!==binding.reference || targets.includes('--blend') || plan.blend))
+    throw Error('套图仅可使用计划原片和原构图');
   if (!plan || !['png','jpg'].includes(plan.ext) || !Array.isArray(plan.layouts)) throw Error('Missing product plan');
   if (targets[0]==='--blend') {plan.blend=true;targets.shift()}
   if(plan.blend && plan.presentation && plan.presentation!=='tabletop')
@@ -62,6 +67,12 @@ async function main([folder, source, ...targets]) {
           fs.writeFileSync(proof,bytes,{flag:'wx',mode:0o600});
           console.log(proof);
         }
+        if(commerce && proofs){
+          const check = path.join(root,'layout-check.json');
+          if(fs.existsSync(check)){
+            if(requireFile(check).toString()!==JSON.stringify(binding)) throw Error('Layout check mismatch');
+          } else fs.writeFileSync(check,JSON.stringify(binding),{flag:'wx',mode:0o600});
+        }
         console.log(n,await status());
         continue;
       }
@@ -86,7 +97,15 @@ async function main([folder, source, ...targets]) {
       const png = await page.locator('canvas').evaluate(c=>c.toDataURL('image/png'));
       if(!png.startsWith('data:image/png;base64,')) throw Error('Canvas export failed');
       const dest = path.join(root,(plan.blend?'blend-':'product-')+n+'.png');
-      fs.writeFileSync(dest,Buffer.from(png.split(',')[1],'base64'),{flag:'wx',mode:0o600});
+      const output=Buffer.from(png.split(',')[1],'base64');
+      if(commerce){
+        const proof=path.join(root,'product-'+n+'.json');
+        const receipt=JSON.stringify({...binding,order:state.order,background:state.sha256,image:hash(output)});
+        if(fs.existsSync(proof)){
+          if(requireFile(proof).toString()!==receipt) throw Error('Composite receipt mismatch');
+        } else fs.writeFileSync(proof,receipt,{flag:'wx',mode:0o600});
+      }
+      fs.writeFileSync(dest,output,{flag:'wx',mode:0o600});
       console.log(n,'saved',dest);
     }
   } finally {await browser.close()}

@@ -13,7 +13,9 @@ description: Batch image generation and reference editing, offline examples, cos
 
 ## 电商套图与上架准备
 
-用户说“做一套上架图”“还缺什么实拍”“主图和详情怎么排”时，先按[商品套图引导](examples/commerce/guide.md)核对图片与资料。由 Codex 看图，按单款单规格用 scripts/commerce_plan.py 输出本机提案。区分实拍、详情和营销示意。默认只排上架资料，不上传、不生成。仅明确需要展示图时加入对应拍法估算，原图不能上传加 --no-upload。先给出补拍重点和提案链接，报价未知要明说。计划不是订单，不携带执行授权。只要创意组图、单张或补下载时沿用原入口。
+用户说“做一套上架图”“还缺什么实拍”“主图和详情怎么排”时，先按[商品套图引导](examples/commerce/guide.md)核对图片与资料。由 Codex 看图，按单款单规格用 scripts/commerce_plan.py 输出本机提案。区分实拍、详情和营销示意。默认只排上架资料，不上传、不生成。仅明确需要展示图时加入对应拍法估算，原图不能上传加 --no-upload。先给出补拍重点和提案链接，报价未知要明说。计划不是订单，不携带执行授权。未使用套图方案的创意组图、单张或补下载沿用原入口。
+
+已有套图计划时，选试稿、继续做剩余展示图、复核商品、只改某张或补下载均按[套图执行与审看](examples/commerce/execution.md)，用安装目录的 scripts/commerce_run.py 操作原工作区。新选项先 prepare，已初始化先 preview。由 Codex 对照原片看图，用户明确选用后才记录通过。每轮核对新增费用和上传授权。换景先做本机构图预检。不要直接运行套图子目录的批处理清单。
 
 ## 用户给一张商品图和一句目标
 

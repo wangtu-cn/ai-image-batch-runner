@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>$product · 套图审看</title>
+<style>
+*{box-sizing:border-box}body{max-width:1260px;margin:auto;padding:24px 4%;background:#f6f5ef;color:#193b34;font:15px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
+header,article div{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1,h2,p{margin:5px 0 12px}h1{font-size:clamp(25px,3vw,36px)}h2{font-size:20px}
+section{background:#123e35;color:white;padding:17px 22px;border-radius:14px;margin:14px 0 20px}section b{color:#dff6a2;font-size:20px}small{display:block;color:#cae1d9}
+main{display:grid;grid-template-columns:1fr 2fr;gap:16px;align-items:start}
+aside,article{background:white;border-radius:14px;padding:16px;border:1px solid #e2e4da}
+aside{position:sticky;top:12px}img{display:block;width:100%;height:clamp(240px,30vw,420px);object-fit:contain;background:#f2f0e9;border-radius:10px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:14px;align-items:start}
+span,summary,a{color:#186650}span{background:#ecf2e8;font-size:13px;padding:3px 8px;border-radius:5px}
+summary{cursor:pointer}pre{font:inherit;white-space:pre-wrap}footer{font-size:13px;margin-top:22px;color:#50645c}
+@media(max-width:740px){main{grid-template-columns:1fr}aside{position:static}body{padding:15px 4%}section{padding:14px}}
+</style>
+<header><b>✦　星途 AI　/　套图审看</b><span>本机记录　·　$sku</span></header>
+<h1>$product</h1><div>$model</div>
+<section><b>$title　$ids</b><div>下一步预计新增 $count 次生成　·　原片上传 $uploads 次　·　$price</div><small>$note 本页不提交订单。查看最新进度请重新预览并刷新页面。</small></section>
+<main>
+<aside><h2>对照原片</h2><a target="_blank" rel="noopener" href="$photo"><img alt="商品参考图" src="$photo"></a><p>$identity</p><b>逐张核对</b><p>$focus</p>比对颜色、结构、字标与关键数字。任何一项不符，请在对话里按编号说明。</aside>
+<div class="grid">$cards</div></main>
+<footer>点击图片查看原尺寸。文件校验只验证记录与文件的一致性，选用须人工确认。AI 展示图不能替代实拍。</footer></html>

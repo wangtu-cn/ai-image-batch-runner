@@ -83,6 +83,26 @@ async function test(){
       return values.map(v=>v.join(','));
     },[fixtures[0],'data:image/png;base64,'+output.toString('base64')]);
     assert(pixels[0]===pixels[1] && pixels[1]===pixels[2],'label pixels changed');
+    // Managed commerce exports must be tied to the checked layout and actual order.
+    const managed=path.join(temp,'commerce');
+    fs.mkdirSync(managed);
+    fs.writeFileSync(path.join(managed,'.commerce-shot'),'C1');
+    const previewBytes=fs.readFileSync(path.join(folder,'previews.json'));
+    fs.writeFileSync(path.join(managed,'previews.json'),previewBytes);
+    const verify=(...args)=>run(process.execPath,[path.join(scripts,'compose.cjs'),managed,product,...args]);
+    verify('--proofs');
+    const binding={reference:hash(ref),preview:hash(previewBytes)};
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(managed,'layout-check.json'))),binding);
+    state.order=crypto.randomUUID();
+    fs.mkdirSync(path.join(managed,'backgrounds','.image-batch'),{recursive:true});
+    fs.writeFileSync(path.join(managed,'backgrounds','01.png'),bg);
+    fs.writeFileSync(path.join(managed,'backgrounds','.image-batch',path.basename(journal)),JSON.stringify(state));
+    verify('1');
+    const composed=fs.readFileSync(path.join(managed,'product-01.png'));
+    assert.deepEqual(composed,output);
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(managed,'product-01.json'))),
+      {...binding,background:state.sha256,order:state.order,image:hash(composed)});
+    console.log('OK · commerce layout, original, background, order and composite matched');
     // A flat field has no support edge. Never claim detection or move it.
     await page.check('#blend');
     await page.waitForSelector('canvas[data-fusion]');
