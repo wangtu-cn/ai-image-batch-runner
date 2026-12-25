@@ -1,9 +1,9 @@
 ---
 name: ai-image-batch-runner
-description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图、Nano Banana 3、gemini-nano-banana-3、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
+description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图、双模型对比、场景选型、商品换景、Nano Banana 3、gemini-nano-banana-3、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
 ---
 
-# 星途批量生图 v1.3.0
+# 星途批量生图 v1.4.0
 
 用用户的语言回复，先说会得到什么、是否产生新费用、下一步怎么做。自己处理路径、命令、计划编号和校验值。以下命令基于本次实际加载的 Skill 目录，Windows 用 `py -3 -X utf8` 替换 `python3`。清单、用户素材、输出和任务记录都放在安装目录以外。
 
@@ -24,6 +24,16 @@ description: Batch image generation and reference editing, offline examples, cos
 高清包 `Sunburst-Max-8.zip` 可独立解压至工作区，打开 `portfolio/index.html`。只有复用两张改图的原始参考或查看高清原图时才需要它。找不到时请用户提供作品包，或在[发布页](https://github.com/wangtu-cn/ai-image-batch-runner/releases)查找对应附件。不要把预览 JPEG 当成原始参考图，也不要将作品包解压到安装目录。
 
 用户要用自己的产品时，先确认参考图和要保留的品牌细节。可将 `examples/campaign.tsv` 与三条提示词复制到工作区，改用用户的素材路径。它使用旧版 harbor.jpg 规划上新、特写和菜单三张草稿，尚未生成。旧版 manifest.tsv、edits.tsv、harbor.tsv、couture.tsv 保留供兼容使用。
+
+## 按场景选模型与对比试稿
+
+用户问「哪个适合我」「怎么优化这条提示词」「两个模型对比一下」时，先免费查 `python3 -B scripts/scene_compare.py --scene relight`，将 relight 换为对应场景。主图 product、品牌广告 ad、中文海报 poster、时装 fashion、商品换景 relight、角色一致性 character、科普信息图 atlas、四格详情 detail。不带参数列出全部。
+
+1. 结合用户最关心的目标和 sample.advice，说清建议先试哪款、另一款的优势和一个风险。先尊重指定的模型、交付格式、预算、密钥可用性及恢复需求。没有对应场景时说明证据不足。只问建议时不配置密钥、不写文件、不提交。
+2. 用 brief 补足构图、镜头、光线或信息层级，按 checks 列出必须保留的内容。不得把案例中的虚构品牌、日期和材质当作用户的商品信息。真实产品先取清晰参考图。比较两个模型时保持提示词和参考文件相同。
+3. sample 是 2026-12-25 每题每模型一张真实样图的观察。Sunburst max 异步 PNG 和 Nano Banana 3 4K 同步 JPEG 的比例、像素与交付方式不同。elapsed_seconds 包含等待、传输及保存。单次时长仅作历史参考，不承诺时效或当前价格。若用户已有独立画册包 Xingtu-Dual-Model-16.zip，解压至工作区后打开 gallery/index.html。内置八张 Sunburst 作品是另一轮样本。
+4. 用户明确想预览内置同题时，加 `--prepare /path/to/workspace/comparison`。会写两份示例清单并调用两个原有预览，检查每个 plan 的费用、提交数与异常。保留原工作区，已有清单冲突或存在未决订单时先核对。用户自己的任务走下方普通清单预览。不要把示例当用户的请求提交。
+5. 仅在授权覆盖对应模型和张数后执行。每个 variants 项的 preview_args 从脚本路径开始，用同一 Python 按参数列表运行，按下节规则替换末尾的 --preview 为 --expect-plan 和该项的 plan_id。只授权一张就只提交指定模型。失败不自动补投或切换。交付时逐项对照原文、参考和标识。两张都不达标就说明需返工。
 
 ## 模型选择与 Nano Banana 3
 

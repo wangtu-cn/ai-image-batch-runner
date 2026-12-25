@@ -1,0 +1,286 @@
+{
+  "product": {
+    "title": "电商产品主图",
+    "prompt": "gallery/prompts/01-tide.txt",
+    "brief": "确认单品轮廓、材质、标签和可裁切留白。真实商品请提供正面照，标清不可变细节。",
+    "checks": [
+      "完整单瓶正面",
+      "TIDRA 和 03 逐字正确",
+      "石盖、金环、厚底齐全",
+      "水幕不遮字且接触阴影可信"
+    ],
+    "sample": {
+      "date": "2026-12-25",
+      "per_model": 1,
+      "advice": "要在小图中先读到品牌，先试 Sunburst。要看玻璃厚度，可对照 Nano Banana 3。",
+      "sunburst": {
+        "size": "2400x3456",
+        "pixels": [
+          2400,
+          3456
+        ],
+        "elapsed_seconds": 44.431,
+        "observation": "TIDRA 字标大，浅蓝水纹和弧形水幕相互呼应。编号 03 比品牌名小很多且间距偏大。",
+        "quality": "max"
+      },
+      "nano": {
+        "size": "4K",
+        "pixels": [
+          3328,
+          4992
+        ],
+        "elapsed_seconds": 49.365,
+        "observation": "TIDRA 与 03 靠近，玻璃底厚度清楚。瓶身偏侧，背景水流穿过玻璃的视觉区域。"
+      }
+    }
+  },
+  "ad": {
+    "title": "品牌商业广告",
+    "prompt": "gallery/prompts/07-harbor.txt",
+    "brief": "先确定一个视觉创意，再规定产品露出、视线路径和允许出现的字。没有依据的促销数字留空。",
+    "checks": [
+      "柠檬外形和内部海港同框",
+      "杯上 LIMORA",
+      "咖啡馆 PORTO、船身 07",
+      "水流从海湾落进杯口"
+    ],
+    "sample": {
+      "date": "2026-12-25",
+      "per_model": 1,
+      "advice": "短时间内需要看清饮品品牌与海港故事，先试 Sunburst。强调完整果形时可试 Nano Banana 3。",
+      "sunburst": {
+        "size": "2400x3456",
+        "pixels": [
+          2400,
+          3456
+        ],
+        "elapsed_seconds": 76.278,
+        "observation": "杯上 LIMORA、店招 PORTO 和船号 07 在缩小后仍醒目，水流落点清楚。左侧果皮被画框切到。",
+        "quality": "max"
+      },
+      "nano": {
+        "size": "4K",
+        "pixels": [
+          3328,
+          4992
+        ],
+        "elapsed_seconds": 42.808,
+        "observation": "果形更完整，海面有留白。放大可确认店招与船号正确，小尺寸下两处字很难辨认。"
+      }
+    }
+  },
+  "poster": {
+    "title": "中文营销海报",
+    "prompt": "gallery/prompts/02-tea.txt",
+    "brief": "把标题、副标题、日期分行锁定，标明阅读顺序和留白。需要真实二维码时只预留位置。",
+    "checks": [
+      "春山有信竖排无错字",
+      "明前龙井与四月六日两行无误",
+      "无多余文字",
+      "茶叶内金溪连接茶杯"
+    ],
+    "sample": {
+      "date": "2026-12-25",
+      "per_model": 1,
+      "advice": "需要标题留白和金溪入杯的构图，先试 Nano Banana 3。追求精细纸雕纹理，先试 Sunburst。",
+      "sunburst": {
+        "size": "2400x3456",
+        "pixels": [
+          2400,
+          3456
+        ],
+        "elapsed_seconds": 63.776,
+        "observation": "标题、茶名和日期正确。茶田细节丰富，纸边和阴影立体，溪水在茶杯后方，未明显流入杯口。",
+        "quality": "max"
+      },
+      "nano": {
+        "size": "4K",
+        "pixels": [
+          3328,
+          4992
+        ],
+        "elapsed_seconds": 35.067,
+        "observation": "三处文字均正确，周围留白较多。金色溪水直接流入杯口，叙事路径清晰。"
+      }
+    }
+  },
+  "fashion": {
+    "title": "真人时尚摄影",
+    "prompt": "scenes/fashion.txt",
+    "brief": "分开描述衣服版型和材质、成年模特动作、光源、镜头边界。逐件对照款式。",
+    "checks": [
+      "全身与双鞋入画",
+      "赤陶大衣单排三扣无腰带",
+      "手提包与步态自然",
+      "羊毛纹理与积水倒影可信"
+    ],
+    "sample": {
+      "date": "2026-12-25",
+      "per_model": 1,
+      "advice": "Sunburst 更适合突出衣料和动势，Nano Banana 3 更适合需要留白的穿搭页。",
+      "sunburst": {
+        "size": "2400x3456",
+        "pixels": [
+          2400,
+          3456
+        ],
+        "elapsed_seconds": 55.258,
+        "observation": "衣摆展开幅度大，逆光能看到羊毛绒面和三颗角扣。头顶和左侧衣摆接近边缘，裁切空间小。",
+        "quality": "max"
+      },
+      "nano": {
+        "size": "4K",
+        "pixels": [
+          3328,
+          4992
+        ],
+        "elapsed_seconds": 48.817,
+        "observation": "全身与鞋底完整，提包、积水和步态自然。人物相对较小，背景留白多，面料纹理较弱。"
+      }
+    }
+  },
+  "relight": {
+    "title": "产品参考图改图",
+    "prompt": "scenes/relight.txt",
+    "reference": "gallery/previews/01-tide.jpg",
+    "brief": "列出不能改变的瓶身、标签、颜色，再指定允许改变的布景和光线。无依据的背面细节不补画。",
+    "checks": [
+      "同一瓶型和比例",
+      "TIDRA 与 03 完整",
+      "石盖、金环和液色保留",
+      "换成靛蓝夜景与琥珀斜光，无水幕"
+    ],
+    "sample": {
+      "date": "2026-12-25",
+      "per_model": 1,
+      "advice": "要保留原瓶细节，先试 Sunburst。两张都保留了 TIDRA 与 03。",
+      "sunburst": {
+        "size": "2400x3456",
+        "pixels": [
+          2400,
+          3456
+        ],
+        "elapsed_seconds": 41.057,
+        "observation": "瓶盖孔隙和玻璃上的小气泡仍可辨认，暖色光池与暗蓝石台清晰，瓶内颜色受环境影响略深。",
+        "quality": "max"
+      },
+      "nano": {
+        "size": "4K",
+        "pixels": [
+          3328,
+          4992
+        ],
+        "elapsed_seconds": 65.771,
+        "observation": "石盖、金环和字标还在，背景出现完整街巷。玻璃更加平滑，原有气泡细节减少。"
+      }
+    }
+  },
+  "character": {
+    "title": "角色一致性",
+    "prompt": "gallery/prompts/04-return.txt",
+    "reference": "gallery/previews/03-orbit.jpg",
+    "brief": "先确认身份参考和不可变特征，按镜头改变动作、服装和环境。逐格核对左右方向。",
+    "checks": [
+      "三格均与参考人物相符",
+      "眉疤位置一致且无镜像",
+      "短发、雀斑、耳环保留",
+      "电车、维修间、雪山按序且神情变化"
+    ],
+    "sample": {
+      "date": "2026-12-25",
+      "per_model": 1,
+      "advice": "核对人物特征可先试 Nano Banana 3，表现情绪可先试 Sunburst。两张都有分镜偏差。",
+      "sunburst": {
+        "size": "2400x3456",
+        "pixels": [
+          2400,
+          3456
+        ],
+        "elapsed_seconds": 59.873,
+        "observation": "夜车、维修间和日出层次分明，近景能看见雀斑。首格眉疤不易确认，无法判定三格完全一致。",
+        "quality": "max"
+      },
+      "nano": {
+        "size": "4K",
+        "pixels": [
+          3328,
+          4992
+        ],
+        "elapsed_seconds": 32.06,
+        "observation": "三格的短发和眉疤方向容易追踪。首格人物偏左且车外偏亮，与要求的右侧雨夜有出入。"
+      }
+    }
+  },
+  "atlas": {
+    "title": "知识科普信息图",
+    "prompt": "gallery/prompts/06-atlas.txt",
+    "landscape": true,
+    "brief": "把已确认的事实拆成有顺序的节点，先排版后定风格。逐项核对图文和编号，事实另行审核。",
+    "checks": [
+      "可可的一生标题准确",
+      "右侧两列三行",
+      "采收、发酵、干燥、烘焙、去壳、研磨编号顺序正确",
+      "六幅插图与标签对应且边框完整"
+    ],
+    "sample": {
+      "date": "2026-12-25",
+      "per_model": 1,
+      "advice": "强调六步阅读顺序和留白可先试 Nano Banana 3，强调植物纹理和插画质感可先试 Sunburst。",
+      "sunburst": {
+        "size": "3456x2400",
+        "pixels": [
+          3456,
+          2400
+        ],
+        "elapsed_seconds": 60.385,
+        "observation": "标题和六个标签顺序正确，剖面与豆荚的颗粒丰富。插画离边框较近。",
+        "quality": "max"
+      },
+      "nano": {
+        "size": "4K",
+        "pixels": [
+          4992,
+          3328
+        ],
+        "elapsed_seconds": 35.538,
+        "observation": "六步排版整齐，行列间距宽，编号易核对。剖开的种子另放在果实旁。专业内容仍需人工校审。"
+      }
+    }
+  },
+  "detail": {
+    "title": "多宫格商品详情图",
+    "prompt": "scenes/detail.txt",
+    "reference": "gallery/previews/01-tide.jpg",
+    "brief": "一格只展示一个可证实的特征。先全貌再特写，逐格核对商品、短标签和光向。",
+    "checks": [
+      "严格两列两行",
+      "全貌、石盖、金环、厚底顺序准确",
+      "主图 TIDRA 与 03 正确",
+      "三幅微距与参考商品一致"
+    ],
+    "sample": {
+      "date": "2026-12-25",
+      "per_model": 1,
+      "advice": "商品详情页优先试 Sunburst。金环和厚底的特写更聚焦，文字带也更醒目。",
+      "sunburst": {
+        "size": "2400x3456",
+        "pixels": [
+          2400,
+          3456
+        ],
+        "elapsed_seconds": 41.316,
+        "observation": "四格顺序和文字正确。石盖、金环和厚底从材质到边缘都清晰，背景相对统一。",
+        "quality": "max"
+      },
+      "nano": {
+        "size": "4K",
+        "pixels": [
+          3328,
+          4992
+        ],
+        "elapsed_seconds": 37.751,
+        "observation": "四个标签顺序正确，主图保留水幕。金环一格中，石盖占的面积更大，右下还有字标分散注意力。"
+      }
+    }
+  }
+}

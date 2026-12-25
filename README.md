@@ -1,8 +1,23 @@
-# 星途批量生图 · AI Image Batch Runner v1.3.0
+# 星途批量生图 · AI Image Batch Runner v1.4.0
 
 用 Codex 把一组提示词做成图片，或用一张参考图试多个版本。**先看成品，再决定是否生成。** 查看本地案例和预览费用无需 API Key。默认使用[星途 AI](https://www.xingtudeep.cloud) 的 `https://www.xingtudeep.cloud/v1` 与 `gpt-image-2.6-sunburst`。
 
 [打开 Skill 目录](skills/ai-image-batch-runner) · [查看正式发布版本](https://github.com/wangtu-cn/ai-image-batch-runner/releases)
+
+## 八个场景怎么选模型
+
+问 Codex「要保留香水瓶上的型号，背景换成夜景。两个模型先试哪个？只说建议，不提交。」它会从对应实测里指出具体差异，并给出交付检查项。场景涵盖产品主图、品牌广告、中文海报、时装、产品换景、角色一致性、科普信息图和多宫格详情。
+
+2026 年 12 月 25 日，星途两个测试账户各跑了 8 张新图。Sunburst max 的单张端到端耗时中位数为 57.6 秒，Nano Banana 3 4K 为 40.3 秒。每题各一张，图片规格和交付方式不同。商品换景这组 Sunburst 用时 41.1 秒，Nano Banana 3 用时 65.8 秒。选型时应结合具体场景。
+
+在安装目录可先查场景建议，或在工作区准备同一示例的两个计划。后者会写两份 TSV 并分别运行原有的离线预览，不读取密钥或提交图片。
+
+```bash
+python3 -B scripts/scene_compare.py --scene relight
+python3 -B scripts/scene_compare.py --scene poster --prepare /path/to/workspace/comparison
+```
+
+不带参数列出八个场景。示例用仓库中的提示词和参考图。改成自己的任务时请重新准备清单与预览。两边实际提交分别计费，单价未知时先确认费用。需要异步补下载请优先考虑 Sunburst。
 
 ## Sunburst 实测画册 · 8 张作品
 
