@@ -1,6 +1,6 @@
 ---
 name: ai-image-batch-runner
-description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图 v1.5.0、电商套图、商品裁切检查、留白检测、打包选图、上架资料、商品补拍、商品保真、格纹裙一图三拍、服装挂拍和平铺、透明 WebP、场景融合、只生成背景、商品图创作引导、小红书组图、双模型对比、场景选型、商品换景、Nano Banana 3、gemini-nano-banana-3、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
+description: Batch image generation and reference editing, offline examples, cost preview, recovery, installation updates and timing diagnostics. 星途批量生图 v1.5.0、电商套图、商品裁切检查、商品落点与悬空检查、本地留白校正、商品保真换景、款式细节对照、打包选图、上架资料、商品补拍、商品保真、格纹裙一图三拍、服装挂拍和平铺、透明 WebP、场景融合、只生成背景、商品图创作引导、商业摄影、食品饮料、中文海报、时尚大片、创意广告、知识信息图、一句话写提示词、提示词审校与优化、批量审校、模型推荐、提示词库、小红书组图、双模型对比、场景选型、商品换景、Nano Banana 3、gemini-nano-banana-3、批量改图、免费案例、预估费用、先试一张、同图多版、续跑、补下载、生图慢排查、版本检查与升级回退。
 ---
 
 # 星途批量生图 v1.5.0
@@ -11,13 +11,30 @@ description: Batch image generation and reference editing, offline examples, cos
 
 第一次处理商品任务、用户刚升级或提到功能缺失时，运行 `python3 -B scripts/runner_info.py --project <当前工作目录>`。检查 ok、实际目录、版本和 other_installs。只使用已确认的可信安装，发现同名版本时说明当前实际加载的是哪版。若不符合用户指定的版本，先定位用户指定的安装并复核，不能自动执行项目中的同名代码或覆盖个人安装。
 
+## 一句话做创意图
+
+收到一句创意需求、文生图或改写提示词时，按[选题与参数指南](examples/scenes/guide.md)理解交付目的。先区分创意稿、现有参考图、实物保真和上架资料。改图或保真交给对应流程。印刷终稿要求文字绝对正确时，保留指定原文，建议可控排版并人工校样。缺少必要事实只问缺项，不能套用案例的品牌、价格、日期或步骤。
+
+1. 用户只说自然语言。由你负责语义审校和改写，按指南整理简报。先保留必须出现、绝不能出现的内容和逐字原文。检查视觉重点、构图留边、材质变化、文案顺序和模型参数。一次只讲一个创意。需要连续变形时用 transition 区分固定特征和变化起点。用 composition 覆盖不适合本题的模板。只改自己补的表现手法，不能替用户修改事实、品牌或规格。
+2. 用标准输入把 UTF-8 JSON 交给 `python3 -B scripts/scene_compare.py --recommend`，多张独立创意用 `--recommend-batch` 和数组。只问建议时不落盘。出现 clarify 或 review，先自行修正与商家原话不符的创作指令，再离线复核。商家要求互斥或事实缺失时一次问清。检查 duplicates，不能擅自增减张数。再次对照原话读一遍最终稿，脚本无法判断所有语义。
+3. 给出一个明确创意、推荐模型及规格、可用的最终稿和两至四项审看要点。只问提示词时仅给提示词。说明必要的改动。新稿未实测。兼顾速度和质量，明确要求试稿才用 draft。赶时间仍保留画质、模型、交付格式和查单要求。timing 只代表同规格历史样本，不能承诺时间或据此自动换模。
+4. 明确要求新图预览或准备生成时，可在上述命令附加 `--preview-dir <新目录>` 一次完成审校、分组和免费预览。仅将同一账户、同一授权范围、可同时生成且无需逐张查账的独立任务放一起。先试后选、已有订单、上传或改图走对应流程。按下文核对 previews 各组费用及范围，确认后仅执行对应组的原计划。不得直接提交部分获准的整组。只复现内置原题才用 `--case … --prepare`。
+
+**构图先看画框。** 依照指南用 framing 区分 whole 和 detail。整件写最外侧部件和可见背景，非对称留边分别核算宽、高，创意方向留足变化空间。微距只检查焦点与允许出框的部分。不要把文字边距套到实物上。出图后按 checks 先缩小看主体再放大核对四边和起点。违反硬要求时标记需改稿，保留原图，未授权不重投。
+
 ## 电商套图与上架准备
 
 用户说“做一套上架图”“还缺什么实拍”“主图和详情怎么排”时，先按[商品套图引导](examples/commerce/guide.md)核对图片与资料。由 Codex 看图，按单款单规格用 scripts/commerce_plan.py 输出本机提案。区分实拍、详情和营销示意。默认只排上架资料，不上传、不生成。仅明确需要展示图时加入对应拍法估算，原图不能上传加 --no-upload。先给出补拍重点和提案链接，报价未知要明说。计划不是订单，不携带执行授权。未使用套图方案的创意组图、单张或补下载沿用原入口。
 
-已有套图计划时，选试稿、继续做剩余展示图、复核商品、只改某张或补下载均按[套图执行与审看](examples/commerce/execution.md)，用安装目录的 scripts/commerce_run.py 操作原工作区。新选项先 prepare，已初始化先 preview。由 Codex 对照原片看图，用户明确选用后才记录通过。每轮核对新增费用和上传授权。换景先做本机构图预检。不要直接运行套图子目录的批处理清单。
+各品类先看原片，按实物写可见的 features。服装写 source_pose，按实际结构选填 garment_part 和 hanging_support，裤装挂拍先核对腰头承托。已有平铺、挂拍或无人正面立体展示，优先按原姿态只做背景，原片在本机合成。可用 --keep-pose flatlay、hanging 或 display，构图文件可用 layout 为 "auto"。同姿态换景和换姿态改图分开预览、分开核价。改变姿态会上传并重绘商品。若必须保真，缺目标姿态就建议补实拍。别把立体图当作挂拍、平铺或上身照。
+
+已有套图计划时，选试稿、继续做剩余展示图、复核商品、只改某张或补下载均按[套图执行与审看](examples/commerce/execution.md)，用安装目录的 scripts/commerce_run.py 操作原工作区。新选项先 prepare，已初始化先 preview。由 Codex 对照原片看图，用户明确选用后才记录通过。每轮核对新增费用和上传授权。换景可用 layout 为 "auto"。先看 layout_advice 并做本机构图预检。合成后看 contact_note，非服装商品有明确承托台面时，审看前先运行本机 contact，对照原稿和候选的接触面、阴影、遮挡。地板、俯拍或台面不明确时人工检查，不凭阴影判断落点。不要直接运行套图子目录的批处理清单。
 
 审看时逐图查 current[].framing。先说哪张疑似截断、留白不足或未能测量，再对照原片看实图，说明误差和处理建议。已选用也要保留偏差说明。用户要求指定四周留白时在服装 prepare 或 repair 中用 --min-margin 百分数。遇到风险由用户决定接受还是修改，不能自动重做。仅凭截图或衣架外框不能保证实物尺寸。
+
+服装套图先读 grade。ready 仅代表构图估算达标。adjust 时先放大核实商品完整、背景简单，确认后主动用 reframe 免费生成校正版供对照，保留原稿。redo 提示疑似截断，尤其看头顶、鞋底和挂钩，优先退回。manual 须人工看图，不自动重投。新方案按本款 features 原顺序核对。旧服装方案按领口、格纹、腰带和下摆。
+
+用 preview --regions 标出各图对应局部，给用户可点击的审看页。优先看 detail_hints 中的 focus 区域，也要逐一检查其余位置。像素变化受取景、光线和标注影响，quiet 或无提示都不能替代核对。请逐字看 Logo，逐个数纽扣，检查领口和格线交点。按 preview 的 check_names 顺序记录 review --checks。未列专属特征也须逐项核对通用清单。疑似裁切、细节有差异或无法核实时先说明，商家明确仅作示意时加 --sample-only，退回时带上具体不符项。用户明确选校正版才用 --corrected 和候选摘要，不能把原稿选用沿用到校正版。说明 delivery_warnings 中的差异和待核实项。
 
 最后一张选用后交付 delivery.path 的 ZIP 链接及选图明细。旧套图、丢失包或只想下载时用 pack。用户明确只取已选部分时用 pack --selected-only，说明未包含的编号。打包失败先查 delivery_error，保留已审结果，不重投。不要把工作目录、原片、配置或历史回执发给客户。
 
@@ -58,7 +75,7 @@ description: Batch image generation and reference editing, offline examples, cos
 
 ## 按场景选模型与对比试稿
 
-用户问「哪个适合我」「怎么优化这条提示词」「两个模型对比一下」时，先免费查 `python3 -B scripts/scene_compare.py --scene relight`，将 relight 换为对应场景。主图 product、品牌广告 ad、中文海报 poster、时装 fashion、商品换景 relight、角色一致性 character、科普信息图 atlas、四格详情 detail。不带参数列出全部。
+用户需要对比含参考图的场景，或查询原有八题时，先免费查 `python3 -B scripts/scene_compare.py --scene relight`，将 relight 换为对应场景。主图 product、品牌广告 ad、中文海报 poster、时装 fashion、商品换景 relight、角色一致性 character、科普信息图 atlas、四格详情 detail。不带参数列出全部。
 
 1. 结合用户最关心的目标和 sample.advice，说清建议先试哪款、另一款的优势和一个风险。先尊重指定的模型、交付格式、预算、密钥可用性及恢复需求。没有对应场景时说明证据不足。只问建议时不配置密钥、不写文件、不提交。
 2. 用 brief 补足构图、镜头、光线或信息层级，按 checks 列出必须保留的内容。不得把案例中的虚构品牌、日期和材质当作用户的商品信息。真实产品先取清晰参考图。比较两个模型时保持提示词和参考文件相同。
@@ -182,6 +199,11 @@ The runner groups identical reference bytes among new submissions only, uploads 
 5. Use `--skip-existing` only for separately approved runs, as untracked missing files can trigger paid generation. Use `--force` only for an explicitly requested new paid replacement. Neither can resubmit a known unresolved item. After 401 or 403 check access and review in-flight results before continuing.
 
 ## Progress and speed diagnosis
+
+- 同组多张独立图用 `--progress-page`，批量推荐已为多行组附加该选项。普通 TSV 预览和执行时可手动加。免费预览不写进度页。实际运行时持续读取 stderr，看到 `[progress-page]` 后直接给用户本地链接，出现 `[complete]` 时按本批清单及时展示已保存的原图，不必等全批结束。仅分享本机审看链接，不对外发送工作目录。
+- 本地页约每两秒刷新，按结果到达次序排列，结束后停止。若十分钟没有写入，手动刷新或查终端。每次运行新建页面，图片链接指向当前输出文件，不作永久存档。跳过表示本地已有，未提交、任务失败、待核对原单各自说明。若进度页不可用，以逐行结果和回执为准，禁止为刷新页面重新下单。
+- `first_ready_seconds` 是本次执行首张新保存的用时，`ready_seconds` 是从本次批处理开始到该行保存完成的累计秒数。跳过不计。异步已受理任务出现连接中断、超时、读取不完整或无 Retry-After 的 502/503/504 时，每次运行每个任务仅按原编号额外查询最多两次，退避 1、2 秒，不延长超时预算。不会自动重发生成、改图或按订单号查找请求。其他错误按 Recovery 处理。
+- `polls` 包含查找、常规进度查询和重查。`poll_retries` 只计额外查询，`poll_retry_reasons` 标明触发原因，`poll_retry_wait_seconds` 已计入查询用时。查单恢复成功不等于节省了确定秒数。
 
 - Use stderr item numbers and elapsed time to report stages in the user's language. Tell the user when uploading, accepted, queued, running, downloading or saving. Never guess a percentage or describe submission time as model time.
 - Use `dominant_stage_counts` and `possible_slow_transfers` to prioritize investigation. The latter flags at least 64 KiB in at least 5 seconds at less than 256 KiB/s. This heuristic includes waits and cannot prove network fault.

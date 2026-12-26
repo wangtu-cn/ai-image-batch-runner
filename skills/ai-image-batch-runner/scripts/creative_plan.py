@@ -75,7 +75,8 @@ def validate_cutout(cutout):
             raise ValueError("Empty product outline.")
 
 
-PRESENTATIONS = {"tabletop": "桌拍", "flatlay": "俯拍平铺", "hanging": "挂拍", "model": "模特展示"}
+PRESENTATIONS = {"tabletop": "桌拍", "flatlay": "俯拍平铺", "hanging": "挂拍",
+                 "display": "正面立体展示", "model": "模特展示"}
 GARMENT = re.compile(r"裙|衬衫|外套|上衣|毛衣|卫衣|大衣|风衣|西装|裤|T恤|连体衣|羽绒服|"
                      r"\b(?:dress(?:es)?|frock|skirt|shirt|t-shirt|trousers|pants|jeans|jacket|hoodie|sweater)\b", re.I)
 ACCESSORY = re.compile(r"鞋|手袋|配饰|包装|衣架|\b(?:shoes?|bags?|accessories|packaging)\b", re.I)
@@ -86,7 +87,7 @@ def presentation_for(brief, preserve):
     """Codex inspects the photo. Catch incompatible plans before creating a workspace."""
     mode = brief.get("presentation", "auto")
     if mode != "auto" and mode not in PRESENTATIONS:
-        raise ValueError("Expected presentation auto, tabletop, flatlay, hanging or model.")
+        raise ValueError("Expected presentation auto, tabletop, flatlay, hanging, display or model.")
     category = brief.get("category", "auto")
     if category not in ("auto", "garment", "object"):
         raise ValueError("Expected category auto, garment or object.")
@@ -103,10 +104,12 @@ def presentation_for(brief, preserve):
         raise ValueError("模特上身需单独的参考图改图方案，确认上传与费用后才能执行。")
     if garment and mode == "tabletop":
         raise ValueError("服装不宜直立桌拍。请按原片改用 flatlay 平铺、hanging 挂拍或另做模特方案。")
-    if preserve and mode in ("flatlay", "hanging"):
+    if mode == "display" and (not garment or not preserve):
+        raise ValueError("立体展示仅适用于已有正面立体姿态的服装换景。")
+    if preserve and mode in ("flatlay", "hanging", "display"):
         for i, shot in enumerate(brief["shots"], 1):
             visual = re.sub(r"(?:不要|不出现|不含|无|没有|避免)(?:任何|出现)?(?:桌沿|桌面|木桌|石台|展台)", "", shot["visual"])
-            if TABLE_SCENE.search(visual) or (mode == "hanging" and re.search("平铺|俯拍", visual)):
+            if TABLE_SCENE.search(visual) or (mode != "flatlay" and re.search("平铺|俯拍", visual)):
                 raise ValueError(f"第 {i} 张空景与{PRESENTATIONS[mode]}冲突，请重写 visual 并核对拍摄角度。")
     return mode
 
@@ -115,8 +118,9 @@ def composition_prompt(mode, x, y, width):
     if mode == "tabletop":
         return (f"画面从左向右 {x}% 处，距顶部 {y}% 的位置是放置基线。为占画宽 {width}% 的主体"
                 "向上留出干净空间，承托面平稳，不要画出商品或它的倒影。")
-    view = ("垂直俯拍平铺底面，整幅为平整连续的材质，不出现桌沿或地平线。" if mode == "flatlay" else
-            "正面挂拍，使用干净的竖直墙面，衣架及挂点随原片保留，背景不要再画支架或桌面。")
+    view = {"flatlay": "垂直俯拍平铺底面，整幅为平整连续的材质，不出现桌沿或地平线。",
+            "hanging": "正面挂拍，使用干净的竖直墙面，衣架及挂点随原片保留，背景不要再画支架或桌面。",
+            "display": "正面平视的无缝影棚空景，背景与地面平滑过渡，不出现人台、衣架或道具。"}[mode]
     return view + f"在水平中心 {x}%、底边距顶部 {y}% 的位置向上预留占画宽 {width}% 的干净空间。"
 
 
@@ -168,23 +172,29 @@ def options(args):
     return ["--model", SUN, "--async", "--size", args.size or "1024x1536", "--quality", args.quality or "low"]
 
 
-def estimate(plan):
+def estimate(plan, *, gallery=False):
     cost = plan["cost"]
     n = plan["new_submissions"]
     if cost["estimated_total_usd"] is not None:
         return cost
     # Keep comparable historical charges separate from live USD quotes.
-    if plan["model"] == SUN and plan["quality"] == "max" and plan["size"] == "2400x3456":
+    if gallery and (plan["operation"] != "generate" or plan["provider"] != "xingtu"):
+        return cost
+    wide = gallery and plan["size"] == "3456x2400"
+    if (plan["model"] == SUN and plan["quality"] == "max" and (plan["size"] == "2400x3456" or wide)
+            and (not gallery or (plan["asynchronous"] and plan["output_format"] == "png"))):
         unit, label = "0.201", "美元（折前）"
-    elif plan["model"] == NANO and plan["size"] == "4K" and plan["aspect_ratio"] == "2:3":
+    elif (plan["model"] == NANO and plan["size"] == "4K"
+          and plan["aspect_ratio"] in (("2:3", "3:2") if gallery else ("2:3",))):
         unit, label = "1.25", "余额单位"
     else:
         return cost
     operation = plan["operation"]
     sample = "文生图" if operation == "generate" else "改图"
-    return dict(source=f"xingtu_{operation}_sample_2026-12-25", unit=label, per_image=unit,
+    day = "26" if gallery else "25"
+    return dict(source=f"xingtu_{operation}_sample_2026-12-{day}", unit=label, per_image=unit,
                 total=format(Decimal(unit) * n, "f"),
-                note=f"按星途 2026 年 12 月 25 日同规格{sample}样本估算，未查询当前账户价格。")
+                note=f"按星途 2026 年 12 月 {day} 日同规格{sample}样本估算，未查询当前账户价格。")
 
 
 def amount(cost):
@@ -201,6 +211,10 @@ def preview(folder, scope, flags, price, preserve):
                "--concurrency", "1", "--timeout", "900", *flags]
     if scope == "series":
         command.append("--skip-existing")
+    return preview_command(command, price)
+
+
+def preview_command(command, price=None, *, gallery=False):
     preview_args = command + ["--preview"]
     if price is not None:
         preview_args.extend(["--unit-price-usd", price])
@@ -210,7 +224,7 @@ def preview(folder, scope, flags, price, preserve):
     plan = json.loads(result.stdout)
     if plan["submitted"] or plan["review_rows"] or plan["new_submissions"] != plan["count"]:
         raise ValueError("Unexpected output state. Reconcile the original jobs.")
-    return dict(preview_args=preview_args, plan=plan, estimate=estimate(plan))
+    return dict(preview_args=preview_args, plan=plan, estimate=estimate(plan, gallery=gallery))
 
 
 def sample_note(scene, plan):
@@ -316,8 +330,10 @@ def prepare(args, *, commerce_shot=None):
                 shot["visual"],
                 composition_prompt(brief["presentation"], x, y, width)])
         else:
-            prompt = "\n\n".join(["以所附商品图为唯一产品参考。" + brief["identity"], brief["style"],
-                                  shot["visual"], "只呈现可核实的商品特征，不添加未提供的功效、价格、认证或规格。"])
+            identity = "以所附商品图为唯一产品参考。" + brief["identity"]
+            sections = ([shot["visual"], identity, brief["style"]] if commerce_shot is not None
+                        else [identity, brief["style"], shot["visual"]])
+            prompt = "\n\n".join([*sections, "只呈现可核实的商品特征，不添加未提供的功效、价格、认证或规格。"])
             if brief["presentation"]:
                 prompt = "拍摄方式为" + PRESENTATIONS[brief["presentation"]] + "。\n\n" + prompt
         prompts.append(prompt)
@@ -338,6 +354,8 @@ def prepare(args, *, commerce_shot=None):
         config = dict(sha256=hashlib.sha256(data).hexdigest(), cutout=brief["cutout"],
                       layouts=[shot["layout"] for shot in brief["shots"]], size=size, ext=ext)
         config.update(blend=args.blend, protect=brief["protect"], presentation=brief["presentation"])
+        if commerce_shot is not None:
+            config["check_protection"] = True
         previews["placement"] = config
         # Only validated numbers, constants and the digest enter the script. Never embed product data.
         template = (ROOT / "scripts" / "studio.html").read_text(encoding="utf-8")

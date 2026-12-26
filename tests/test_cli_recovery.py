@@ -52,6 +52,11 @@ def order(req):
     return dict((k.lower(), v) for k, v in req.header_items()).get("idempotency-key")
 
 
+def exhausted_poll():
+    # One original GET and two bounded retries must all fail before manual recovery.
+    return [TimeoutError(PRIVATE) for _ in range(3)]
+
+
 class RecoveryTests(unittest.TestCase):
     def setup_case(self, command, count=1):
         workspace = tempfile.TemporaryDirectory()
@@ -74,6 +79,7 @@ class RecoveryTests(unittest.TestCase):
         log = io.StringIO()
         with patch.dict(os.environ, {"XINGTU_IMAGE_API_KEY": KEY}, clear=True), patch.object(sys, "argv", args), \
                 patch("urllib.request.urlopen", side_effect=api) as http, \
+                patch("async_jobs.open_poll", http), \
                 patch("image_delivery.open_download", side_effect=downloads) as download, \
                 patch("time.sleep"), patch("socket.getaddrinfo", side_effect=AssertionError("network disabled")), \
                 redirect_stdout(log), redirect_stderr(log), self.assertRaises(SystemExit) as exit_code:
@@ -146,7 +152,9 @@ class RecoveryTests(unittest.TestCase):
                     receipt("succeeded", job="imgjob_" + "c" * 32)):
             with self.subTest(job=job.getvalue()):
                 self.setup_case(generate)
-                self.invoke([receipt("queued", 202), TimeoutError(PRIVATE)])
+                calls = self.invoke([receipt("queued", 202), *exhausted_poll()])
+                self.assertEqual([r.get_method() for r in calls], ["POST", "GET", "GET", "GET"])
+                self.assertEqual(json.loads(self.report.read_bytes())["results"][0]["poll_retries"], 2)
                 poll, = self.invoke([job], "--resume")
                 self.assertEqual((poll.get_method(), poll.full_url), ("GET", BASE + "jobs/" + JOB))
                 self.invoke([], "--skip-existing")
@@ -158,7 +166,8 @@ class RecoveryTests(unittest.TestCase):
             with self.subTest(command=command.__name__):
                 self.setup_case(command)
                 self.invoke([receipt("succeeded", 202)], downloads=[io.BytesIO(PNG)], success=True)
-                self.invoke([receipt("queued", 202), TimeoutError(PRIVATE)], "--force")
+                calls = self.invoke([receipt("queued", 202), *exhausted_poll()], "--force")
+                self.assertEqual([r.get_method() for r in calls], ["POST", "GET", "GET", "GET"])
                 self.assertEqual(self.target.read_bytes(), PNG)
                 self.target.write_bytes(OTHER_PNG)
                 self.invoke([], "--resume")
@@ -172,8 +181,9 @@ class RecoveryTests(unittest.TestCase):
         for command in (generate, edit):
             with self.subTest(command=command.__name__):
                 self.setup_case(command, count=4)
-                self.invoke([receipt("succeeded", 202), receipt("running", 202), TimeoutError(PRIVATE), error(401)],
-                            downloads=[io.BytesIO(PNG)])
+                calls = self.invoke([receipt("succeeded", 202), receipt("running", 202), *exhausted_poll(),
+                                     error(401)], downloads=[io.BytesIO(PNG)])
+                self.assertEqual([r.get_method() for r in calls], ["POST", "POST", "GET", "GET", "GET", "POST"])
                 self.target.write_bytes(b"")
                 poll, lookup = self.invoke([receipt("succeeded"), error(404)], "--resume",
                                            downloads=[io.BytesIO(PNG)])
@@ -223,6 +233,21 @@ class RecoveryTests(unittest.TestCase):
                     lookup, = self.invoke([error(404)], "--resume")
                     self.assertEqual((lookup.get_method(), lookup.full_url, order(lookup)),
                                      ("GET", BASE + "jobs/lookup", order(post)))
+
+    def test_retry_auth_failure_stops_dispatch_and_resume_preserves_attempts(self):
+        self.setup_case(generate, count=2)
+        calls = self.invoke([receipt("running", 202), error(502), error(403)])
+        self.assertEqual([r.get_method() for r in calls], ["POST", "GET", "GET"])
+        first, pending = json.loads(self.report.read_bytes())["results"]
+        self.assertEqual((first["stage"], first["http_status"], first["poll_retries"]), ("poll", 403, 1))
+        self.assertTrue(pending["not_submitted"])
+        poll, = self.invoke([receipt("succeeded")], "--resume", downloads=[io.BytesIO(PNG)])
+        self.assertEqual((poll.get_method(), poll.full_url), ("GET", BASE + "jobs/" + JOB))
+        first, pending = json.loads(self.report.read_bytes())["results"]
+        self.assertTrue(first["ok"])
+        self.assertEqual(first["poll_retries"], 0)
+        self.assertEqual(first["previous_attempts"][0]["poll_retries"], 1)
+        self.assertTrue(pending["not_submitted"])
 
 
 if __name__ == "__main__":

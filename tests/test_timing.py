@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from test_cli_recovery import KEY, PNG, SCRIPTS, generate, receipt
+from test_cli_recovery import KEY, PNG, SCRIPTS, exhausted_poll, generate, receipt
 import batch_runner
 from batch_timing import Timing
 from runner_info import diagnose
@@ -34,6 +34,7 @@ class TimingTests(unittest.TestCase):
         with patch.dict(os.environ, {"XINGTU_IMAGE_API_KEY": KEY}, clear=True), \
                 patch.object(sys, "argv", ["runner", *self.args, *flags]), \
                 patch("urllib.request.urlopen", side_effect=responses) as http, \
+                patch("async_jobs.open_poll", http), \
                 patch("image_delivery.open_download", side_effect=lambda *a, **k: io.BytesIO(PNG)), \
                 patch("time.sleep"), patch("socket.getaddrinfo", side_effect=AssertionError("offline")), \
                 redirect_stderr(log), redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as result:
@@ -99,7 +100,9 @@ run_image_batch.main()
         self.assertEqual(len(rows[0]["previous_attempts"]), 2)
 
     def test_old_job_does_not_invent_times(self):
-        self.invoke([receipt("queued", 202), TimeoutError()], expected=1)
+        rows, _, calls = self.invoke([receipt("queued", 202), *exhausted_poll()], expected=1)
+        self.assertEqual([r.get_method() for r in calls], ["POST", "GET", "GET", "GET"])
+        self.assertEqual(rows[0]["poll_retries"], 2)
         journal = next((self.output / ".image-batch").glob("*.json"))
         state = json.loads(journal.read_bytes())
         for key in ("attempts", "order_started_at"):

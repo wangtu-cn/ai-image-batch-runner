@@ -122,11 +122,105 @@ class CommerceTests(unittest.TestCase):
         self.assertIsNone(q["live_quote"])
         self.assertIn("样本", q["total"]["note"])
 
+    def test_lower_clip_support_only_affects_changed_hanging_pose(self):
+        self.info = dict(product="裤装", sku="A", category="garment", channel="通用电商",
+                         source_pose="flatlay", identity="深色翻边，前袋有弧线",
+                         garment_part="lower", hanging_support="waist_clips")
+        plan = self.run_plan("--marketing", "hanging", "model")
+        self.assertEqual(plan["review_version"], 2)
+        self.assertEqual(plan["product"]["hanging_support"], "waist_clips")
+        self.assertEqual(plan["estimate"]["photo_submissions"], 2)
+        hanging, model = plan["items"][-2:]
+        self.assertIn("裤夹", hanging["note"])
+        self.assertIn("腰头", hanging["note"])
+        self.assertNotIn("裤夹", model["note"])
+        for row in (hanging, model):
+            self.assertIn(commerce.shot_direction(plan["product"], row["view"]), row["note"])
+        for token in ("肩", "领口", "袖", "格纹"):
+            self.assertNotIn(token, self.html)
+
+    def test_explicit_support_and_unknown_structure(self):
+        for i, (fields, include, exclude) in enumerate([
+            (dict(garment_part="upper", hanging_support="shoulders"), "肩线", "腰线"),
+            (dict(garment_part="onepiece", hanging_support="straps"), "吊带", "肩线"),
+            (dict(garment_part="lower"), "从腰头承托", "裤夹"),
+            (dict(hanging_support="waist_clips"), "裤夹", "肩线"),
+            ({}, "自然垂落", "肩线"),
+        ]):
+            with self.subTest(fields=fields), patch.dict(self.info, fields):
+                self.folder = self.root / str(i)
+                plan = self.run_plan("--marketing", "hanging", "flatlay", "model")
+                hanging, flatlay, model = (r["note"] for r in plan["items"][-3:])
+                self.assertIn(include, hanging)
+                self.assertNotIn(exclude, hanging)
+                self.assertNotIn("腰线与配件", model)
+                for text in (flatlay, model):
+                    self.assertNotIn("衣架", text)
+                    self.assertNotIn("裤夹", text)
+                    self.assertNotIn("肩部承托", text)
+                if not fields:
+                    self.assertNotIn("连身", hanging)
+                    self.assertNotIn("肩", hanging)
+
+    def test_reusing_hanging_photo_does_not_redraw_support(self):
+        self.info.update(source_pose="hanging", hanging_support="straps")
+        plan = self.run_plan("--marketing", "hanging")
+        self.assertEqual(plan["estimate"]["photo_submissions"], 0)
+        self.assertEqual(plan["items"][-1]["method"], "background")
+        self.assertIn("挂具沿用原片", plan["items"][-1]["note"])
+        self.assertNotIn("吊带", commerce.shot_direction(plan["product"], "scene"))
+
+    def test_structure_requires_compatible_garment_fields(self):
+        for bad in [dict(category="digital", garment_part="upper"),
+                    dict(category="home", hanging_support="shoulders"),
+                    dict(garment_part="unknown"), dict(hanging_support=True),
+                    dict(hanging_support="custom text"),
+                    dict(garment_part="upper", hanging_support="waist_clips"),
+                    dict(garment_part="lower", hanging_support="shoulders")]:
+            with self.subTest(bad=bad), patch.dict(self.info, bad):
+                self.run_plan(invalid=True)
+                self.assertFalse(self.folder.exists())
+
     def test_no_upload_prevents_changes_of_pose(self):
         d = self.run_plan("--no-upload", "--marketing", "model", "hanging")
         self.assertEqual(d["estimate"]["photo_submissions"], 0)
         self.assertTrue(all(r["state"]=="blocked" for r in d["items"][5:]))
         self.assertNotIn('type="checkbox"', self.html)
+
+    def test_match_source_pose_before_estimating_uploads(self):
+        for pose, view in (("flatlay", "flatlay"), ("hanging", "hanging"), ("display", "scene")):
+            self.info["source_pose"] = pose
+            self.folder = self.root / pose
+            p = self.run_plan("--marketing", view, "--size", "2400x3456", "--quality", "max")
+            self.assertEqual(p["keep_pose"], pose)
+            self.assertTrue(p["no_upload"])
+            self.assertEqual(p["estimate"]["photo_submissions"], 0)
+            self.assertEqual(p["items"][-1]["method"], "background")
+            self.assertEqual(p["estimate"]["first"]["source"], "xingtu_generate_sample_2026-12-25")
+            self.assertIn("商品留在本机", self.html)
+        self.folder = self.root / "display-to-model"
+        p = self.run_plan("--marketing", "model", "flatlay", "hanging")
+        self.assertIsNone(p["keep_pose"])
+        self.assertEqual(p["estimate"]["photo_submissions"], 3)
+        self.assertIn("模型会重绘商品", self.html)
+
+    def test_pose_conflicts_and_mixed_policies_require_separate_previews(self):
+        self.info["source_pose"] = "flatlay"
+        self.run_plan("--marketing", "flatlay", "model", invalid=True)
+        self.run_plan("--keep-pose", "hanging", invalid=True)
+        self.run_plan("--marketing", "hanging", "scene", invalid=True)
+        self.run_plan("--marketing", "flatlay", "--model", commerce.creative.NANO, "--size", "8K", invalid=True)
+        for pose in ("undefined", None, True):
+            self.info["source_pose"] = pose
+            self.run_plan("--marketing", "hanging", invalid=True)
+        self.assertFalse(self.folder.exists())
+        self.info["source_pose"] = "display"
+        self.run_plan("--keep-pose", "flatlay", invalid=True)
+        p = self.run_plan("--marketing", "scene", "--local-only")
+        self.assertEqual(p["estimate"]["count"], 0)
+        self.folder = self.root / "local"
+        self.info["category"] = "digital"
+        self.run_plan("--marketing", "scene", invalid=True)
 
     def test_non_garment_profiles_and_empty_scene(self):
         for name, text in [("beauty","色号"),("food","配料"),("digital","铭牌"),("accessory","鞋底"),("home","承重")]:
@@ -182,3 +276,35 @@ class CommerceTests(unittest.TestCase):
         self.info["identity"] = "modified"
         self.run_plan(invalid=True)
         self.assertEqual((self.folder / "proposal.html").read_text(encoding="utf-8"),self.html)
+
+    def test_feature_validation_and_privacy(self):
+        item = dict(name="领口", keep="浅圆领")
+        for value in [[], None, {}, [item, item], ["领口"], [dict(item, keep="https://invalid.test")],
+                      [dict(item, note="不能混入")], [dict(item, name="x"*25)],
+                      [dict(name=str(n), keep="浅圆领") for n in range(9)]]:
+            self.info["features"] = value
+            self.run_plan("--marketing", "hanging", invalid=True)
+            self.assertFalse(self.folder.exists())
+        self.info["features"] = [dict(item, name="<img>", keep="细节 & 款式")]
+        result = self.run_plan("--marketing", "hanging")
+        self.assertEqual(result["product"]["features"], self.info["features"])
+        self.assertIn("&lt;img&gt;", self.html)
+        self.assertIn("细节 &amp; 款式", self.html)
+
+    def test_keep_pose_only_for_garment_background(self):
+        for args in [("--keep-pose", "model"), ("--keep-pose", "flatlay", "--marketing", "model"),
+                     ("--keep-pose", "hanging", "--size", "9000x9000")]:
+            self.run_plan(*args, invalid=True)
+        for pose in ("flatlay", "hanging"):
+            self.folder = self.root / pose
+            result = self.run_plan("--keep-pose", pose)
+            self.assertEqual(result["keep_pose"], pose)
+            self.assertTrue(result["no_upload"])
+            self.assertEqual(result["items"][-1]["method"], "background")
+            self.assertEqual(result["estimate"]["photo_submissions"], 0)
+            self.assertEqual(result["estimate"]["count"], 1)
+        self.folder = self.root / "blocked"
+        self.assertEqual(self.run_plan("--keep-pose", "flatlay", "--local-only")["estimate"]["count"], 0)
+        self.info.update(category="home")
+        self.folder = self.root / "invalid"
+        self.run_plan("--keep-pose", "flatlay", invalid=True)

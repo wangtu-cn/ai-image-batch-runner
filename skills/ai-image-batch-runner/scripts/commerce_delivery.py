@@ -16,6 +16,9 @@ def deliver(folder, latest, rows, sources, *, create=False, partial=False):
     if omitted and not partial:
         raise ValueError("还有未选用项。仅交付已选成片请用 pack --selected-only。")
     hashes = {shot["sha256"] for shot in selected}
+    originals = [s.get("original", s)["sha256"] for s in selected]
+    if set(originals) & sources or len(set(originals)) != len(selected):
+        raise ValueError("选图存在原始素材或重复原稿，请先核对。")
     if hashes & sources or len(hashes) != len(selected):
         raise ValueError("选图含原始素材或重复成片，请先人工核对。")
     names = []
@@ -29,7 +32,10 @@ def deliver(folder, latest, rows, sources, *, create=False, partial=False):
             raw = path.read_bytes()
             if digest(raw) != shot["sha256"]:
                 raise ValueError("选用后成片发生变化，请核对原文件。")
-            name = f'{index:02d}-{key}-{rows[key]["view"]}-v{shot["revision"]}{path.suffix}'
+            variant = "-contact" if shot.get("contact_adjusted") else "-reframed" if shot.get("corrected") else ""
+            if shot.get("sample_only"):
+                variant += "-sample"
+            name = f'{index:02d}-{key}-{rows[key]["view"]}-v{shot["revision"]}{variant}{path.suffix}'
             entry = zipfile.ZipInfo(name)
             entry.create_system = 3
             archive.writestr(entry, raw)

@@ -18,7 +18,7 @@ figcaption{position:absolute;top:12px;left:12px;padding:3px 9px;background:#133c
 h1{font-size:clamp(26px,3vw,39px);line-height:1.26;margin:6px 0 14px}
 h2{font-size:21px}h3{font-size:16px}
 .hero b,.id,a,.line span{color:#1a6854}
-.hero p{margin:6px 0}.hero p b{margin-right:9px}
+.hero p{margin:6px 0}.hero p b,.hero li b{margin-right:9px}.hero ol{margin:4px 0 12px;padding-left:1.5em}
 p,small,footer,header span{color:#50625e}
 small{font-size:13px}.guide{padding:13px 16px;margin-top:15px;border-radius:10px;background:#e0ecdf}
 .guide b{display:block;font-size:13px}
@@ -44,6 +44,7 @@ footer{padding:20px 0 32px;font-size:13px}footer b{color:#183b33}
 <section class="hero"><figure><a href="$image" target="_blank" rel="noopener noreferrer"><img src="$image" alt="查看本地商品参考图"></a><figcaption>商品参考图</figcaption></figure>
 <div><b>$category　/　$channel　/　$sku</b><h1>$product</h1>
 <p><b>原图观察</b>$identity</p><p><b>待确认</b>$unknowns</p><p><b>视觉方向</b>$style</p>
+$features
 <div class="guide"><b>下一步</b>$next</div></div></section>
 <div class="grid">
 <section class="paper"><div class="line"><h2>上架资料清单</h2><span>$ready / 5 项可准备</span></div>

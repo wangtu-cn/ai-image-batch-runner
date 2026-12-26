@@ -1,0 +1,501 @@
+{
+  "categories": {
+    "product": {
+      "title": "商业摄影",
+      "focus": "商品是主角。先锁定轮廓与字标，再安排反射、材质和落点。"
+    },
+    "food": {
+      "title": "食品饮料",
+      "focus": "优先表现食欲。确定最诱人的切面、温度线索与一个瞬间。"
+    },
+    "poster": {
+      "title": "中文海报",
+      "focus": "先确认要照排的每一行字和阅读顺序，再决定主视觉与纸面留白。"
+    },
+    "fashion": {
+      "title": "时尚大片",
+      "focus": "先选全身看版型，或近景看配饰。让动作、视线与主光服务于服装。"
+    },
+    "ad": {
+      "title": "创意广告",
+      "focus": "让产品的一个卖点变成看得见的动作，用尺度差或材料变化讲清创意。"
+    },
+    "atlas": {
+      "title": "知识信息图",
+      "focus": "只用已确认的事实。流程看顺序，结构图看局部与整体能否对应。"
+    }
+  },
+  "cases": {
+    "tide-b": {
+      "category": "product",
+      "title": "潮汐香水 · B",
+      "prompt": "scenes/prompts/tide-b.txt",
+      "adapt": "适合同时展示品牌和编号的透明瓶。把标签照抄成独立行，给正面留出干净的透光区，把动势留在瓶肩外。",
+      "checks": [
+        "瓶肩对称且有落地阴影",
+        "TIDRA 与 03 紧邻居中",
+        "水线不遮字",
+        "厚底、金环、石盖材质可区分"
+      ],
+      "sources": [
+        {
+          "label": "Evolink · 精品香水",
+          "idea": "借鉴侧光勾勒透明瓶的做法。用冷色水幕替换暖色室内布景，增加字标保护区。",
+          "url": "https://github.com/Evolink-AI/awesome-gpt-image-2-API-Prompts/blob/e2a269ad1a055a0b4f6c1e170341c6c1aba30faa/cases/ecommerce.md#L5-L16"
+        }
+      ],
+      "evidence": {
+        "status": "tested",
+        "date": "2026-12-26",
+        "per_model": 1,
+        "prompt_sha256": "8973be5acf10f33719a4c7b8b64f3ad96771952dd3cf57ae37afc1c1b6567725",
+        "takeaway": "强调正面字标与编号时先看 Sunburst，若更看重浪纹透过玻璃的效果，可对照 Nano Banana 3。",
+        "sunburst": {
+          "pixels": "2400 × 3456",
+          "elapsed_seconds": 38.48,
+          "observation": "字标和编号靠近，玻璃正面干净，浪光集中在瓶外。旧版的 03 位置偏低。新版的浪花更抢眼。",
+          "sha256": "3093ac4269f2c1b958d6adff599599b5d995036933ec545ce670603ad7ecacec"
+        },
+        "nano": {
+          "pixels": "3328 × 4992",
+          "elapsed_seconds": 39.483,
+          "observation": "瓶身由略偏侧转为正视，03 更醒目，瓶肩对称。能透过玻璃看到浪纹，质感更通透。",
+          "sha256": "7bb770c1cb2702f2ce34e8d2a5044af5adfbb0796dd3e6b43a02fc8a57a5d8d2"
+        }
+      }
+    },
+    "tea-b": {
+      "category": "poster",
+      "title": "春山有信 · B",
+      "prompt": "scenes/prompts/tea-b.txt",
+      "adapt": "适合一条路径串起产地与产品的新品海报。先固定水流落点和文字区，再倒推景物位置。",
+      "checks": [
+        "春山有信四字从上到下且顶端完整",
+        "明前龙井与四月六日逐行核对",
+        "金溪跨过杯沿落到杯心",
+        "无印章和额外文字"
+      ],
+      "sources": [
+        {
+          "label": "ZeroLu · 茶饮上新",
+          "idea": "提取标题、品名和日期的阅读层级，把商品图改为金溪入杯的木刻。",
+          "url": "https://github.com/ZeroLu/awesome-gpt-image/blob/ba918f00447673460236e0ef0d3b109627503eff/README.zh-CN.md#L414-L447"
+        },
+        {
+          "label": "Flaq · Luma Tea",
+          "idea": "借鉴短文案分组和空白区，只保留指定中文。",
+          "url": "https://github.com/flaqai/awesome-nano-banana-prompts/blob/e82c4118212d3414e25d197bfb5f4ca61d82e558/README.md#L133-L159"
+        }
+      ],
+      "evidence": {
+        "status": "tested",
+        "date": "2026-12-26",
+        "per_model": 1,
+        "prompt_sha256": "13a7d7d8830da9c5265e59d2bfe6ec11582bfca691fa9883cec0be1fa0abe5a1",
+        "takeaway": "先看 Nano Banana 3 的页边距与文字。Sunburst 的金溪入杯更清晰，标题上缘有裁切风险。",
+        "sunburst": {
+          "pixels": "2400 × 3456",
+          "elapsed_seconds": 47.317,
+          "observation": "金溪从山间一路流到杯心，解决了旧图溪水绕到杯后面的问题。标题上缘已触顶，需保留更多页边距。",
+          "sha256": "1954e75ddfa5e34fb076648dd7f750660015a43c5125a145ae5117d67fa9c0eb"
+        },
+        "nano": {
+          "pixels": "3328 × 4992",
+          "elapsed_seconds": 33.682,
+          "observation": "茶杯从叶片内移到叶片旁，金溪跨过杯沿，落点清晰。标题与日期周围留白最从容。",
+          "sha256": "7dafe93f274e0b2bcdd080498df77af7aa7634be8502327f21b0998e94205cae"
+        }
+      }
+    },
+    "harbor": {
+      "category": "ad",
+      "title": "柠檬海港",
+      "prompt": "gallery/prompts/07-harbor.txt",
+      "adapt": "适合讲产地或风味。先让人认出水果，再用一条水流连接果内微缩世界和杯子。",
+      "checks": [
+        "柠檬外形和内部海港同框",
+        "杯上 LIMORA",
+        "咖啡馆 PORTO、船身 07",
+        "水流从海湾落进杯口"
+      ],
+      "sources": [],
+      "evidence": {
+        "status": "tested",
+        "date": "2026-12-25",
+        "per_model": 1,
+        "prompt_sha256": "e0d6ee354c90ade170244fa5114cec5378d916fbcd03507cea494b8dd927f5b2",
+        "takeaway": "短时间内需要看清饮品品牌与海港故事，先试 Sunburst。强调完整果形时可试 Nano Banana 3。",
+        "sunburst": {
+          "pixels": "2400 × 3456",
+          "elapsed_seconds": 76.278,
+          "observation": "杯上 LIMORA、店招 PORTO 和船号 07 在缩小后仍醒目，水流落点清楚。左侧果皮被画框切到。",
+          "sha256": "4ba976981f1c6fc3a2e9bf5399fe69f352481705e85fdc86fdfc0c85ee1af155"
+        },
+        "nano": {
+          "pixels": "3328 × 4992",
+          "elapsed_seconds": 42.808,
+          "observation": "果形更完整，海面有留白。放大可确认店招与船号正确，小尺寸下两处字很难辨认。",
+          "sha256": "c5a177507c9a58bca197cadaa44e72815d5f8223304c4dd62677f1a98895d0eb"
+        }
+      }
+    },
+    "coat": {
+      "category": "fashion",
+      "title": "雨后赤陶",
+      "prompt": "scenes/fashion.txt",
+      "adapt": "适合看整身搭配与面料。用一个有方向的步伐带动下摆，给双脚和头顶留出余量。",
+      "checks": [
+        "全身与双鞋入画",
+        "赤陶大衣单排三扣无腰带",
+        "手提包与步态自然",
+        "羊毛纹理与积水倒影可信"
+      ],
+      "sources": [],
+      "evidence": {
+        "status": "tested",
+        "date": "2026-12-25",
+        "per_model": 1,
+        "prompt_sha256": "0003690805fde6443fc55c4a5176866bbc515e1b1476872323c1ef9c5d4a909d",
+        "takeaway": "Sunburst 更适合突出衣料和动势，Nano Banana 3 更适合需要留白的穿搭页。",
+        "sunburst": {
+          "pixels": "2400 × 3456",
+          "elapsed_seconds": 55.258,
+          "observation": "衣摆展开幅度大，逆光能看到羊毛绒面和三颗角扣。头顶和左侧衣摆接近边缘，裁切空间小。",
+          "sha256": "5898ca1613c4f9ab1d098dd42947ac06ba66ed7f06a2976cc9a96e594aa364b1"
+        },
+        "nano": {
+          "pixels": "3328 × 4992",
+          "elapsed_seconds": 48.817,
+          "observation": "全身与鞋底完整，提包、积水和步态自然。人物相对较小，背景留白多，面料纹理较弱。",
+          "sha256": "fb1b65f50451565e52c1be55a0dc8dc2000fdceff54507e9c14f987e37a2b2c2"
+        }
+      }
+    },
+    "cocoa": {
+      "category": "atlas",
+      "title": "可可的一生",
+      "prompt": "gallery/prompts/06-atlas.txt",
+      "adapt": "适合有先后顺序的工艺。核准节点与配图，先规定读图顺序，再指定统一的图例。",
+      "checks": [
+        "可可的一生标题准确",
+        "右侧两列三行",
+        "采收、发酵、干燥、烘焙、去壳、研磨编号顺序正确",
+        "六幅插图与标签对应且边框完整"
+      ],
+      "sources": [],
+      "evidence": {
+        "status": "tested",
+        "date": "2026-12-25",
+        "per_model": 1,
+        "prompt_sha256": "193af2d37d6fd9890a20cf40f02b75c194441a2d4404ec3e1fcd8db5e585a85f",
+        "takeaway": "强调六步阅读顺序和留白可先试 Nano Banana 3，强调植物纹理和插画质感可先试 Sunburst。",
+        "sunburst": {
+          "pixels": "3456 × 2400",
+          "elapsed_seconds": 60.385,
+          "observation": "标题和六个标签顺序正确，剖面与豆荚的颗粒丰富。插画离边框较近。",
+          "sha256": "66edb48c36f966c31710001b776dd428d943efe21d70dbf1f47bd40f4be29976"
+        },
+        "nano": {
+          "pixels": "4992 × 3328",
+          "elapsed_seconds": 35.538,
+          "observation": "六步排版整齐，行列间距宽，编号易核对。剖开的种子另放在果实旁。专业内容仍需人工校审。",
+          "sha256": "0c3479892037df65f0193862de3542e6a4b6104a96dbcb4313a7234ad0a9e219"
+        }
+      },
+      "landscape": true
+    },
+    "tide-a": {
+      "category": "product",
+      "title": "潮汐香水 · A",
+      "prompt": "gallery/prompts/01-tide.txt",
+      "adapt": "适合看水纹与厚玻璃。若瓶上小字也要突出，比较 B 版正面透光区的写法。",
+      "checks": [
+        "完整单瓶正面",
+        "TIDRA 和 03 逐字正确",
+        "石盖、金环、厚底齐全",
+        "水幕不遮字且接触阴影可信"
+      ],
+      "sources": [],
+      "evidence": {
+        "status": "tested",
+        "date": "2026-12-25",
+        "per_model": 1,
+        "prompt_sha256": "28d4d8fb7e6f0d7200a5c8bb7180b34a9af9a5f645ffe1c5052b7cfda87463bc",
+        "takeaway": "要在小图中先读到品牌，先试 Sunburst。要看玻璃厚度，可对照 Nano Banana 3。",
+        "sunburst": {
+          "pixels": "2400 × 3456",
+          "elapsed_seconds": 44.431,
+          "observation": "TIDRA 字标大，浅蓝水纹和弧形水幕相互呼应。编号 03 比品牌名小很多且间距偏大。",
+          "sha256": "6c170dbbcfa9e1ae5e0e3bcf26a0489752934f735e584d771cf3115f4ecccb80"
+        },
+        "nano": {
+          "pixels": "3328 × 4992",
+          "elapsed_seconds": 49.365,
+          "observation": "TIDRA 与 03 靠近，玻璃底厚度清楚。瓶身偏侧，背景水流穿过玻璃的视觉区域。",
+          "sha256": "71ff7328cdc557413cb35b14a71630c34031531793528e973e9f2b2b40cb363b"
+        }
+      }
+    },
+    "tea-a": {
+      "category": "poster",
+      "title": "春山有信 · A",
+      "prompt": "gallery/prompts/02-tea.txt",
+      "adapt": "适合看纸张层次和产地意象。若溪流必须落进杯心，参考 B 版从终点向上游描述的顺序。",
+      "checks": [
+        "春山有信竖排无错字",
+        "明前龙井与四月六日两行无误",
+        "无多余文字",
+        "茶叶内金溪连接茶杯"
+      ],
+      "sources": [],
+      "evidence": {
+        "status": "tested",
+        "date": "2026-12-25",
+        "per_model": 1,
+        "prompt_sha256": "e00d066488cf83ded2f9611192422111e54e63f5f7ac0333fb3958501be1cf5d",
+        "takeaway": "需要标题留白和金溪入杯的构图，先试 Nano Banana 3。追求精细纸雕纹理，先试 Sunburst。",
+        "sunburst": {
+          "pixels": "2400 × 3456",
+          "elapsed_seconds": 63.776,
+          "observation": "标题、茶名和日期正确。茶田细节丰富，纸边和阴影立体，溪水在茶杯后方，未明显流入杯口。",
+          "sha256": "26323296055005fd1dc1df262f9c5d729320c426ea6ddae12664436df1f31f37"
+        },
+        "nano": {
+          "pixels": "3328 × 4992",
+          "elapsed_seconds": 35.067,
+          "observation": "三处文字均正确，周围留白较多。金色溪水直接流入杯口，叙事路径清晰。",
+          "sha256": "f884700be1cc12d88f14e4ef61e1bbb83943127f48f5baee4bb7f04936beb3b1"
+        }
+      }
+    },
+    "eclipse": {
+      "category": "product",
+      "title": "日食腕表",
+      "prompt": "scenes/prompts/eclipse.txt",
+      "adapt": "适合深色金属小件。先写可数的部件和丝印位置，再分配暗部、勾边光与正面补光。",
+      "checks": [
+        "仅一只表及一枚右侧表冠",
+        "十二时标、两针同轴，短针朝十、长针朝二",
+        "VELA 在十二点下方且没有杂字",
+        "镜面与拉丝分明，玻璃不遮盘面"
+      ],
+      "sources": [
+        {
+          "label": "Evolink · 暗场腕表",
+          "idea": "从暗场窄光提取主轮廓。将光弧对准表沿，加入可复核的指针与刻度要求。",
+          "url": "https://github.com/Evolink-AI/awesome-gpt-image-2-API-Prompts/blob/e2a269ad1a055a0b4f6c1e170341c6c1aba30faa/cases/ad-creative.md#L1032-L1048"
+        }
+      ],
+      "evidence": {
+        "status": "tested",
+        "date": "2026-12-26",
+        "per_model": 1,
+        "prompt_sha256": "7db11c71ae0c8292e300a37f0c0f93d1a2555d1b290fe644d3fdd999cc7c32c3",
+        "takeaway": "要突出表盘和擦过表壳的金光，先看 Sunburst。Nano Banana 3 保留更多岩壁。两张都需放大核对精确指针位置。",
+        "sunburst": {
+          "pixels": "2400 × 3456",
+          "elapsed_seconds": 57.663,
+          "observation": "VELA、十二枚时标、同轴两针和单右冠都清楚。金弧擦过表壳，拉丝与镜面分明。长针很接近两点，略偏上。",
+          "sha256": "4ed85ecacdb51979d0a66a1983ab2ab089cf7f95d5077ad336debd97b79799c9"
+        },
+        "nano": {
+          "pixels": "3328 × 4992",
+          "elapsed_seconds": 45.43,
+          "observation": "字标、十二枚时标和表冠完整。日食在表后独立成圈，表盘较小，长针比两点时标明显靠前。",
+          "sha256": "e3261ab073a4638cef8841ab3917224bbb301bbed0c88743b19f467297db5be7"
+        }
+      }
+    },
+    "fig": {
+      "category": "food",
+      "title": "无花果可颂",
+      "prompt": "scenes/prompts/fig.txt",
+      "adapt": "适合有夹心或分层的食品。把一处切面、一个悬停的动作和一种质感反差写清楚。饮品可以换成杯壁冷凝和冰块入水。",
+      "checks": [
+        "两片果肉压入奶油，果籽可辨",
+        "掀起的顶盖有酥皮蜂窝",
+        "一颗蜂蜜将落未落，碎屑只在切口侧",
+        "底层接触瓷盘，无额外文字"
+      ],
+      "sources": [
+        {
+          "label": "Evolink · 悬浮食材",
+          "idea": "借鉴短曝光分层定格。只抬高一片酥皮，让其余部分保持落地。",
+          "url": "https://github.com/Evolink-AI/awesome-gpt-image-2-API-Prompts/blob/e2a269ad1a055a0b4f6c1e170341c6c1aba30faa/cases/ecommerce.md#L716-L729"
+        }
+      ],
+      "evidence": {
+        "status": "tested",
+        "date": "2026-12-26",
+        "per_model": 1,
+        "prompt_sha256": "1adec698f71d19cc5ae7c56eef7cc5b104d798c4a98682d66986c4eb10a38b91",
+        "takeaway": "更看重食欲感可先看 Sunburst，飞屑动作可参考 Nano Banana 3。两张都裁到糕点左缘，均未满足整只入画。",
+        "sunburst": {
+          "pixels": "2400 × 3456",
+          "elapsed_seconds": 42.709,
+          "observation": "两片红心果肉和奶油凹痕醒目，酥皮蜂窝与一滴蜜清晰。左侧被裁，顶盖右侧较高，和要求的抬起方向相反。",
+          "sha256": "ced33712fadea344cab5e6a329044b0712537e51b56996f0af5bab5065763236"
+        },
+        "nano": {
+          "pixels": "3328 × 4992",
+          "elapsed_seconds": 35.85,
+          "observation": "蜂蜜、盘面和空中碎屑清楚，两片主果之间还露出少量果肉。左缘出画，顶盖同样右高左低。",
+          "sha256": "a1f5f7226a3a8bfeac971bf5d508c983572d36aa2256ac80be49ffa92cfd0a68"
+        }
+      }
+    },
+    "nocturne": {
+      "category": "poster",
+      "title": "江上夜曲",
+      "prompt": "scenes/prompts/nocturne.txt",
+      "adapt": "适合演出或展览。把与活动相关的器物化为轮廓，内部只讲一个故事，外部保留独立字区。",
+      "checks": [
+        "江上夜曲四字完整且上缘留白",
+        "九月十二日、白鹭码头逐行无误",
+        "琴头到尾针完整，江城在琴内",
+        "无多余字与标志"
+      ],
+      "sources": [
+        {
+          "label": "ZeroLu · 剪影叙事",
+          "idea": "以轮廓承载场景。改用大提琴与江城，分离活动信息与插图。",
+          "url": "https://github.com/ZeroLu/awesome-gpt-image/blob/ba918f00447673460236e0ef0d3b109627503eff/README.zh-CN.md#L593-L613"
+        }
+      ],
+      "evidence": {
+        "status": "tested",
+        "date": "2026-12-26",
+        "per_model": 1,
+        "prompt_sha256": "b9a80fbf335c07cea013a8b4f5b415ffd51bfda7aabcf6a1b4e7c6561d59d2d1",
+        "takeaway": "先看 Nano Banana 3 的字区和留白。两张的顶部空白都不足预期的一成，印刷前要按实际裁切线检查。",
+        "sunburst": {
+          "pixels": "2400 × 3456",
+          "elapsed_seconds": 43.819,
+          "observation": "标题、日期和地点均可辨，琴内桥拱与橙色船灯醒目。标题离上沿很近，白鹭码头几乎贴底，直接裁切风险高。",
+          "sha256": "df0d30012668f1e05e7f3a529828b3d8c8623f2265ba8809c7253863ff486452"
+        },
+        "nano": {
+          "pixels": "3328 × 4992",
+          "elapsed_seconds": 50.123,
+          "observation": "江上夜曲、九月十二日、白鹭码头逐行正确。大提琴从琴头到尾针完整，白色航迹连到船边。下方两行字较小。",
+          "sha256": "da240d62d1c6005bf0ef555567152d85cc72eb680d9e4e381e7f3bcbce0b27f7"
+        }
+      }
+    },
+    "prism": {
+      "category": "fashion",
+      "title": "末班车的余光",
+      "prompt": "scenes/prompts/prism.txt",
+      "adapt": "适合人物近景与配饰。先写镜框与耳部的连接，再限定反射位置和织物折面。用原创成年人物。",
+      "checks": [
+        "两片镜片与镜桥、耳侧连接合理",
+        "暖色窄反光位于双眼上方",
+        "皮肤自然，领口低于下颌",
+        "蓝色细褶分明，无多余文字"
+      ],
+      "sources": [
+        {
+          "label": "Evolink · 霓虹时装肖像",
+          "idea": "仅取彩光在镜片上的反射。重新设计人物、站台与褶裥外套，纯文字生成。",
+          "url": "https://github.com/Evolink-AI/awesome-gpt-image-2-API-Prompts/blob/e2a269ad1a055a0b4f6c1e170341c6c1aba30faa/cases/portrait.md#L4318-L4333"
+        }
+      ],
+      "evidence": {
+        "status": "tested",
+        "date": "2026-12-26",
+        "per_model": 1,
+        "prompt_sha256": "b35c2d6e94ab3aeb51ce53d5b33f98fcfa939c81d7396e564318ed6e8fda2c8a",
+        "takeaway": "需要镜片反光准确落在眼睛上方、肩部褶裥清晰时，优先看 Sunburst。Nano Banana 3 更像站台纪实人像。",
+        "sunburst": {
+          "pixels": "2400 × 3456",
+          "elapsed_seconds": 49.522,
+          "observation": "两道橙色窄反光都在眼睛上方，瞳孔可见。肩部向领口展开的扇褶和发丝蓝边清楚，镜腿末端隐入头发。",
+          "sha256": "023fd4d654a2c692edd23e31621d53bbbfef0282f6783368902631a938d50705"
+        },
+        "nano": {
+          "pixels": "3328 × 4992",
+          "elapsed_seconds": 41.895,
+          "observation": "皮肤纹理、镜框和立领细褶清晰。反光斜落在瞳孔下方，肩部接近平滑，偏离指定位置和造型。",
+          "sha256": "240ee93d8c4174ab01d5e2bd96bc2bc00813bd7d3880fa9ed9b649704121b554"
+        }
+      }
+    },
+    "bass": {
+      "category": "ad",
+      "title": "把低音变成沙海",
+      "prompt": "scenes/prompts/bass.txt",
+      "adapt": "适合把声音、风或触觉变成可见变化。只留一种比喻，明确变化中心和微型人物数量。",
+      "checks": [
+        "单台橙色音箱与 RILO 字标完整",
+        "三道干沙波峰共用音箱圆心",
+        "两人位于右下第二道沙脊",
+        "投影同向，无水和发光环"
+      ],
+      "sources": [
+        {
+          "label": "Evolink · 微缩运动世界",
+          "idea": "借鉴产品与微缩人物的尺度差，把声波表现为干沙起伏。",
+          "url": "https://github.com/Evolink-AI/awesome-gpt-image-2-API-Prompts/blob/e2a269ad1a055a0b4f6c1e170341c6c1aba30faa/cases/ecommerce.md#L514-L523"
+        }
+      ],
+      "evidence": {
+        "status": "tested",
+        "date": "2026-12-26",
+        "per_model": 1,
+        "prompt_sha256": "3a93324be13c4562d6e895467e7eae22e47d9a2f80dcee5291dff19ce1df6337",
+        "takeaway": "重商品识别看 Sunburst，重声波创意看 Nano Banana 3。两图均难确认严格三圈以及人物在第二圈，不宜作数量控制范例。",
+        "sunburst": {
+          "pixels": "2400 × 3456",
+          "elapsed_seconds": 36.776,
+          "observation": "RILO 清晰，橙色织物与扁圆轮廓突出，两人一滑一立。主要可辨两道沙脊，画面不足以确认第三道。",
+          "sha256": "847ac93d53a1288a273d75d0d600ad5ff627c601b6760726b2aebaf0b2d6e6ac"
+        },
+        "nano": {
+          "pixels": "3328 × 4992",
+          "elapsed_seconds": 67.287,
+          "observation": "沙面起伏更像扩散的声波，右下两人和板尾扬沙可见。机身偏小偏厚，局部多出细脊，难以逐圈确认。",
+          "sha256": "b58aa57b036fa6658cda227fb7b32601afd6acfe60d4d44a20faaaa85ad7da82"
+        }
+      }
+    },
+    "umbrella": {
+      "category": "atlas",
+      "title": "纸伞小志",
+      "prompt": "scenes/prompts/umbrella.txt",
+      "adapt": "适合器物结构说明。先核准部件清单，限定主图与分图对应关系，标签逐格检查。",
+      "checks": [
+        "标题纸伞小志准确",
+        "完整主伞，杆柄同轴",
+        "两列两行依次为 01 伞面、02 伞骨、03 伞杆、04 伞柄",
+        "放大图逐一对应，未添加额外结论"
+      ],
+      "sources": [
+        {
+          "label": "ZeroLu · 博物馆图录",
+          "idea": "把主体和部件分区，改为一把纸伞和四个有序局部，限制文字。",
+          "url": "https://github.com/ZeroLu/awesome-gpt-image/blob/ba918f00447673460236e0ef0d3b109627503eff/README.zh-CN.md#L488-L511"
+        }
+      ],
+      "evidence": {
+        "status": "tested",
+        "date": "2026-12-26",
+        "per_model": 1,
+        "prompt_sha256": "a86943624f267cda85443515cd911e19ab9c4d4968f2e9e6f087f0adf8dadc4e",
+        "takeaway": "需要完整展示器物和四格标签时优先看 Nano Banana 3。Sunburst 的纸纤维和木纹适合对照材质。",
+        "sunburst": {
+          "pixels": "3456 × 2400",
+          "elapsed_seconds": 52.935,
+          "observation": "标题与四个编号、部件均对应，木柄和纸纤维细节强。主伞左缘及右列方框紧贴画边，留白要求未满足。",
+          "sha256": "9b2af463cf1c63985fea71ce496e6e1b00b37594945fdccd5e4a41fbaa6b385f"
+        },
+        "nano": {
+          "pixels": "4992 × 3328",
+          "elapsed_seconds": 39.895,
+          "observation": "主伞和四格边框完整，杆柄同轴。01 伞面、02 伞骨、03 伞杆、04 伞柄依次正确。纸面偏重褶皱表现，纤维较淡。",
+          "sha256": "4edff3db65fc0f44ce17493be1106058cf98d0c053c7b4992da66ce4be182e5c"
+        }
+      },
+      "landscape": true
+    }
+  }
+}

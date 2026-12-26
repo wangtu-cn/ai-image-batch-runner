@@ -1,10 +1,12 @@
 // Optional headless driver for the same offline canvas used by studio.html.
 // Usage: node compose.cjs WORKSPACE ORIGINAL [SHOT ...]. No shot numbers = preflight.
+// --contact 1 checks a managed, already-composited tabletop image offline.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const {pathToFileURL} = require('node:url');
+const {isDeepStrictEqual} = require('node:util');
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 function requireFile(file) {
   if (!fs.lstatSync(file).isFile()) throw Error('Expected local regular file');
@@ -26,6 +28,18 @@ async function main([folder, source, ...targets]) {
   if (commerce && (plan?.sha256!==binding.reference || targets.includes('--blend') || plan.blend))
     throw Error('套图仅可使用计划原片和原构图');
   if (!plan || !['png','jpg'].includes(plan.ext) || !Array.isArray(plan.layouts)) throw Error('Missing product plan');
+  const contact=targets[0]==='--contact';
+  if(contact){
+    if(!commerce || plan.presentation!=='tabletop' || plan.layouts.length!==1 ||
+        targets.length!==2 || targets[1]!=='1') throw Error('落点检查仅适用于已合成的套图桌拍。');
+    const layout=plan.layouts[0];
+    if(!Array.isArray(layout) || layout.length!==3 || !layout.every(Number.isFinite) ||
+       layout[1]<=0 || layout[1]>100 || layout[2]<=0 || layout[2]>2*Math.min(layout[0],100-layout[0]))
+      throw Error('Invalid tabletop placement');
+    if(!isDeepStrictEqual(JSON.parse(requireFile(path.join(root,'layout-check.json'))),binding))
+      throw Error('Layout check mismatch');
+    targets.shift();
+  }
   if (targets[0]==='--blend') {plan.blend=true;targets.shift()}
   if(plan.blend && plan.presentation && plan.presentation!=='tabletop')
     throw Error('场景融合仅支持桌拍。');
@@ -83,9 +97,29 @@ async function main([folder, source, ...targets]) {
       const expected = series.plan.items[i-1];
       if(expected.output!==name || !expected.signature || state.signature!==expected.signature ||
          state.phase!=='complete'||state.sha256!==hash(bytes)) throw Error('Background receipt mismatch');
+      if(contact){
+        const proof=JSON.parse(requireFile(path.join(root,'product-01.json')));
+        const image=hash(requireFile(path.join(root,'product-01.png')));
+        if(!state.order || image===state.sha256 ||
+           !isDeepStrictEqual(proof,{...binding,order:state.order,background:state.sha256,image}))
+          throw Error('Composite receipt mismatch');
+      }
       await page.setInputFiles('#files',{name,mimeType:plan.ext==='png'?'image/png':'image/jpeg',buffer:bytes});
       await ready();
       if(await page.isDisabled('#save')) throw Error('No verified background');
+      let info;
+      if(contact){
+        info=await page.locator('canvas').evaluate(c=>JSON.parse(c.dataset.contact));
+        if(info.proposed===null){
+          console.log(JSON.stringify({...info,sha256:null}));
+          return;
+        }
+        await page.evaluate(()=>render(true));
+        await ready();
+        if(await page.isDisabled('#save') ||
+           !isDeepStrictEqual(info, await page.locator('canvas').evaluate(c=>JSON.parse(c.dataset.contact))))
+          throw Error('Placement changed during contact check');
+      }
       if(plan.blend){
         const stats=await page.locator('canvas').getAttribute('data-fusion');
         if(!stats) throw Error('Scene blend unavailable');
@@ -93,11 +127,19 @@ async function main([folder, source, ...targets]) {
         const info=JSON.parse(stats);
         if(info.edge===null || info.uncertain) console.warn(n,await page.locator('#status').textContent());
       }
-      if(await page.isVisible('#quality')) console.warn(n,await page.locator('#quality').textContent());
+      if(!contact && await page.isVisible('#quality')) console.warn(n,await page.locator('#quality').textContent());
       const png = await page.locator('canvas').evaluate(c=>c.toDataURL('image/png'));
       if(!png.startsWith('data:image/png;base64,')) throw Error('Canvas export failed');
       const dest = path.join(root,(plan.blend?'blend-':'product-')+n+'.png');
       const output=Buffer.from(png.split(',')[1],'base64');
+      if(contact){
+        const candidate=path.join(root,'contact-01.png');
+        if(fs.existsSync(candidate)){
+          if(!requireFile(candidate).equals(output)) throw Error('已有落点校正版与本次结果不同，请核对原文件。');
+        } else fs.writeFileSync(candidate,output,{flag:'wx',mode:0o600});
+        console.log(JSON.stringify({...info,sha256:hash(output)}));
+        return;
+      }
       if(commerce){
         const proof=path.join(root,'product-'+n+'.json');
         const receipt=JSON.stringify({...binding,order:state.order,background:state.sha256,image:hash(output)});

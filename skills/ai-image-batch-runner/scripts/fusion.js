@@ -220,11 +220,9 @@ const Fusion = (() => {
     return {lowDetail,softTail,foot:bottom/height};
   }
 
-  function draw(ctx, image, source, plan, layout, override) {
+  function support(image, source, plan, layout, h) {
     const [cx,requested,width]=layout;
-    const W=image.width, H=image.height;
-    const w=Math.round(W*width/100), h=Math.round(W*width/100*source.h/source.w);
-    if(w<1 || h<1 || w>W || h>H) throw Error('摆位无法容纳商品，请调整占宽。');
+    const H=image.height;
     const light=inspect(image,cx,width);
     const detected=light.edge!==null;
     const floor=detected ? light.edge+clamp(h/H*.3,.085,.13) : null;
@@ -234,6 +232,30 @@ const Fusion = (() => {
     // between the support edge and the visible object, not its soft shadow.
     const minimum=detected && hasShadow ? Math.ceil(100*(light.edge+.05+tail)) : 0;
     const auto=detected ? Math.max(requested, Math.min(95,Math.round(floor*100)),Math.min(100,minimum)) : requested;
+    return {light,auto,tail,hasShadow,detected};
+  }
+
+  // Measure the physical base at the original scale. Only a clear gap beyond the
+  // edge detector's sampling tolerance warrants a separate position candidate.
+  function contact(image, source, plan, layout, h) {
+    const {light,auto,hasShadow,detected}=support(image,source,plan,layout,h);
+    const baseline=layout[1];
+    const foot=source.foot ? baseline-(1-source.foot)*h/image.height*100 : null;
+    const edge=detected ? light.edge*100 : null;
+    const gap=detected && foot!==null ? edge-foot : null;
+    const uncertain=gap===null || (!hasShadow && baseline-foot>2.5)
+      || (gap>-2.5 && (gap<1 || auto>95 || auto-baseline<gap+2.5));
+    const round=v=>v===null ? null : Math.round(v*100)/100;
+    return {edge:round(edge),contact:round(foot),baseline,uncertain,
+            proposed:!uncertain && gap>=1 ? auto : null};
+  }
+
+  function draw(ctx, image, source, plan, layout, override) {
+    const [cx,requested,width]=layout;
+    const W=image.width, H=image.height;
+    const w=Math.round(W*width/100), h=Math.round(W*width/100*source.h/source.w);
+    if(w<1 || h<1 || w>W || h>H) throw Error('摆位无法容纳商品，请调整占宽。');
+    const {light,auto,tail,hasShadow,detected}=support(image,source,plan,layout,h);
     const baseline=override ?? auto;
     const x=clamp(Math.round(W*cx/100-w/2),0,W-w), y=Math.round(H*baseline/100)-h;
     if(y<0 || y+h>H) throw Error('商品会超出画幅，请调整底边。');
@@ -263,5 +285,5 @@ const Fusion = (() => {
       return true;
     });
   }
-  return {draw,invalidRegion,analyze};
+  return {draw,contact,invalidRegion,analyze};
 })();

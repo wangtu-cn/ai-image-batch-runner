@@ -7,24 +7,48 @@ import time
 import urllib.error
 import urllib.request
 
-from image_delivery import download_image
+from image_delivery import download_image, interruption_kind
 
 JOB_ID = re.compile(r"imgjob_[0-9a-f]{32}")
 STATUSES = ("queued", "running", "succeeded", "failed", "unknown", "expired")
+POLL_RETRY_DELAYS = (1, 2)
 
 
-def read_job(req, timeout, result):
+class NoPollRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def open_poll(req, timeout):
+    return urllib.request.build_opener(NoPollRedirect()).open(req, timeout=timeout)
+
+
+class TransientPollError(RuntimeError):
+    def __init__(self, reason):
+        self.reason = reason
+        super().__init__(f"Original job poll interrupted ({reason}). Continue with --resume.")
+
+
+def read_job(req, timeout, result, *, poll=False):
+    result.pop("http_status", None)  # A previous successful poll says nothing about this attempt.
+    transport = open_poll if poll else urllib.request.urlopen
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as response:
+        with transport(req, timeout=timeout) as response:
+            result["http_status"] = getattr(response, "status", None)
             body = response.read()
             result["api_response_bytes"] = result.get("api_response_bytes", 0) + len(body)
-            result["http_status"] = getattr(response, "status", None)
             job = json.loads(body)
     except urllib.error.HTTPError as error:
         error.close()
         result["http_status"] = error.code
+        # Never override a server-directed wait with a shorter local backoff.
+        if poll and error.code in (502, 503, 504) and not (error.headers or {}).get("Retry-After"):
+            raise TransientPollError(f"http_{error.code}") from None
         raise RuntimeError(f"Job API HTTP {error.code}. Verify original job and billing, do not resubmit.") from None
-    except Exception:
+    except Exception as exc:
+        kind = interruption_kind(exc)
+        if poll and kind in ("timeout", "connection", "incomplete_read"):
+            raise TransientPollError(kind) from None
         raise RuntimeError("Job API response interrupted or invalid. Use --resume to check the original job.") from None
     if (not isinstance(job, dict) or not isinstance(job.get("id"), str)
             or not JOB_ID.fullmatch(job["id"]) or job.get("status") not in STATUSES):
@@ -32,12 +56,45 @@ def read_job(req, timeout, result):
     return job
 
 
+def poll_job(base, key, job_id, deadline, result, progress):
+    """The retry budget is per invocation and job, including nonconsecutive failures."""
+    if not isinstance(job_id, str) or not JOB_ID.fullmatch(job_id):
+        raise RuntimeError("Invalid job ID. Verify the original order.")
+    retry_reason = None
+    while True:
+        # Proxy handlers can mutate requests. Always rebuild a GET from the trusted job ID.
+        req = urllib.request.Request(base + "/images/jobs/" + job_id)
+        req.add_unredirected_header("Authorization", "Bearer " + key)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError("Job wait timed out. Continue with --resume.")
+        if retry_reason:
+            result["poll_retries"] += 1
+            result["poll_retry_reasons"].append(retry_reason)
+        result["polls"] += 1
+        try:
+            return read_job(req, remaining, result, poll=True)
+        except TransientPollError as error:
+            used = result["poll_retries"]
+            if used >= len(POLL_RETRY_DELAYS):
+                raise
+            delay = POLL_RETRY_DELAYS[used]
+            if deadline - time.monotonic() <= delay:
+                raise
+            retry_reason = error.reason
+            progress(f"retrying original job poll {used + 1}/{len(POLL_RETRY_DELAYS)} ({retry_reason})")
+            start = time.monotonic()
+            time.sleep(min(delay, max(0, deadline - start)))
+            result["poll_retry_wait_seconds"] += round(time.monotonic() - start, 3)
+
+
 def fetch_image(base, key, submission, timeout, fmt, result, state, persist, progress):
     """Resume with a trusted URL derived locally, never a response-provided status URL."""
     started = time.monotonic()
     deadline = started + timeout
     poll_start = None
-    result.update(stage="api", download_attempts=0, polls=0)
+    result.update(stage="api", download_attempts=0, polls=0, poll_retries=0, poll_retry_wait_seconds=0.0,
+                  poll_retry_reasons=[])
     try:
         while True:
             remaining = deadline - time.monotonic()
@@ -49,21 +106,23 @@ def fetch_image(base, key, submission, timeout, fmt, result, state, persist, pro
                 req.add_unredirected_header("Idempotency-Key", state["order"])
                 submission = None
             else:
-                phase = "poll" if state.get("job_id") else "lookup"
+                phase = "poll" if "job_id" in state else "lookup"
                 if phase == "lookup":
                     progress("looking up original order")
+                    req = urllib.request.Request(base + "/images/jobs/lookup")
+                    req.add_unredirected_header("Authorization", "Bearer " + key)
+                    req.add_unredirected_header("Idempotency-Key", state["order"])
+                    result["polls"] += 1
                 elif poll_start is None:
                     progress("checking original job")
                     poll_start = time.monotonic()
                 result["stage"] = phase
-                req = urllib.request.Request(base + "/images/jobs/" + state.get("job_id", "lookup"))
-                req.add_unredirected_header("Authorization", "Bearer " + key)
-                if not state.get("job_id"):
-                    req.add_unredirected_header("Idempotency-Key", state["order"])
-                result["polls"] += 1
             sent = time.monotonic()
             try:
-                job = read_job(req, remaining, result)
+                if phase == "poll":
+                    job = poll_job(base, key, state["job_id"], deadline, result, progress)
+                else:
+                    job = read_job(req, remaining, result)
             finally:
                 duration = round(time.monotonic() - sent, 3)
                 if phase == "lookup":

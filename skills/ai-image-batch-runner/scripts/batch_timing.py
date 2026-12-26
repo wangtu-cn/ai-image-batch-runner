@@ -8,6 +8,7 @@ import time
 SUBMISSION = ("request_bytes", "reference_bytes", "reference_upload_bytes", "reference_upload_seconds",
               "reference_wait_seconds", "submit_seconds")
 METRICS = SUBMISSION + ("submit_attempt_seconds", "lookup_seconds", "poll_seconds", "polls",
+                        "poll_retries", "poll_retry_wait_seconds",
                         "api_seconds", "download_seconds", "download_attempts", "save_seconds",
                         "upstream_ms", "process_ms", "resize_ms", "headers_seconds", "body_seconds",
                         "elapsed_seconds", "order_elapsed_seconds")

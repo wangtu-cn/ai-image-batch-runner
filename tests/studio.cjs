@@ -18,6 +18,51 @@ function run(cmd,args,ok=true){
 function compose(args=[],ok=true){
   return run(process.execPath,[path.join(scripts,'compose.cjs'),folder,product,...args],ok);
 }
+async function testContact(page,work,source,tableBytes,journal){
+  // A baked-in shadow reaches below the shelf, while the solid product floats above it.
+  const root=path.join(temp,'managed-shadow'), bg=path.join(root,'backgrounds');
+  const records=path.join(bg,'.image-batch');
+  fs.mkdirSync(records,{recursive:true});
+  fs.writeFileSync(path.join(root,'.commerce-shot'),'C2');
+  const preview=JSON.parse(fs.readFileSync(path.join(work,'previews.json')));
+  preview.placement.blend=false;
+  fs.writeFileSync(path.join(root,'previews.json'),JSON.stringify(preview));
+  const receipt={phase:'complete',sha256:hash(tableBytes),order:crypto.randomUUID(),
+    signature:preview.series.plan.items[0].signature};
+  fs.writeFileSync(path.join(bg,'01.png'),tableBytes);
+  fs.writeFileSync(path.join(records,path.basename(journal)),JSON.stringify(receipt));
+  const cli=(args,ok)=>run(process.execPath,[path.join(scripts,'compose.cjs'),root,source,...args],ok);
+  cli(['--proofs']);
+  cli(['1']);
+  const original=path.join(root,'product-01.png'), copy=path.join(root,'contact-01.png');
+  const initial=fs.readFileSync(original);
+  const contact=['--contact','1'];
+  const stats=JSON.parse(cli(contact));
+  assert(!stats.uncertain && stats.contact<stats.edge && stats.proposed>stats.baseline);
+  assert(stats.contact+stats.proposed-stats.baseline>stats.edge+2.5);
+  const candidate=fs.readFileSync(copy);
+  assert.equal(hash(candidate),stats.sha256);
+  assert.deepEqual(JSON.parse(cli(contact)),stats); // existing identical image
+  assert.deepEqual(fs.readFileSync(original),initial);
+  const unchanged=await page.evaluate(async ({images,dy})=>{
+    const pixels=[];
+    for(const data of images){
+      const bytes=Uint8Array.from(atob(data),s=>s.charCodeAt(0));
+      const img=await decode(new Blob([bytes],{type:'image/png'}));
+      const c=document.createElement('canvas');c.width=c.height=240;
+      const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
+      pixels.push(ctx.getImageData(65,45+(pixels.length ? dy : 0),110,90).data);
+    }
+    return pixels[0].every((v,i)=>v===pixels[1][i]);
+  },{images:[initial,candidate].map(b=>b.toString('base64')),dy:Math.round((stats.proposed-stats.baseline)*2.4)});
+  assert(unchanged,'position-only correction must not change opaque body pixels');
+  fs.writeFileSync(copy,'other');
+  assert.match(cli(contact,false),/校正版与本次结果不同/);
+  assert.equal(fs.readFileSync(copy,'utf8'),'other');
+  fs.writeFileSync(original,'changed');
+  assert.match(cli(contact,false),/Composite receipt mismatch/);
+  console.log('OK · tabletop contact, shadow gap, no recolour, receipt binding and original preserved');
+}
 async function test(){
   const browser=await chromium.launch({channel:'chrome'});
   try {
@@ -102,7 +147,57 @@ async function test(){
     assert.deepEqual(composed,output);
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(managed,'product-01.json'))),
       {...binding,background:state.sha256,order:state.order,image:hash(composed)});
+    assert.deepEqual(JSON.parse(verify('--contact','1')),
+      {edge:null,contact:75,baseline:75,uncertain:true,proposed:null,sha256:null});
+    assert(!fs.existsSync(path.join(managed,'contact-01.png')));
+    assert.match(compose(['--contact','1'],false),/仅适用于/);
+    assert.match(run(process.execPath,[path.join(scripts,'compose.cjs'),managed,product,'--blend','1'],false),
+      /仅可使用计划原片/);
     console.log('OK · commerce layout, original, background, order and composite matched');
+    // Start from the commerce CLI, keeping the same opaque detail at 1:1 on a new background.
+    const sku=path.join(temp,'flat-sku'), layout=path.join(temp,'layout.json');
+    const skuBrief=path.join(temp,'sku-brief.json');
+    fs.writeFileSync(skuBrief,JSON.stringify({product:'印花上衣',sku:'test',category:'garment',
+      channel:'测试',identity:'正面印有 35mm',features:[{name:'印花',keep:'35mm'}]}));
+    fs.writeFileSync(layout,JSON.stringify({background:'浅灰色布面',layout:[50,75,50],protect:[],cutout:'alpha'}));
+    const tool=(name,...args)=>JSON.parse(run(process.env.PYTHON||'python3',['-B',
+      path.join(scripts,name+'.py'),'--workspace',sku,'--reference',product,...args]));
+    const estimate=tool('commerce_plan','--brief',skuBrief,'--keep-pose','flatlay','--size','240x240');
+    assert.equal(estimate.estimate.photo_submissions,0);
+    const first=tool('commerce_run','prepare','--select','C1','--composition',layout);
+    const flatShot=first.current[0].workspace;
+    assert.equal(first.current[0].state,'layout');
+    assert(!first.current[0].prompt.includes('35mm'));
+    const flatPreview=JSON.parse(fs.readFileSync(path.join(flatShot,'previews.json')));
+    assert.equal(flatPreview.placement.presentation,'flatlay');
+    const flatCheck=(...args)=>run(process.execPath,[path.join(scripts,'compose.cjs'),flatShot,product,...args]);
+    flatCheck('--proofs');
+    assert.match(run(process.execPath,[path.join(scripts,'compose.cjs'),flatShot,product,'--contact','1'],false),/仅适用于/);
+    const ready=tool('commerce_run','preview');
+    assert.equal(ready.next.photo_uploads,0);
+    assert.equal(ready.next.submissions,1);
+    fs.mkdirSync(path.join(flatShot,'backgrounds','.image-batch'),{recursive:true});
+    fs.writeFileSync(path.join(flatShot,'backgrounds','01.png'),bg);
+    fs.writeFileSync(path.join(flatShot,'backgrounds','.image-batch',path.basename(journal)),
+      JSON.stringify({...state,signature:flatPreview.series.plan.items[0].signature}));
+    flatCheck('1');
+    assert.deepEqual(fs.readFileSync(path.join(flatShot,'product-01.png')),output);
+    console.log('OK · keep-pose flatlay, background only, 9600 opaque pixels preserved at 1:1');
+    // An empty protection area must stop a new managed preflight even without blending.
+    const uncovered=path.join(temp,'uncovered');
+    fs.writeFileSync(skuBrief,JSON.stringify({...JSON.parse(fs.readFileSync(skuBrief)),source_pose:'display'}));
+    fs.writeFileSync(layout,JSON.stringify({background:'暖白无缝影棚',layout:[50,75,50],protect:[[10,10,100,100]],cutout:'alpha'}));
+    const checkTool=(name,...args)=>JSON.parse(run(process.env.PYTHON||'python3',['-B',
+      path.join(scripts,name+'.py'),'--workspace',uncovered,'--reference',product,...args]));
+    const routed=checkTool('commerce_plan','--brief',skuBrief,'--marketing','scene','--size','240x240');
+    assert.equal(routed.keep_pose,'display');
+    assert.equal(routed.estimate.photo_submissions,0);
+    const blocked=checkTool('commerce_run','prepare','--select','C1','--composition',layout);
+    const blockedShot=blocked.current[0].workspace;
+    assert.match(run(process.execPath,[path.join(scripts,'compose.cjs'),blockedShot,product,'--proofs'],false),/未覆盖商品/);
+    assert(!fs.existsSync(path.join(blockedShot,'layout-check.json')));
+    assert.equal(checkTool('commerce_run','preview').next.submissions,0);
+    console.log('OK · display route, empty protection box cannot advance to submission');
     // A flat field has no support edge. Never claim detection or move it.
     await page.check('#blend');
     await page.waitForSelector('canvas[data-fusion]');
@@ -185,6 +280,14 @@ async function test(){
       return Fusion.analyze(pixels,100,{x:0,y:0,w:100,h:100});
     });
     assert(!thin.softTail && thin.foot===.7);
+    const checks=await page.evaluate(async ()=>{
+      const bg=await decode(document.getElementById('files').files[0]);
+      const measure=(foot,softTail,baseline)=>Fusion.contact(bg,{foot,softTail},plan,[50,baseline,50],140);
+      return [measure(1,false,85),measure(0,false,75),measure(.7,false,75),measure(.4,true,75)];
+    });
+    assert(!checks[0].uncertain && checks[0].proposed===null); // already on the surface
+    for(const row of checks.slice(1)) assert(row.uncertain && row.proposed===null);
+    await testContact(page,work,source,tableBytes,journal);
     const mark=await page.locator('#regions span').boundingBox();
     const frame=await page.locator('canvas').boundingBox();
     const overlay=await page.locator('#regions').boundingBox();

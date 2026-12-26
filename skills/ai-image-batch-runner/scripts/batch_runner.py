@@ -17,6 +17,7 @@ import uuid
 import async_jobs
 import gemini_image
 from batch_preview import add_preview, plan_id, preview, validate_preview
+from batch_progress import ProgressPage
 from batch_state import (PRIVATE_DIR, check_path, comparable, digest, journal_path, load_state,
                          locked, new_state, safe_path, write_atomic, write_json)
 from image_delivery import XINGTU_BASES, add_response_format, request_image, response_fields
@@ -71,6 +72,8 @@ def parse_args(edit, argv=None):
     parser.add_argument("--concurrency", type=int, default=2)
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("--results")
+    parser.add_argument("--progress-page", action="store_true",
+                        help="Publish validated images as they finish on a local HTML page")
     parser.add_argument("--async", dest="asynchronous", action="store_true",
                         help="Use recoverable Xingtu jobs with URL delivery")
     group = parser.add_mutually_exclusive_group()
@@ -447,14 +450,21 @@ def execute(args, *, on_planned=None):
         if on_planned is not None:
             on_planned(items)  # Durable parent handoff before a worker can send a POST.
 
+        page = ProgressPage(args.out_dir, items) if args.progress_page else None
+
         def worker(item):
-            return process(item, args, base, key, endpoint, fields,
-                           references if item.reference_digest in shared else None)
+            row = process(item, args, base, key, endpoint, fields,
+                          references if item.reference_digest in shared else None)
+            if row["ok"] and row["stage"] == "complete":
+                row["ready_seconds"] = round(time.monotonic() - started, 3)
+            return row
 
         for row in schedule(items, args.concurrency, worker):
             results.append(row)
             name = Path(row["output"]).name
-            print(f"[{row['stage']}] {name} {row['error']}", file=sys.stderr)
+            print(f"[{row['stage']}] {name} {row['error']}", file=sys.stderr, flush=True)
+            if page:
+                page.update(row)
         failures = sum(not row["ok"] for row in results)
         summary = dict(version=VERSION, manifest=str(args.manifest), out_dir=str(args.out_dir),
                        model=args.model, size=args.size, quality=args.quality, output_format=args.output_format,
@@ -463,6 +473,14 @@ def execute(args, *, on_planned=None):
                        failures=failures,
                        wall_seconds=round(time.monotonic() - started, 3), diagnostics=diagnose(results),
                        results=sorted(results, key=lambda r: r["output"]))
+        ready = [r["ready_seconds"] for r in results if "ready_seconds" in r]
+        if ready:
+            summary["first_ready_seconds"] = min(ready)
+        if page:
+            if page.failed:
+                summary["progress_page_error"] = True
+            else:
+                summary["progress_page"] = str(page.path)
         if args.gemini:
             summary.update(aspect_ratio=args.aspect_ratio, protocol="generateContent")
         check_path(args.out_dir, report)

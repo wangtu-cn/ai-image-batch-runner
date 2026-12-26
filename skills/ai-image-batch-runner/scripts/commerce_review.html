@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file:; style-src 'unsafe-inline'; script-src 'nonce-$nonce'; base-uri 'none'; form-action 'none'">
 <title>$product · 套图审看</title>
 <style>
 *{box-sizing:border-box}body{max-width:1260px;margin:auto;padding:24px 4%;background:#f6f5ef;color:#193b34;font:15px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -15,13 +15,140 @@ summary{cursor:pointer}pre{font:inherit;white-space:pre-wrap}footer{font-size:13
 .measure,.download,.warn{padding:10px 12px;border-radius:9px;background:#e7f1e8;font-size:14px;margin:10px 0}
 .measure div{white-space:pre-line;font-size:13px}.warning,.warn{color:#843a13;background:#fff0d6}
 .manual,.layout{background:#eef1f8;color:#364867}.download a{font-weight:700}.download{margin-top:-10px}
+.pair{grid-column:1/-1}.compare,.checks{display:grid;gap:10px;margin:12px 0}
+.pair .compare{grid-template-columns:repeat(2,minmax(0,1fr))}.compare img{border-radius:0}
+.checks{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:6px}
+.diff{background:#ffe6ce;color:#85401d}.unknown,.na{background:#edf0f4;color:#40516a}
+ul{margin:4px 0;padding-left:20px}
+@media(max-width:540px){.pair .compare{grid-template-columns:1fr}.compare img{height:360px}}
 @media(max-width:740px){main{grid-template-columns:1fr}aside{position:static}body{padding:15px 4%}section{padding:14px}}
+.loupe{border:1px solid #dfe5da;background:#fff;border-radius:14px;padding:18px;margin:16px 0}
+.loupe summary{font-weight:700;font-size:18px}.loupe small{color:#57685c;font-size:13px}
+.controls,.chips,.observed{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.controls{justify-content:space-between}.loupe button,.loupe select{font:inherit;max-width:100%;background:#f0f3ed;color:#194d3e;border:0;padding:7px 12px;border-radius:8px;cursor:pointer}
+.loupe button[aria-pressed=true]{background:#134b3e;color:white}
+.observed{margin:12px 0;justify-content:space-between}
+.signal{background:#f4f5ef;padding:8px 12px;border-radius:9px;margin:8px 0;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.signal.active{background:#fff2df}.signal button{background:#fff;border:1px solid #b3c2b6;padding:5px 10px}
+.lens i{position:absolute;pointer-events:none;border:2px solid #ffc36a;box-shadow:0 0 0 1px #793a13,0 0 0 1000px #11272542}
+.lenses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.lenses figure{margin:0;min-width:0}.lenses figcaption{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;font-size:14px}
+.lenses input{width:90px;max-width:100%;accent-color:#25694d;vertical-align:middle}
+.lens{position:relative;overflow:hidden;touch-action:none;background:#f4f3ed;height:clamp(195px,27vw,340px);border-radius:9px;margin:8px 0;cursor:grab}
+.lens:active{cursor:grabbing}.lens img{position:absolute;margin:0;background:none;border-radius:0;max-width:none;pointer-events:none;user-select:none}
+@media(max-width:540px){.loupe{padding:11px}.lenses{gap:7px}.loupe button,.loupe select{font-size:14px;padding:6px 8px}.loupe small{font-size:12px}}
 </style>
 <header><b>✦　星途 AI　/　套图审看</b><span>本机记录　·　$sku</span></header>
 <h1>$product</h1><div>$model</div>
 <section><b>$title　$ids</b><div>下一步预计新增 $count 次生成　·　原片上传 $uploads 次　·　$price</div><small>$note 本页不提交订单。查看最新进度请重新预览并刷新页面。</small></section>
 $delivery
+<details class="loupe" hidden open data-details="$detail_data">
+<summary>逐处对照商品细节</summary>
+<div class="controls"><select aria-label="选择成片"></select><button type="button" id="reset">恢复位置</button></div>
+<div class="chips" role="group" aria-label="选择核对部位"></div>
+<div class="observed"><b></b><span></span></div>
+<div class="signal"><div aria-live="polite"></div><button type="button" id="spot" hidden>标出变化位置</button></div>
+<div class="lenses">
+<figure><figcaption>参考原片<label>缩放 <input type="range" min="1" max="25" step="0.05" value="1" aria-label="原片放大倍数"></label></figcaption><div class="lens" tabindex="0" aria-label="拖动或方向键移动原片"><img alt="参考原片局部" src="$photo"></div><small></small></figure>
+<figure><figcaption>本次成片<label>缩放 <input type="range" min="1" max="25" step="0.05" value="1" aria-label="成片放大倍数"></label></figcaption><div class="lens" tabindex="0" aria-label="拖动或方向键移动成片"><img alt="成片局部"></div><small></small></figure>
+</div>
+<small>拖动或用方向键平移。自动提示比较框内像素，拍法、褶皱、光线和定位偏差都可能影响结果。不能据此量尺、识别字标或断定同款。选用前请逐项看图核实。</small>
+</details>
 <main>
-<aside><h2>对照原片</h2><a target="_blank" rel="noopener" href="$photo"><img alt="商品参考图" src="$photo"></a><p>$identity</p><b>逐张核对</b><p>$focus</p>比对颜色、结构、字标与关键数字。任何一项不符，请在对话里按编号说明。</aside>
+<aside><h2>对照原片</h2><a target="_blank" rel="noopener" href="$photo"><img alt="商品参考图" src="$photo"></a><p>$identity</p><b>逐张核对</b>$features<p>$focus</p>比对颜色、结构、字标与关键数字。任何一项不符，请在对话里按编号说明。</aside>
 <div class="grid">$cards</div></main>
-<footer>点击图片查看原尺寸。服装构图按背景反差估算，衣架、人物和阴影可能计入轮廓。换景显示计划摆位。文件校验只验证记录与文件的一致性，选用须人工确认。AI 展示图不能替代实拍。</footer></html>
+<footer>点击图片查看原尺寸。本地校正仅缩小整张图片并延展背景，无法还原裁掉的内容或修复商品差异。商品对照来自审看记录。服装构图按背景反差估算，衣架、人物和阴影可能计入轮廓。换景显示计划摆位。文件校验只验证记录与文件的一致性，选用须人工确认。AI 展示图不能替代实拍。</footer>
+<script nonce="$nonce">
+const viewer=document.querySelector('.loupe');
+if(viewer.dataset.details){
+  const {names,expected,views}=JSON.parse(viewer.dataset.details);
+  const select=viewer.querySelector('select'), tabs=viewer.querySelector('.chips');
+  viewer.hidden=false;
+  const mark=viewer.querySelector('#spot'), signal=viewer.querySelector('.signal');
+  let index=0,marked=false;
+  function lens(figure){
+    const frame=figure.querySelector('.lens'), img=frame.querySelector('img');
+    const zoom=figure.querySelector('input'), hint=figure.querySelector('small');
+    const outline=document.createElement('i');
+    outline.hidden=true;frame.append(outline);
+    let x=.5,y=.5,region=null,start=null,auto=true,cell=null;
+    const clamp=n=>Math.max(0,Math.min(1,n));
+    function render(){
+      if(!img.naturalWidth||!frame.clientWidth)return;
+      const w=frame.clientWidth,h=frame.clientHeight;
+      const fit=Math.min(w/img.naturalWidth,h/img.naturalHeight);
+      if(auto){
+        const [l,t,r,b]=region||[0,0,1000,1000];
+        x=(l+r)/2000;y=(t+b)/2000;
+        zoom.value=region ? 0.94*Math.min(w*1000/(img.naturalWidth*(r-l)),h*1000/(img.naturalHeight*(b-t)))/fit:1;
+      }
+      const width=img.naturalWidth*fit*zoom.value,height=img.naturalHeight*fit*zoom.value;
+      Object.assign(img.style,{width:width+'px',height:height+'px',left:(w/2-x*width)+'px',top:(h/2-y*height)+'px'});
+      outline.hidden=!cell;
+      if(cell){
+        const [l,t,r,b]=region, dx=(r-l)/4,dy=(b-t)/4;
+        Object.assign(outline.style,{left:(w/2+((l+cell[0]*dx)/1000-x)*width)+'px',
+          top:(h/2+((t+cell[1]*dy)/1000-y)*height)+'px',width:width*dx/1000+'px',height:height*dy/1000+'px'});
+      }
+    }
+    img.onload=render;
+    img.onerror=()=>{hint.textContent='图片读取失败，请核对本机文件'};
+    zoom.oninput=()=>{auto=false;render()};
+    frame.onpointerdown=e=>{
+      if(!img.naturalWidth)return;
+      frame.setPointerCapture(e.pointerId);
+      start=[e.clientX,e.clientY,x,y];
+    };
+    frame.onpointermove=e=>{
+      if(!start||!frame.hasPointerCapture(e.pointerId))return;
+      auto=false;
+      x=clamp(start[2]-(e.clientX-start[0])/img.width);
+      y=clamp(start[3]-(e.clientY-start[1])/img.height);
+      render();
+    };
+    frame.onlostpointercapture=()=>{start=null};
+    frame.onkeydown=e=>{
+      const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+      if(!delta)return;
+      e.preventDefault();auto=false;
+      x=clamp(x+delta[0]*.1/zoom.value);y=clamp(y+delta[1]*.1/zoom.value);render();
+    };
+    new ResizeObserver(render).observe(frame);
+    return (area,url,error,point)=>{
+      auto=true;region=area;cell=point;outline.hidden=true;
+      if(url&&img.src!==url)img.src=url;
+      hint.textContent=error||(area?'已定位 · 可拖动查看周边':'未定位 · 请手动核对');
+      render();
+    };
+  }
+  const [source,target]=Array.from(viewer.querySelectorAll('figure'),lens);
+  function focus(show=false){
+    const item=views[select.selectedIndex], areas=item.areas;
+    const hint=item.hints[index],active=hint?.status==='focus';
+    marked=active&&show===true;
+    signal.classList.toggle('active',active);
+    signal.querySelector('div').textContent=active?'局部像素变化较大，请对照原片核实。':
+      (item.verdicts[index]==='有差异'?'审看已发现差异，请按审看记录复核。':
+      (hint?'未定位到明显变化，仍需逐项核对。':'缺少可比较的区域或图像信息，请手动核对。'));
+    mark.hidden=!active;mark.setAttribute('aria-pressed',String(marked));
+    mark.textContent=marked?'隐藏标记':'标出变化位置';
+    const point=marked?hint.cell:null;
+    Array.from(tabs.children).forEach((el,i)=>el.setAttribute('aria-pressed',String(index===i)));
+    viewer.querySelector('.observed b').textContent=expected[index]||names[index];
+    const badge=viewer.querySelector('.observed span');
+    badge.textContent=item.verdicts[index];
+    badge.className=badge.textContent==='有差异'?'diff':(badge.textContent==='相符'?'':'unknown');
+    source(areas.reference?.[index],null,areas.error,point);target(areas.boxes?.[index],item.image,areas.error,point);
+  }
+  for(const item of views)select.add(new Option(item.title));
+  names.forEach((label,i)=>{
+    const button=document.createElement('button');
+    button.type='button';button.textContent=label;
+    button.onclick=()=>{index=i;focus()};tabs.append(button);
+  });
+  mark.onclick=()=>focus(!marked);
+  select.onchange=focus;
+  viewer.querySelector('#reset').onclick=focus;
+  focus();
+}
+</script></html>

@@ -136,10 +136,11 @@ async function original(file){
   const bounds={x,y,w:right-x,h:bottom-y};
   return {layer,...bounds,invalid,...Fusion.analyze(pixels,w,bounds)};
 }
-async function render(){
+async function render(contactPreview=false){
   const id=++revision;
   save.disabled=true;
   delete canvas.dataset.fusion;
+  delete canvas.dataset.contact;
   el('regions').replaceChildren();
   el('quality').hidden=true;
   el('adjust').hidden=!blend.checked;
@@ -153,8 +154,8 @@ async function render(){
     const source=file && file===cachedFile ? product : await original(file);
     if(id!==revision)return;
     product=source;cachedFile=file;
-    if(blend.checked && source.invalid>=0)
-      throw Error('第 '+(source.invalid+1)+' 个保护区无效或未覆盖商品，请修正坐标或关闭场景融合。');
+    if((blend.checked || plan.check_protection) && source.invalid>=0)
+      throw Error('第 '+(source.invalid+1)+' 个保护区无效或未覆盖商品，请修正保护区或抠图轮廓。');
     const i=Number(shot.value);
     const [cx,baseline,width]=plan.layouts[i];
     const files=Array.from(el('files').files);
@@ -171,7 +172,8 @@ async function render(){
     }
     const W=canvas.width=bg ? bg.width : Math.round(900*Math.min(1,ratio));
     const H=canvas.height=bg ? bg.height : Math.round(900/Math.max(1,ratio));
-    const w=W*width/100,h=w*source.h/source.w,x=W*cx/100-w/2,y=H*baseline/100-h;
+    const w=W*width/100,h=w*source.h/source.w,x=W*cx/100-w/2;
+    const y=H*baseline/100-h;
     check(y>=-0.001,'商品会超出画幅，请先调整占宽或底边位置。');
     const ctx=canvas.getContext('2d');
     if(bg) ctx.drawImage(bg,0,0);
@@ -190,14 +192,32 @@ async function render(){
       if(info.uncertain) hint+='商品可能悬空，请手动确认落点。';
       showRegions(source,info);
     } else {
-      if(bg){
-        ctx.shadowColor='rgba(0,0,0,.27)';
-        ctx.shadowOffsetY=Math.max(1,h*.008);
-        ctx.shadowBlur=Math.max(2,h*.016);
+      let shift=0;
+      if(bg && tabletop){
+        const info=Fusion.contact(bg,source,plan,plan.layouts[i],h);
+        canvas.dataset.contact=JSON.stringify(info);
+        if(info.proposed!==null){
+          hint='实体底边高于承托面，请核对是否悬空。';
+          if(contactPreview===true) shift=Math.round(H*(info.proposed-baseline)/100);
+        }else if(info.uncertain) hint='落点不确定，请核对实体底边与承托面。';
       }
-      showRegions(source,{x,y,w,h});
-      ctx.imageSmoothingQuality='high';
-      ctx.drawImage(source.layer,source.x,source.y,source.w,source.h,x,y,w,h);
+      // Keep the original resampling origin, then translate by whole pixels.
+      // Resampling the same layer at a new fractional y can shift label colours.
+      let target=ctx;
+      if(shift){
+        const layer=document.createElement('canvas');
+        layer.width=W;layer.height=H;
+        target=layer.getContext('2d');
+      }
+      if(bg){
+        target.shadowColor='rgba(0,0,0,.27)';
+        target.shadowOffsetY=Math.max(1,h*.008);
+        target.shadowBlur=Math.max(2,h*.016);
+      }
+      showRegions(source,{x,y:y+shift,w,h});
+      target.imageSmoothingQuality='high';
+      target.drawImage(source.layer,source.x,source.y,source.w,source.h,x,y,w,h);
+      if(shift) ctx.drawImage(target.canvas,0,shift);
     }
     canvas.hidden=false;
     const target=bg ? W : plan.ext==='png' ? sw : null;
