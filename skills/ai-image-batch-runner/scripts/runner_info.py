@@ -12,7 +12,7 @@ from pathlib import Path
 import statistics
 import sys
 
-VERSION = "1.5.0"
+VERSION = "1.6.0"
 SCRIPTS = Path(__file__).resolve().parent
 
 
@@ -101,6 +101,10 @@ if __name__ == "__main__":
         try:
             report = json.loads(args.diagnose.read_text(encoding="utf-8"))
             data = diagnose(report["results"])
+            from batch_timing import measured
+            for name in ("preflight_seconds", "connection_seconds", "first_submit_seconds", "first_ready_seconds", "wall_seconds"):
+                if measured(report.get(name)):
+                    data[name] = report[name]
         except (OSError, ValueError, KeyError, TypeError, AttributeError, ImportError):
             parser.error("Cannot read batch results")
     else:

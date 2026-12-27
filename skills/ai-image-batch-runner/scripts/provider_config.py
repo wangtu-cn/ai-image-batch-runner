@@ -35,10 +35,20 @@ def default_env_file(gemini=False) -> Path:
     return Path.home() / ".config" / name
 
 
+def device_key(gemini=False):
+    # Legacy manifests can use a cached web connection without triggering a browser or
+    # querying an OS vault on a machine that has never used the device flow.
+    import image_login
+    model = image_login.NANO if gemini else image_login.SUN
+    if image_login.directory(model).is_dir():
+        return image_login.saved_key(model)
+    return None
+
+
 def gemini_credentials(path: Path) -> tuple[str, str]:
-    key = os.environ.get(GEMINI_KEY) or read_private_config(path).get(GEMINI_KEY)
+    key = os.environ.get(GEMINI_KEY) or read_private_config(path).get(GEMINI_KEY) or device_key(True)
     if not key:
-        die("Configure the Xingtu Gemini image group key with provider_config.py --gemini or " + GEMINI_KEY)
+        die("请让 Codex 连接星途 Nano Banana 3，或检查已有配置 " + GEMINI_KEY)
     return XINGTU_BASE_URL, key
 
 
@@ -90,7 +100,10 @@ def provider_credentials(path: Path) -> tuple[str, str]:
         api_key = source.get("OPENAI_API_KEY")
         if base_url and api_key:
             return base_url, api_key
-    die("No image API credentials configured. Run scripts/provider_config.py in your own terminal to set up Xingtu.")
+    saved = device_key()
+    if saved:
+        return XINGTU_BASE_URL, saved
+    die("请让 Codex 打开星途生图网页授权，无需手动录入密钥。")
 
 
 def redact(text: object, api_key: str = "") -> str:
@@ -122,8 +135,8 @@ def main() -> None:
         return
 
     if args.check:
-        if not (os.environ.get(key_name) or read_private_config(path).get(key_name)):
-            die("Missing key. Run this script without --check in your own terminal to set it up.")
+        if not (os.environ.get(key_name) or read_private_config(path).get(key_name) or device_key(args.gemini)):
+            die("尚未连接。首次明确生图时会自动打开授权页。")
         print("Xingtu image API credentials are configured locally.")
         return
     if path.exists() or path.is_symlink():

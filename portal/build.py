@@ -9,9 +9,9 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent / "skills/ai-image-batch-runner"
-VERSION = "1.5.0"
+VERSION = "1.6.0"
 NAME = f"ai-image-batch-runner-v{VERSION}.zip"
-SHA = "26ea0b883fd53bcf0f576cd4cffb6bd56b7c3d78fa575264d4c82231078ad830"
+SHA = "0565ec7dce6c97b767536804c4790bef4dd6104af53ad42a628b966fab8f49df"
 MIRROR = "https://xt-web-sh-59bc75ec-1300704296.cos.ap-shanghai.myqcloud.com"
 HOME = "https://image.xingtudeep.cloud"
 
@@ -22,6 +22,7 @@ def build(target):
     manifest = json.loads((SKILL / "package.json").read_bytes())
     if (manifest["version"] != VERSION or f"{HOME}/install.md" not in html
             or f'href="{NAME}"' not in html or f"{HOME}/skill/{NAME}" not in guide
+            or f"v{VERSION}" not in html or f"v{VERSION}" not in guide
             or guide.splitlines().count(SHA) != 1 or MIRROR[8:] not in guide):
         raise ValueError("The guide, page and release must agree")
     script, = re.findall(r"<script>(.*?)</script>", html, re.S)

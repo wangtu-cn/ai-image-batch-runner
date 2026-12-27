@@ -319,6 +319,8 @@ def process(item, args, base, key, endpoint, fields, references=None):
                 state["previous_sha256"] = item.replace_digest
             persist()  # Includes the order UUID before the only billable call.
             result.pop("not_submitted", None)
+            if hasattr(args, "direct_start"):
+                result["submit_start_seconds"] = round(time.monotonic() - args.direct_start, 4)
             timing.progress("sending edit with image" if image and references is None else "submitting job")
         if args.asynchronous:
             data = async_jobs.fetch_image(base, key, request, args.timeout, args.output_format,
@@ -382,8 +384,8 @@ def schedule(items, concurrency, worker):
         yield row
 
 
-def execute(args, *, on_planned=None):
-    started = time.monotonic()
+def execute(args, *, on_planned=None, connect=None, started_at=None):
+    started = time.monotonic() if started_at is None else started_at
     if not args.preview and on_planned is None and any(
             (base / ".commerce-shot").exists() for base in (args.manifest.parent, args.out_dir.parent)):
         raise RuntimeError("套图项目请用 commerce_run.py 在原工作区审核、提交或恢复。")
@@ -391,6 +393,9 @@ def execute(args, *, on_planned=None):
     credentials = gemini_credentials if args.gemini else provider_credentials
     if args.preview:
         base, key = args.preview_base_url, None
+    elif connect is not None:
+        # The device flow is pinned to Xingtu. Validate and lock the plan before browser consent.
+        base, key = XINGTU_BASE_URL, None
     elif args.gemini and args.resume:
         # A synchronous Gemini receipt can only be checked against local files.
         base, key = XINGTU_BASE_URL, None
@@ -429,6 +434,11 @@ def execute(args, *, on_planned=None):
             raise RuntimeError("Repeated reference exceeds 8 MiB. Remove --reuse-references for multipart.")
         if args.preview:
             data = preview(args, base, items, report, shared)
+            if connect is not None:
+                # Quick previews use disposable input paths and cannot be executed by plan ID.
+                data.pop("plan_id")
+                for row in data["items"]:
+                    row.pop("signature")
             print(json.dumps(data, ensure_ascii=getattr(sys.stdout, "encoding", None) != "utf-8", indent=2))
             return 0
         if args.expect_plan and args.expect_plan != plan_id(args, items, report):
@@ -437,6 +447,20 @@ def execute(args, *, on_planned=None):
             items = [item for item in items if item.action != "excluded"]
             if not items:
                 raise RuntimeError("No planned items to submit. No new requests sent.")
+        if connect is not None:
+            validated = time.monotonic()
+            args.direct_start = started
+            pending = sum(i.action == "submit" for i in items)
+            if pending:
+                uploads = len(shared) + sum(bool(i.reference) and i.reference_digest not in shared
+                                            for i in items if i.action == "submit")
+                note = f"，原片传输 {uploads} 次" if uploads else ""
+                print(f"准备生成 {pending} 张 · {args.model} · {args.size} · {args.quality or args.aspect_ratio}{note}，按星途账户计费。", flush=True)
+            if pending or any(i.action == "recover" for i in items):
+                key = connect(args.model, args.env_file, login=bool(pending))
+                if not key:
+                    raise RuntimeError("恢复需要原订单的生图凭据，未重新授权或提交。")
+            connected = time.monotonic()
         references = ReferenceCache(base, key, args.timeout) if shared else None
         for item in items:
             if item.action != "submit":
@@ -473,6 +497,17 @@ def execute(args, *, on_planned=None):
                        failures=failures,
                        wall_seconds=round(time.monotonic() - started, 3), diagnostics=diagnose(results),
                        results=sorted(results, key=lambda r: r["output"]))
+        if connect is not None:
+            summary.update(preflight_seconds=round(validated - started, 4),
+                           connection_seconds=round(connected - validated, 4))
+            first = [r["submit_start_seconds"] for r in results if "submit_start_seconds" in r]
+            if first:
+                summary["first_submit_seconds"] = min(first)
+            if any(r.get("http_status") in (401, 403) for r in results):
+                print("请在星途网页核对生图授权或额度，未自动重投。https://www.xingtudeep.cloud/keys", file=sys.stderr)
+            elif any(r.get("http_status") == 429 and not r["ok"] for r in results):
+                print("星途返回 429，可能遇到限流或设备额度已用完。请先核对原任务和额度，未自动重投。"
+                      "https://www.xingtudeep.cloud/keys", file=sys.stderr)
         ready = [r["ready_seconds"] for r in results if "ready_seconds" in r]
         if ready:
             summary["first_ready_seconds"] = min(ready)

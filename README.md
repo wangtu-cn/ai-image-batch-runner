@@ -1,8 +1,20 @@
-# 星途批量生图 · AI Image Batch Runner v1.5.0
+# 星途批量生图 · AI Image Batch Runner v1.6.0
 
-用 Codex 把一组提示词做成图片，或用一张参考图试多个版本。**先看成品，再决定是否生成。** 查看本地案例和预览费用无需 API Key。默认使用[星途 AI](https://www.xingtudeep.cloud) 的 `https://www.xingtudeep.cloud/v1` 与 `gpt-image-2.6-sunburst`。
+[官网安装与升级](https://image.xingtudeep.cloud/skill/) · [安装指南与文件校验](https://image.xingtudeep.cloud/install.md)
 
-[打开 Skill 目录](skills/ai-image-batch-runner) · [查看正式发布版本](https://github.com/wangtu-cn/ai-image-batch-runner/releases)
+附上商品照片，告诉 Codex 想要什么图。首次使用某个模型时，星途网页会显示账号、模型和本机短码。核对一致后点一次「确认授权」，回到对话等待成图。以后在同一台电脑上用这个模型，明确要求生成就直接执行。无需自己运行 PowerShell 或复制密钥。
+
+| 你说的话 | Codex 会做什么 |
+|---|---|
+| 「做一套服装电商图」并附一张原图 | 直接做平铺、挂拍、成年模特上身、生活场景各一张，默认 Sunburst，2048×3072、high、PNG |
+| 「先试一张挂拍」 | 只做这一张 |
+| 「做一张 Nano Banana 3 的 4K 竖版春茶海报，2:3」 | 用指定模型和画幅做一张 JPEG |
+| 「先看提示词和价格」「先不上传」 | 只提供建议或本机预览，不启动网页登录或生成 |
+| 「刚才断了，帮我找回来」 | 先查原单和本地记录，不重新生成 |
+
+**计费与管理**　授权本身免费。实际生图、改图按星途账户价格结算，改图会上传指定参考图。同模型的设备连接有效期为 90 天。在[星途密钥管理](https://www.xingtudeep.cloud/keys)按设备和短码可调整额度、停用或删除。额度用完后暂停新单，单笔和在途任务可能超额。授权不会复用 dyops 的凭据。撤销可阻止新的模型调用，已受理的订单仍需核对结果和账单。
+
+[Skill 使用方法](skills/ai-image-batch-runner/SKILL.md) · [进阶指南和旧任务恢复](skills/ai-image-batch-runner/ADVANCED.md) · [GitHub 历史版本](https://github.com/wangtu-cn/ai-image-batch-runner/releases)
 
 ## 说一句需求，先看创意稿
 
@@ -12,7 +24,7 @@ Codex 会建议一个构图、一款模型和一份可复制的提示词。换�
 
 **先审稿，兼顾出图速度。** 例如「折扇边缘变成海浪」，可以靠扇钉和扇骨保持辨识度，让折痕自然延伸到浪尖。Codex 会先查文案、留边、创意和模型要求有无冲突，再给出一份定稿。
 
-多张独立需求可一起审校，重复稿会提示核对。确认生成后，同规格的独立图片可两张并行。赶时间也保留指定画质。历史同规格耗时只作参考。先试一张再选的任务仍按顺序走。
+多张独立需求可一起审校，重复稿会提示核对。明确要求生成时，同规格的独立图片可两张并行。赶时间也保留指定画质。历史同规格耗时只作参考。先试一张再选的任务仍按顺序走。
 
 **先看画框，再看创意。** 例如“整台相机在左，肩带向右变成河流”。整机需要看见机顶和底部外的背景，肩带展开的方向也要有空间。微距图则保留局部取景。指定左右各留 10% 又要求占宽 85% 时，会先确认取舍。
 
@@ -20,7 +32,7 @@ Codex 会建议一个构图、一款模型和一份可复制的提示词。换�
 
 [查看一句话推荐示例与参数规则](skills/ai-image-batch-runner/examples/scenes/guide.md)。建议来自相近的历史样片，新稿尚未实测。生成之前仍要核对清单与费用。
 
-在 Skill 目录运行 `python3 -B scripts/scene_compare.py --library` 浏览，或用 `--category food` 只看食品饮料。当前收录 13 组星途双模型实测，每题每款模型各一张。[查看六个新题的选型和局限](skills/ai-image-batch-runner/examples/scenes/guide.md#六个新题的实测观察)。浏览免费，确认生成后才按所选模型提交。原有八题仍可通过 `--scene` 查看。
+在 Skill 目录运行 `python3 -B scripts/scene_compare.py --library` 浏览，或用 `--category food` 只看食品饮料。当前收录 13 组星途双模型实测，每题每款模型各一张。[查看六个新题的选型和局限](skills/ai-image-batch-runner/examples/scenes/guide.md#六个新题的实测观察)。浏览免费。要求生成时直接按所选模型提交。原有八题仍可通过 `--scene` 查看。
 
 ## 一张商品图，先看上架还缺什么
 
@@ -36,7 +48,7 @@ python3 -B scripts/commerce_plan.py --brief examples/commerce/dress.json --refer
 
 ## 先看挂拍，满意再做另外两张
 
-对 Codex 说「先看挂拍，确认腰带和格纹后，再做平铺和上身」。[套图审看页](skills/ai-image-batch-runner/examples/commerce/execution.md)把原片与各版本放在一起。首张选用后，下一轮只列剩下两张。平铺少了一条飘带，可以只退回这一张，保留挂拍和上身图。每轮先看费用和上传次数，订单中断先查原单。
+对 Codex 说「先看挂拍，确认腰带和格纹后，再做平铺和上身」。[套图审看页](skills/ai-image-batch-runner/examples/commerce/execution.md)把原片与各版本放在一起。首张选用后，下一轮只列剩下两张。平铺少了一条飘带，可以只退回这一张，保留挂拍和上身图。用户指定先审看时按要求分步执行，订单中断先查原单。
 
 服装改图会上传原片，格纹与版型仍需逐张核对。数码等商品换景只发送空景描述，使用本机 Node、Playwright 与 Chrome 预检并合成。脚本校验订单和文件，商家决定选用哪些图片。
 
@@ -97,7 +109,7 @@ python3 -B scripts/creative_plan.py --brief examples/creative/brief.json --refer
 
 ### 服装、鞋包和瓶罐怎么拍
 
-Codex 先看照片再选拍法。瓶罐、音箱、能站稳的手袋可用桌拍，平铺衣物用垂直俯拍，带衣架和挂点的原片可用挂拍。想看上身效果时，先预览模特改图方案，确认上传和费用后再执行。原片姿态不合适时会说明需要补拍的角度。
+Codex 先看照片再选拍法。瓶罐、音箱、能站稳的手袋可用桌拍，平铺衣物用垂直俯拍，带衣架和挂点的原片可用挂拍。明确要上身效果时，用指定参考图生成模特图。原片姿态不合适时会说明需要补拍的角度。
 
 打开本机工作台，先看保护框是否完整罩住字标，再检查每张的放大倍数和原片细节提示。框线只在预览中显示。原片带软阴影时，工作台会估算实体底边，请特别检查球形商品和透明包装。
 
@@ -122,7 +134,7 @@ python3 -B scripts/scene_compare.py --scene relight
 python3 -B scripts/scene_compare.py --scene poster --prepare /path/to/workspace/comparison
 ```
 
-不带参数列出八个场景。示例用仓库中的提示词和参考图。改成自己的任务时请重新准备清单与预览。两边实际提交分别计费，单价未知时先确认费用。需要异步补下载请优先考虑 Sunburst。
+不带参数列出八个场景。示例用仓库中的提示词和参考图。改成自己的任务时请重新准备清单与预览。两边实际提交分别计费，未知价格不估作零。需要异步补下载请优先考虑 Sunburst。
 
 ## Sunburst 实测画册 · 其余 8 张作品
 
@@ -156,9 +168,9 @@ python3 -B scripts/scene_compare.py --scene poster --prepare /path/to/workspace/
 
 ## 第一次使用
 
-复制 [Skill 目录](skills/ai-image-batch-runner) 的 GitHub 地址，发给 Codex。
+把这句话发给 Codex。安装时只需从星途官网获取一个完整的 ZIP 文件。
 
-> 帮我安装这个 Skill（粘贴地址），检查本地版本和文件完整性。先打开免费案例，暂不配置密钥、不生图。
+> 请按 https://image.xingtudeep.cloud/install.md 安装或升级星途 AI 批量生图 Skill 至 v1.6.0，保留原配置和作品，装好后自检，先不生图。
 
 安装后重新加载 Skill。若新版功能没有出现，请让 Codex 从当前加载的目录运行 `python3 -B scripts/runner_info.py --project .`，核对实际版本和其他同名安装。优先明确指定可信目录，保留旧版直至确认无误。要试试自己的商品，附上原图后直接说。
 
@@ -174,7 +186,7 @@ python3 -B scripts/scene_compare.py --scene poster --prepare /path/to/workspace/
 | 尺寸 | 像素宽高与质量 | 1K、2K、4K、8K 档位及宽高比，默认 1K、1:1 |
 | 交付 | 支持星途异步订单 | 原生同步 JPEG，清单输出用 .jpg 或 .jpeg |
 | 中断处理 | 异步订单可查询并补下载 | 先查用量，禁止自动重发 |
-| 密钥 | `XINGTU_IMAGE_API_KEY` | `XINGTU_GEMINI_IMAGE_API_KEY` |
+| 已有手动配置（可选） | `XINGTU_IMAGE_API_KEY` | `XINGTU_GEMINI_IMAGE_API_KEY` |
 
 下面两条命令只预览。分别借用画册的春茶提示词和香水预览图，供比较模型使用。画册展示的是 Sunburst 成品。实际分辨率与费用以星途交付和账单为准。
 
@@ -183,7 +195,7 @@ python3 -B scripts/run_image_batch.py --model gemini-nano-banana-3 --size 1K --a
 python3 -B scripts/run_image_edit_batch.py --model gemini-nano-banana-3 --size 1K --aspect-ratio 2:3 --manifest examples/gemini-edit.tsv --out-dir /path/to/workspace/perfume --preview
 ```
 
-实际调用需要星途「Gemini 生图专用」分组的 Key。macOS 和 Linux 在本机终端运行 `python3 -B scripts/provider_config.py --gemini`，输入时隐藏，单独保存至 `~/.config/ai-image-batch-runner-gemini.env`。Windows 设置上表对应的用户环境变量。无需替换原有 Key，不要发到聊天中。运行 `python3 -B scripts/provider_config.py --gemini --check-model` 可只读查询模型是否可见，无需生成图片。模型可见不代表每个档位都能成功。
+首次使用 Nano Banana 3 会独立连接。已有手动生图配置优先，不会被网页连接覆盖。两种模型各自使用独立凭据，勿将密钥发到聊天里。
 
 ### 如何看交付结果
 
@@ -202,14 +214,14 @@ python3 -B scripts/run_image_edit_batch.py --async --manifest examples/campaign.
 
 - 这三张延展方案以旧版海港广告预览图为参考，尚未生成。在空输出目录中计划新提交 3 张，预览实际提交 0 张。按 2026-12-24 星途同规格历史样本折扣前每张 0.201 美元估算，合计约 0.603 美元。此参考值仅用于星途异步 `gpt-image-2.6-sunburst`、1024×1536、low、PNG 的生图或改图。账户费率、折扣与服务价格可能变化，以账单为准。
 - 其他规格单价未知时不显示金额。提供每张美元单价可加 `--unit-price-usd 0.15`，这时 3 张预计 0.45 美元。预览默认按星途 www 地址规划，其他兼容服务请用 `--preview-base-url` 指定公开 HTTPS API 基址。
-- 两个入口均支持预览。使用与正式执行相同的选项，包含跳过、覆盖、补交或参考图复用。核对费用和授权后，移除预览专用参数，加 `--expect-plan <本次 plan_id>`。清单内容、目标、请求方式或新提交范围变化时会停止。预览不锁定费率或账户。为兼容旧脚本，直接运行原命令仍可收费提交。
+- 两个入口均支持预览。使用与正式执行相同的选项，包含跳过、覆盖、补交或参考图复用。已明确要求执行该清单时，移除预览专用参数，加 `--expect-plan <本次 plan_id>`。清单内容、目标、请求方式或新提交范围变化时会停止。预览不锁定费率或账户。为兼容旧脚本，直接运行原命令仍可收费提交。
 - 原单恢复 `--resume` 不新提交。需要核实的旧订单和未发出的行单独列出。没有新费用估算不能说明历史订单免费。
 
 ## 更新与回退
 
 **从 v1.1.x 升级**需要先停止相关任务，备份旧版，再安装整个新版目录并自检。保留私人配置、素材和输出目录。若需退回 v1.1.x，使用这份手工备份。
 
-**从 v1.2 开始**可对独立安装目录直接说“检查有没有正式新版，先别安装”，或“看看能退回哪个版本”。检查更新只访问官方 GitHub，回退预览只读本地。确认目标与校验值后才换目录。升级前版本保留在同级 `.ai-image-batch-runner-backups/`。不要修改运行中的安装，也不要将工作资料放进 Skill 目录。源码仓库请使用 Git 管理。
+**官网升级**请使用[星途安装指南](https://image.xingtudeep.cloud/install.md)。下面的旧版更新命令仅对照 GitHub Release，可能晚于官网版本。回退预览只读本地。确认目标与校验值后才换目录。升级前版本保留在同级 `.ai-image-batch-runner-backups/`。不要修改运行中的安装，也不要将工作资料放进 Skill 目录。源码仓库请使用 Git 管理。
 
 ```bash
 python3 -B "/path/to/ai-image-batch-runner/scripts/update.py" check
@@ -246,7 +258,7 @@ python3 scripts/run_image_edit_batch.py --async --reuse-references --manifest ed
 
 - 按实际待提交项的图片内容判断。重复图片在同一进程内上传一次，各行单独提交、按各自订单计费。单次使用的图片沿用原流程。仅支持星途 `gpt-image-` 系列异步改图。
 - 上传上限 8 MiB，单边最多 8192 像素，总像素不超过 1200 万。服务端会重新编码，JPEG 画质可能变化，WebP 会转为 PNG。临时引用约 30 分钟有效，仅保存在内存中。对象留存时间取决于服务端存储策略。
-- 上传失败、被限流或引用即将过期时，相关项停止。脚本不自动切换提交方式。先用 `--resume` 核实原单，确认剩余生成费用后再使用 `--submit-pending`。新的运行可能需要重新上传素材。仅复用参考图不会减少生成张数或费用。
+- 上传失败、被限流或引用即将过期时，相关项停止。脚本不自动切换提交方式。先用 `--resume` 核实原单。用户明确要求继续生成尚未提交的项目时才使用 `--submit-pending`。新的运行可能需要重新上传素材。仅复用参考图不会减少生成张数或费用。
 
 ## 安装检查与任务恢复
 
@@ -289,10 +301,9 @@ python3 scripts/run_image_batch.py --async --manifest examples/manifest.tsv --ou
 - 下载遇到临时错误时，脚本只重试原链接，最多重试 3 次。下载失败、HTTP 424 或请求超时后，先核对任务和计费记录。重新运行未保存的条目可能再次扣费。
 - 查看输出目录中的 `batch-results.json`，用 `api_seconds`、`download_seconds` 和 `elapsed_seconds` 分别核对接口往返、图片下载和单张总耗时。异步接口耗时包含本次轮询等待。下载耗时包含重试与校验。报告另有保存耗时、整批实际用时、样本量、中位数和 P95。成功且未跳过的项参与统计，服务端分段时间包含在接口等待中。
 
-## 首次使用
+## 本机配置和兼容性
 
-- 准备 Python 3.9 或更新版本，以及星途 AI 的**生图专属 Key**。Python 脚本只使用标准库。
-- macOS 和 Linux 用户按 Codex 给出的命令在自己的终端录入 Key。输入会隐藏，Key 保存在本机私有配置中。Windows 用户可在本机设置 `XINGTU_IMAGE_API_KEY` 用户环境变量。
-- 原版 examples/manifest.tsv 仍保留单张基础练习。生图和改图请求按你的 API 账户计费。提示词和改图素材会发送给所配置的 API 服务。
-
-批量清单格式、改图方法和其他兼容服务的配置请看 [SKILL.md](skills/ai-image-batch-runner/SKILL.md)。
+- 新入口 `scripts/create.py` 需要 Python 3.9 或以上版本。Windows 使用系统凭据管理器，macOS 使用钥匙串，Linux 桌面需要 Secret Service 和 `secret-tool`。没有可用的系统凭据库时不会将网页凭据写入普通文件。
+- 旧版独立生图环境变量和私有配置继续生效。旧清单仍可使用指定的兼容服务。新入口仅连接星途。原有手动配置的访问范围、限额及有效期由原配置决定。
+- 只有同时满足 8 MiB 以内、单边不超过 8192 像素、总像素不超过 1200 万等条件时，多张 Sunburst 改图才尝试共享临时参考图。超限在首次提交前选择逐张发送。限制上传次数时使用 `--max-uploads`，超出即停止。传输或订单中断时不会自动改用另一种方式重发。
+- 新任务保留 `batch-results.json`。`preflight_seconds` 为本地准备，`connection_seconds` 包括首次网页授权等待。`first_submit_seconds` 和 `first_ready_seconds` 分别是从开始到首笔提交和首张保存的累计时间。恢复命令另存 `resume-results.json`。以上不包含 Codex 在调用脚本前的对话思考时间。

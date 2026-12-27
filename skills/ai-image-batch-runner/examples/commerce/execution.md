@@ -120,7 +120,7 @@ python3 -B scripts/commerce_run.py --workspace WORK --reference PHOTO review C1 
 
 ## 按本轮计划执行
 
-仅在用户已明确授权本轮费用、范围和所需的原片上传时执行。核实当前账户与配置，同一账户继续。PLAN 替换为最新 next.plan_id。改图加 --allow-upload，空景必须去掉。不得从子目录直接运行原批处理命令。
+用户明确要制作本轮图片时按原范围执行。审核和计划校验由 Codex 内部完成，不要求用户重复确认费用或抄写编号。核实当前账户与配置，同一账户继续。PLAN 替换为最新 next.plan_id。改图加 --allow-upload，空景必须去掉。不得从子目录直接运行原批处理命令。
 
 ```bash
 python3 -B scripts/commerce_run.py --workspace WORK --reference PHOTO run --expect-plan PLAN --confirm-submit --allow-upload
