@@ -12,7 +12,7 @@ from pathlib import Path
 import statistics
 import sys
 
-VERSION = "1.6.1"
+VERSION = "1.7.0"
 SCRIPTS = Path(__file__).resolve().parent
 
 

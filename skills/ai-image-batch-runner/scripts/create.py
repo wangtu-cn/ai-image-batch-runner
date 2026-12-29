@@ -163,6 +163,12 @@ def prepare(args, root):
     return spec
 
 
+def resolve_key(model, path, policy, *, login):
+    if policy == "config":
+        return image_login.configured(model, path, config_only=True)[1]
+    return image_login.connect(model, path, login=login and policy != "existing")
+
+
 def run(argv=None):
     start = time.monotonic()
     args = parse(argv)
@@ -200,22 +206,17 @@ def run(argv=None):
         def check_connection(model, path):
             return image_login.local_source(model, path, config_only=policy == "config")
 
-        def resolve_key(model, path, *, login):
-            if policy == "config":
-                return image_login.configured(model, path, config_only=True)[1]
-            return image_login.connect(model, path, login=login and policy != "existing")
-
         def connect(model, path, *, login):
             # Called once under the runner lock. Consume the marker before any
             # journal or upload. A competing process can never start a second batch.
             if not login:
-                return resolve_key(model, path, login=False)
+                return resolve_key(model, path, policy, login=False)
             marker = root / "waiting.json"
             if not marker.is_file() or marker.is_symlink() or (root / "request.json").exists():
                 raise RuntimeError("请先核对原订单，不要重复提交。")
             if args.image and digest(args.image.read_bytes()) != spec["reference"]:
                 raise RuntimeError("参考图内容已变化，未提交。")
-            key = resolve_key(model, path, login=True)
+            key = resolve_key(model, path, policy, login=True)
             if not key:
                 reason = "指定模型的专用配置文件中没有生图凭据" if policy == "config" else "本机未找到该模型的已有生图凭据"
                 raise RuntimeError(reason + "，未发起新授权，未上传、未提交。")

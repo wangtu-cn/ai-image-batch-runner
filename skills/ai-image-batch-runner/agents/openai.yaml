@@ -1,4 +1,4 @@
 interface:
   display_name: "星途批量生图"
-  short_description: "按宣传片镜头做同款、换商品，一句话生图改图。支持电商套图、海报、免费预览和原单恢复。"
+  short_description: "保存拍法，整批上新，只补新品。支持宣传片同款、电商套图、预览和原单恢复。"
   default_prompt: "用 $ai-image-batch-runner 帮我做图。我会说明主题或附上参考图，要求明确就直接生成。"

@@ -180,7 +180,10 @@ def content(item, args, endpoint, fields):
     else:
         payload = dict(model=args.model, size=args.size, quality=args.quality, output_format=args.output_format,
                        prompt=prompt, n=1, **fields)
-    identity = [endpoint, payload, getattr(args, "image_field", None), digest(image)]
+    fingerprint = digest(image)
+    if image:
+        item.reference_digest = fingerprint
+    identity = [endpoint, payload, getattr(args, "image_field", None), fingerprint]
     signature = digest(json.dumps(identity, sort_keys=True).encode())
     return signature, payload, image
 
@@ -188,7 +191,6 @@ def content(item, args, endpoint, fields):
 def prepare(item, args, endpoint, fields):
     item.signature, _, image = content(item, args, endpoint, fields)
     if image and args.reuse_references:
-        item.reference_digest = digest(image)
         item.reference_size = len(image)
     old = item.state = load_state(journal_path(item.output))
     exists = item.output.exists()
@@ -384,7 +386,7 @@ def schedule(items, concurrency, worker):
         yield row
 
 
-def execute(args, *, on_planned=None, connect=None, started_at=None, check_connection=None):
+def execute(args, *, inspect_plan=None, on_planned=None, connect=None, started_at=None, check_connection=None):
     started = time.monotonic() if started_at is None else started_at
     if not args.preview and on_planned is None and any(
             (base / ".commerce-shot").exists() for base in (args.manifest.parent, args.out_dir.parent)):
@@ -428,7 +430,11 @@ def execute(args, *, on_planned=None, connect=None, started_at=None, check_conne
                     raise
                 item.action = "blocked"
                 item.reason = str(error)
-        counts = Counter(i.reference_digest for i in items if i.reference_digest and i.action == "submit")
+        # A catalog can bind its product index and limits to the exact inputs
+        # read above. Do this under the output locks, before login or uploads.
+        extra = inspect_plan(items) if inspect_plan else {}
+        counts = Counter(i.reference_digest for i in items
+                         if i.reference_digest and args.reuse_references and i.action == "submit")
         shared = {k for k, n in counts.items() if n > 1}
         if any(i.reference_digest in shared and i.reference_size > MAX_REFERENCE for i in items):
             raise RuntimeError("Repeated reference exceeds 8 MiB. Remove --reuse-references for multipart.")
@@ -437,6 +443,9 @@ def execute(args, *, on_planned=None, connect=None, started_at=None, check_conne
                                         for i in items if i.action == "submit")
         if args.preview:
             data = preview(args, base, items, report, shared)
+            data.update(extra)
+            if "catalog" in extra:
+                data["message"] += extra["catalog"]["message"]
             if connect is not None:
                 # Quick previews use disposable input paths and cannot be executed by plan ID.
                 data.pop("plan_id")
@@ -475,6 +484,13 @@ def execute(args, *, on_planned=None, connect=None, started_at=None, check_conne
                 continue
             # Keep a completed receipt until its replacement actually starts.
             previous = item.state
+            if not item.replace_digest:
+                # Consent may have waited for a browser. Never replace a receipt
+                # or bill again if a different writer restored a task meanwhile.
+                check_path(args.out_dir, item.output)
+                check_path(args.out_dir, journal_path(item.output))
+                if item.output.exists() or load_state(journal_path(item.output)) != previous:
+                    raise RuntimeError("Output or task changed while connecting. Check the original order.")
             item.state = new_state(item.signature, "async" if args.asynchronous else "sync")
             if previous is None and not item.replace_digest:
                 write_json(journal_path(item.output), item.state)
@@ -527,6 +543,7 @@ def execute(args, *, on_planned=None, connect=None, started_at=None, check_conne
         if args.gemini:
             summary.update(aspect_ratio=args.aspect_ratio, protocol="generateContent")
         check_path(args.out_dir, report)
+        summary.update(extra)
         write_json(report, summary)
         print(report)
     return 1 if failures else 0

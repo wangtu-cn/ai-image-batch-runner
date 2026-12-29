@@ -32,9 +32,11 @@ async function check(browser, width) {
   const page = await context.newPage();
   await page.goto(start);
   await page.click('nav a[href="../gallery/index.html"]');
+  await page.waitForURL(gallery, {waitUntil: 'load'});
   assert.equal(page.url(), gallery);
   assert.equal(await page.locator('button.card').count(), 11);
   await page.click('#promo');
+  await page.waitForURL(start, {waitUntil: 'load'});
   assert.equal(page.url(), start);
   const shots = await page.evaluate(() => window.promoShots);
   assert.deepEqual(shots.map(s => s.title), titles);

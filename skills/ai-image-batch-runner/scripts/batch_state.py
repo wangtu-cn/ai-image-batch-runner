@@ -25,10 +25,12 @@ def comparable(path):
 
 
 def check_path(root, path):
+    if root.is_symlink() or getattr(root, "is_junction", lambda: False)():
+        raise RuntimeError("Task root was redirected")
     current = root
     for part in path.relative_to(root).parts:
         current /= part
-        if current.is_symlink():
+        if current.is_symlink() or getattr(current, "is_junction", lambda: False)():
             raise RuntimeError(f"Refusing symlink: {current}")
         if current != path and current.exists() and not current.is_dir():
             raise RuntimeError(f"Parent is not a directory: {current}")

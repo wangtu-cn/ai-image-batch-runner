@@ -1,8 +1,8 @@
 {
   "files": {
-    "ADVANCED.md": "b4f0a891365fc0a4245aae11bd4874803a2550cb53fc0c83955e5fa0359634d2",
-    "SKILL.md": "10ebd2fab73b2203a10a2dce687da37f26e582dc24e85821b2e86dffe8468a74",
-    "agents/openai.yaml": "1273431b238013973564a32fde16a39334199d1be950c9c904574d409bff69e7",
+    "ADVANCED.md": "cedce6a4735a152cbfd1fb89b72bd2711e9c6dafa6c5e327e501fac33c693746",
+    "SKILL.md": "edb564a8b381f1e6fcb251897a672e2ee796a78fb3299fddde0e41611b85cade",
+    "agents/openai.yaml": "71368e2425723e540edb3059acf5b99b722db9adde0c824b3860adc6a0526777",
     "examples/campaign.tsv": "1726da8c206618afcc84e1eccb1bbd043d610d30f486db8ec4fcb8f0bd29b3d4",
     "examples/commerce/dress.json": "4a580b8688919d3c7d4e356beef51aac1af720080d316e11aceb56075878d054",
     "examples/commerce/execution.md": "fb0e0ff73c68cfc687ef70d90a0ea3f7fbde2fb0f8e31f01ec59a183addf5632",
@@ -86,10 +86,11 @@
     "scripts/async_jobs.py": "30868438005c11fd64c79baac77f4a29401257f4c4478f12a895bbf28d292228",
     "scripts/batch_preview.py": "62ca3c26f10f953578e9180a81f84117872a922d22562f4d78eef615a144c7ec",
     "scripts/batch_progress.py": "05ddcfda013d14233dea8f7ae4ebde28517106fc5c3c8d9e4649a21957f57219",
-    "scripts/batch_runner.py": "f5a056beb32e1a0d810d2426499da13b4deefef38dfb539d97a8f1df7526e3d1",
-    "scripts/batch_state.py": "878a9fae67f75cc6230817d196eae0d3b850bb3414a6b5e0488f33982246e8d6",
+    "scripts/batch_runner.py": "13daf9c99e207fd8afc072cd82e8be00a2ef18f32125b07d7d5c38271baa0b3a",
+    "scripts/batch_state.py": "85772a12919000ae9e634faa0a632e48d8e937b3064920f95347071dcbf67e01",
     "scripts/batch_timing.py": "de3451a6d6c73f6a8f31df64b18f625e9f06383439364df31241077b64c45955",
-    "scripts/checksums.json": "c4c1624f3f0c68c084f8178443eaf19e8a199227a009cfa8b5a73c98222e8082",
+    "scripts/catalog.py": "85a77819da3b288a1418d98381d61607602cb8d4b575630913beccb7ab614fcd",
+    "scripts/checksums.json": "f72dbf331f26dfaed50abf282562ecde32bcba5414d72acac892f35d7f982335",
     "scripts/commerce_delivery.py": "3b7d8416b8970f339e2b2b22a4396bedf4c926f39db9c986582e35a081aeb3d0",
     "scripts/commerce_details.py": "4ffdb7e8e4f226819c3b7952aecf16abc674213aa3ac09c65aecf78d901896e2",
     "scripts/commerce_plan.html": "7721bd55e6762090e519302cf9bd22ac1bd490581c4ff096e0ead23d10056cd4",
@@ -98,7 +99,7 @@
     "scripts/commerce_review.html": "a0ea50fea1f091961c141b009b933714031f9176004457c7364bddafc63d2ebc",
     "scripts/commerce_run.py": "159fba134c58f1768b9ef76e213c8e6c83614770c38f479a1787a39dcddd049c",
     "scripts/compose.cjs": "2ca37396e71151159013baa2c80034538569d4da72a8acfb0771bd8617f616c6",
-    "scripts/create.py": "c70a1e1118fe3ac6d0137b2925abd1d1aa64a2a9a957dfbabc53058647b124e2",
+    "scripts/create.py": "8929bd40673c7d384c2223fc5c1ff7ac21169154c0e55d8fb43fa3f139639a41",
     "scripts/creative_plan.html": "bd51fc16656fd4fa0e171052c5e287e7d0102c7b71eebfafc1d2bd3f6c30ba4a",
     "scripts/creative_plan.py": "a9cb9f08f908d83af65780c2cb33bf61f4ebb86c8693d72119cf06774307b788",
     "scripts/fusion.js": "d42cb9972c02a0d77e2f562e6837ca9e9b2221dea06e072af35e8f39dfd0e305",
@@ -114,11 +115,12 @@
     "scripts/reference_upload.py": "2ba263f6cd243d4a5a2141fe64a150d5c96a84dab93f7c4b46861f851337df33",
     "scripts/run_image_batch.py": "3eb3a6ffa26248eb7e2c911375482b28695afdf1104a40d93fff2c147b228696",
     "scripts/run_image_edit_batch.py": "382bdfaca25c68dae616679d0b31e7325d09fc4c9c6eaaf51e78e40b059e52eb",
-    "scripts/runner_info.py": "dc84daeb2d8b636c2d267c66c744a2db7b1ee900d9831b914a45f64e48d56eb8",
+    "scripts/runner_info.py": "d0375a48898c1972af04ba089565f3403274e33b0f0a9a8204c3f9fe7c33a144",
     "scripts/scene_compare.py": "f42738e82821ff2b88e19943437354c2ecb59d4d96fbc6916def439fd9c306c4",
     "scripts/studio.html": "76f6c56c8cf4c107dd170905532dfe1a195af4b3e73ea2652f6c3793cd9b23b0",
+    "scripts/styles.py": "0fcc108fd4b2722b2f7a001546f9fe04935dce31f0f62d31fd2d1ff817c4704c",
     "scripts/update.py": "97133adf78d0eeb66c50993550cff6cb7f8ccee193da0a69a89aacef4e7ecc6a",
     "scripts/welcome.py": "6582ce0b9d0256eb773feadfdddb8d7faba0bde9829158d917f1fd05886d7ee2"
   },
-  "version": "1.6.1"
+  "version": "1.7.0"
 }
