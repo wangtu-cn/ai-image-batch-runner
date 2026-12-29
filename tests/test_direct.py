@@ -133,6 +133,40 @@ class ImageDeviceTests(unittest.TestCase):
         self.assertEqual(report, json.loads((self.dest / "batch-results.json").read_bytes()))
         self.assertNotIn("first_submit_seconds", json.loads((self.dest / "resume-results.json").read_bytes()))
 
+    def test_promo_same_prompt_one_order_then_resume_without_resubmission(self):
+        self.vault[login.SUN] = self.key
+        flags = self.generate + ["--promo", "第 03 镜《潮线追光》"]
+        self.post.side_effect = [done(1)]
+        self.assertEqual(create.run(flags), 0)
+        req = self.post.call_args.args[0]
+        self.assertEqual(req.full_url, BASE + "generations/async")
+        body = json.loads(req.data)
+        original = Path(create.__file__).resolve().parents[1] / "examples/promo/prompts/car.txt"
+        self.assertEqual(body["prompt"], original.read_text(encoding="utf-8").strip())
+        self.assertEqual((body["n"], body["size"], body["quality"]), (1, "2160x3840", "max"))
+        with self.assertRaisesRegex(RuntimeError, "目录已存在"):
+            create.run(flags)
+        self.assertEqual(create.run(self.resume), 0)
+        self.post.assert_called_once()
+        self.browser.assert_not_called()
+        self.assert_private()
+
+    def test_promo_three_shots_share_one_reference(self):
+        self.vault[login.SUN] = self.key
+        self.post.side_effect = [upload(PNG), done(1), done(2), done(3)]
+        flags = ["--promo", "服装三拍", "--image", str(self.photo), "--max-uploads", "1"]
+        self.assertEqual(create.run(self.generate + flags), 0)
+        transfer, *orders = [c.args[0] for c in self.post.call_args_list]
+        self.assertEqual((transfer.full_url, transfer.data), (BASE + "uploads", PNG))
+        self.assertEqual(len(orders), 3)
+        for request in orders:
+            self.assertEqual(request.full_url, BASE + "edits/async")
+            payload = json.loads(request.data)
+            self.assertEqual((payload["size"], payload["quality"], payload["n"]), ("2400x3456", "max", 1))
+            self.assertIn("image_refs", payload)
+        self.assertEqual({p.stem for p in self.dest.glob("*.png")}, {"flatlay", "hanging", "model"})
+        self.assert_private("ref_private.first")
+
     def test_cached_or_manual_login_and_nano_never_mix(self):
         self.vault[login.SUN] = self.key
         os.environ.update(OPENAI_API_KEY="unrelated", OPENAI_BASE_URL="https://example.invalid", DYOPS_API_KEY="other")
@@ -164,6 +198,138 @@ class ImageDeviceTests(unittest.TestCase):
         self.post.assert_not_called()
         self.transport.assert_not_called()
         self.browser.assert_not_called()
+
+    def check_locally(self, *args):
+        log = io.StringIO()
+        with redirect_stdout(log):
+            self.assertEqual(create.run(["--check", *args]), 0)
+        report = json.loads(log.getvalue())
+        self.assertEqual(report["submitted"], 0)
+        self.assertIs(report["online_verified"], False)
+        self.assertNotIn(self.key, log.getvalue())
+        self.assertNotIn("plan_id", report)
+        self.assertFalse(self.dest.exists())
+        self.post.assert_not_called()
+        self.browser.assert_not_called()
+        self.transport.assert_not_called()
+        return report
+
+    def test_local_check_model_scope_and_transfers(self):
+        self.vault[login.SUN] = self.key
+        self.assertFalse(login.directory(login.SUN).exists())
+        image = ["--image", str(self.photo)]
+        for flags, count, transfers, shared in (
+            (["--promo", "第 06 镜《一束祖母绿》"], 1, 0, 0),
+            (["--promo", "06", *image], 1, 1, 0),
+            (["--promo", "香水四格", *image], 1, 1, 0),
+            (["--promo", "服装三拍", *image], 3, 1, 1),
+            (self.apparel, 4, 1, 1),
+        ):
+            with self.subTest(flags=flags):
+                report = self.check_locally("--existing-only", *flags)
+                self.assertTrue(report["has_local_credential"])
+                self.assertEqual(report["credential_source"], "device")
+                self.assertEqual((report["count"], report["reference_transfers"], report["temporary_uploads"]),
+                                 (count, transfers, shared))
+        nano = self.check_locally("--model", login.NANO, "--promo", "服装三拍", *image)
+        self.assertFalse(nano["has_local_credential"])
+        self.assertIsNone(nano["credential_source"])
+        self.assertEqual((nano["count"], nano["reference_transfers"], nano["temporary_uploads"]), (3, 3, 0))
+        self.assertFalse(login.directory(login.SUN).exists())
+        self.assertTrue(all(c.args[1] == "read" for c in self.storage.call_args_list))
+        self.assert_private()
+
+    def test_preview_and_invalid_check_do_not_touch_credentials(self):
+        args = ["--promo", "06", "--image", str(self.photo)]
+        with patch.object(login, "configured", side_effect=AssertionError("unexpected private config read")):
+            self.assertEqual(create.run(["--preview", *args]), 0)
+            info = json.loads(self.output.getvalue())
+            self.assertNotIn("credential_source", info)
+            self.assertEqual((info["reference_transfers"], info["temporary_uploads"]), (1, 0))
+            with self.assertRaisesRegex(RuntimeError, "超出限定次数"):
+                create.run(["--check", *args, "--max-uploads", "0"])
+            for invalid in (["--preview", "--existing-only"], ["--check", "--generate"],
+                            ["--check", "--out-dir", str(self.dest)], ["--resume", "--config-only"],
+                            ["--generate", "--config-only", "--existing-only", "--out-dir", str(self.dest)]):
+                with self.assertRaises(SystemExit):
+                    create.run(invalid + args)
+        self.storage.assert_not_called()
+        self.post.assert_not_called()
+        self.browser.assert_not_called()
+        self.assertFalse(self.dest.exists())
+
+    def test_file_only_ignores_environment_and_vault_even_on_resume(self):
+        other = login.PREFIX[login.SUN] + "2" * 64
+        os.environ[provider_config.XINGTU_KEY] = other
+        self.vault[login.SUN] = other
+        flags = ["--config-only", "--promo", "06", "--image", str(self.photo), "--max-uploads", "1"]
+        missing = self.check_locally(*flags)
+        self.assertFalse(missing["has_local_credential"])
+        self.assertEqual(self.check_locally("--prompt", "广告")["credential_source"], "environment")
+        with patch.object(login, "read_private_config", return_value={provider_config.XINGTU_KEY: self.key}):
+            self.assertEqual(self.check_locally(*flags)["credential_source"], "config_file")
+            self.post.side_effect = TimeoutError()
+            self.assertEqual(create.run(self.generate + flags), 1)
+        self.assertEqual(self.post.call_count, 1)
+        with self.assertRaisesRegex(RuntimeError, "原订单"):
+            create.run(self.resume)
+        self.post.assert_called_once()
+        with patch.object(login, "read_private_config", return_value={provider_config.XINGTU_KEY: self.key}):
+            self.post.side_effect = [done(1)]
+            self.assertEqual(create.run(self.resume), 0)
+        original, lookup = [c.args[0] for c in self.post.call_args_list]
+        self.assertEqual(original.full_url, BASE + "edits/async")
+        self.assertEqual((lookup.get_method(), lookup.full_url), ("GET", BASE + "jobs/lookup"))
+        for req in (original, lookup):
+            self.assertEqual(req.get_header("Authorization"), "Bearer " + self.key)
+        self.assertEqual(original.get_header("Idempotency-key"), lookup.get_header("Idempotency-key"))
+        self.browser.assert_not_called()
+        self.transport.assert_not_called()
+        self.storage.assert_not_called()
+        self.assert_private(other)
+
+    def test_invalid_local_credential_is_not_an_upload_or_browser_fallback(self):
+        other_model = login.PREFIX[login.NANO] + "a" * 64
+        flags = ["--promo", "06", "--image", str(self.photo), "--max-uploads", "1"]
+        self.vault[login.SUN] = self.key
+        for i, value in enumerate(("  ", "broken\tvalue", other_model, login.PREFIX[login.SUN] + "short")):
+            dest = self.home / f"invalid-{i}"
+            with self.subTest(i=i), patch.object(login, "read_private_config", return_value={login.XINGTU_KEY: value}):
+                for mode in (["--check", "--config-only"], ["--generate", "--out-dir", str(dest), "--config-only"]):
+                    with self.assertRaisesRegex(RuntimeError, "本机生图凭据格式异常") as failed:
+                        create.run(mode + flags)
+                    self.assertNotIn(value, str(failed.exception))
+                self.assertFalse((dest / "request.json").exists())
+        with patch.dict(os.environ, {login.XINGTU_KEY: other_model}):
+            with self.assertRaisesRegex(RuntimeError, "模型不匹配"):
+                create.run(["--check", *flags])
+        self.storage.assert_not_called()
+        self.vault[login.SUN] = other_model
+        with self.assertRaisesRegex(RuntimeError, "模型不匹配") as failed:
+            create.run(["--check", *flags])
+        self.assertNotIn("短码", str(failed.exception))
+        self.post.assert_not_called()
+        self.browser.assert_not_called()
+        self.transport.assert_not_called()
+        self.assert_private(other_model)
+
+    def test_restricted_generate_stops_on_missing_key_and_cannot_relax_on_retry(self):
+        os.environ["OPENAI_API_KEY"] = "unrelated"
+        args = self.generate + ["--promo", "服装三拍", "--image", str(self.photo)]
+        with self.assertRaisesRegex(RuntimeError, "未上传、未提交"):
+            create.run(args + ["--existing-only"])
+        with self.assertRaisesRegex(RuntimeError, "目录已存在"):
+            create.run(args)
+        self.vault[login.SUN] = self.key
+        with self.assertRaisesRegex(RuntimeError, "未上传、未提交"):
+            create.run(["--generate", "--config-only", "--promo", "06", "--out-dir", str(self.home / "file-only")])
+        self.post.assert_not_called()
+        self.post.side_effect = [upload(PNG), done(1), done(2), done(3)]
+        self.assertEqual(create.run(args + ["--existing-only"]), 0)
+        self.assertEqual(self.post.call_count, 4)
+        self.transport.assert_not_called()
+        self.browser.assert_not_called()
+        self.assert_private("unrelated")
 
     def test_bad_input_or_task_mode_cannot_authorize(self):
         for flags in ([], ["--prompt", "a"], self.generate + ["--apparel"], self.generate + self.apparel + ["--prompt", "extra"],

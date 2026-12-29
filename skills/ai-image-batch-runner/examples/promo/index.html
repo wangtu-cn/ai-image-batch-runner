@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'self' file: 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>星途影集 · 宣传片同款</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ground:#101212;--ink:#fcf7eb;--gray:#b6b9b7;--gold:#ffda8d;--rule:#ffffff24;--serif:"Songti SC","Noto Serif CJK SC",SimSun,serif}
+body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.65 "PingFang SC","Microsoft YaHei",sans-serif}
+body:has(dialog[open]){overflow:hidden}
+main{width:min(1240px,93%);margin:auto}
+h1,h2,h3,p,pre{margin:0}
+a,button{color:inherit;font:inherit;cursor:pointer;text-underline-offset:5px}
+button{border:none;background:none;padding:0}
+a:hover,button:hover{color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+header,nav,.brand,.intro,.caption,footer,.controls,.actions,.edit-head{display:flex;align-items:center;gap:14px}
+header,.intro,footer,.edit-head{justify-content:space-between}
+header{border-bottom:1px solid var(--rule);padding:16px 0}
+.brand{font-size:20px;letter-spacing:.14em;font-weight:600;gap:10px}
+.brand svg{width:29px;fill:var(--gold)}
+nav{gap:26px}
+nav a,.controls button{white-space:nowrap;line-height:44px;font-size:14px;text-decoration:none}
+.intro{margin:26px 0 22px;align-items:flex-end}
+h1,h2{font:600 clamp(34px,3.8vw,52px)/1.2 var(--serif)}
+h1 i{font:italic 400 1.1em Georgia,serif;letter-spacing:-.04em;color:var(--gold);margin-right:.36em}
+h2{font-size:clamp(26px,3vw,36px)}
+.small,footer{font-size:14px;color:var(--gray)}
+.intro p{margin-top:9px}
+.mono,.num{font:500 13px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.1em;color:var(--gold)}
+.reel{display:flex;align-items:center;gap:14px;white-space:nowrap}
+.reel:after{content:"";height:17px;width:90px;background:repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 10px) 0 0/100% 4px repeat-x,
+ repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 10px) 0 100%/100% 4px repeat-x}
+#shots{display:flex;flex-wrap:wrap;gap:26px 16px}
+/* Four frames per row. Share its width in proportion to each frame's aspect ratio. */
+.shot{flex:1 0 0;min-width:calc(20% - 8px);text-align:left;align-self:start}
+.shot img,.samples img{display:block;width:100%;border-radius:8px;background:#1f2222}
+.shot img{height:auto;object-fit:contain}
+.shot:hover img{outline:2px solid var(--gold);outline-offset:3px}
+.caption{margin-top:11px;gap:10px}
+.num{font-size:16px;letter-spacing:.03em}
+.caption b{font-size:17px;font-weight:550}
+.caption:after{content:"↗";margin-left:auto;color:var(--gray)}
+.shot:hover .caption:after{color:var(--gold)}
+#edits{margin:40px 0 26px;padding-top:32px;border-top:1px solid var(--rule)}
+#edits>p{margin-top:8px}
+.pair{display:grid;grid-template-columns:3fr 2fr;gap:4%;margin-top:22px}
+article{min-width:0}
+.samples{display:flex;gap:8px;margin-bottom:16px}
+.samples img{flex:1;min-width:0;aspect-ratio:25/36;object-fit:contain}
+.edit-head{margin-bottom:10px}
+h3{font-size:20px;font-weight:550}
+footer{padding:18px 0 28px;border-top:1px solid var(--rule);flex-wrap:wrap}
+footer a{color:var(--gold)}
+dialog{background:#181a1a;color:var(--ink);width:min(1320px,96vw);max-width:100%;max-height:95vh;max-height:95dvh;padding:0;border:none;border-radius:12px;overscroll-behavior:contain}
+dialog::backdrop{background:#050606ed}
+.controls{position:sticky;top:0;background:#181a1a;padding:6px 20px;z-index:1;gap:10px;border-bottom:1px solid var(--rule)}
+.controls button{padding:0 10px}
+#counter{margin-right:auto;white-space:nowrap}
+.detail{display:grid;grid-template-columns:55% minmax(0,1fr)}
+#view{display:flex;align-items:center;justify-content:center;cursor:zoom-in;background:#080909}
+#art{width:100%;height:80vh;display:block;object-fit:contain}
+aside{padding:clamp(18px,2.4vw,36px);max-height:80vh;overflow:auto;overflow-wrap:anywhere}
+#title{margin:7px 0 10px}
+#spec{margin-bottom:14px;font-size:13px}
+#method{margin-bottom:20px}
+.actions{flex-wrap:wrap;gap:10px}
+.copy{display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1.45;min-height:44px;padding:8px 18px;border:1px solid var(--rule);border-radius:28px;white-space:nowrap}
+.copy:hover{border-color:var(--gold)}
+.primary{color:var(--ground);background:var(--ink);font-weight:600}
+.primary:hover{color:var(--ground);background:var(--gold)}
+[role=status]{color:var(--gold);font-size:14px;scroll-margin-top:120px}
+[role=status]:not(:empty){margin-top:10px}
+#billing{margin:12px 0;font-size:13px}
+#instruction,#transfer{border-left:2px solid var(--gold);padding-left:12px;font-size:14px}
+#swap{margin-top:14px}
+#swap .copy,#transfer{margin-top:10px}
+summary{cursor:pointer;color:var(--gold);font-size:14px;padding-block:11px}
+aside h3{margin:14px 0 10px;padding-top:16px;border-top:1px solid var(--rule);font-size:17px}
+pre{white-space:pre-wrap;font:inherit;color:#dddcd6;line-height:1.85}
+pre,p{user-select:text;-webkit-user-select:text}
+@media(max-width:900px){
+ .detail{display:block}
+ aside{max-height:none;overflow:visible}
+ #art{height:auto;max-height:48vh;max-height:48dvh}
+ .reel:after{display:none}
+ .caption{gap:7px}
+ .caption b{font-size:15px}
+ .caption:after{display:none}
+ .copy{padding-inline:13px}
+}
+@media(max-width:740px){
+ header{padding:7px 0}
+ nav{gap:14px}
+ .brand{font-size:16px;gap:6px}
+ .brand svg{width:24px}
+ nav a,.small,footer{font-size:13px}
+ .intro{margin:18px 0;display:block}
+ .reel{display:none}
+ #shots{gap:18px 10px}
+ .shot{min-width:33%}
+ .caption{margin-top:7px;line-height:1.4;align-items:baseline}
+ .num{font-size:14px}
+ #edits{margin-top:26px;padding-top:24px}
+ .pair{display:block}
+ article+article{margin-top:26px}
+ .samples{margin-bottom:12px}
+ h3{font-size:18px}
+ dialog{width:100%;max-height:100vh;max-height:100dvh;border-radius:0}
+ .controls{padding:4px 12px;gap:2px}
+ .controls button{padding:0 8px}
+}
+@media(max-width:380px){
+ .brand{letter-spacing:.05em}
+ nav{gap:10px}
+ h1{font-size:29px}
+ .caption b,.controls button,.copy{font-size:13px}
+ .controls button,.copy{padding-inline:8px}
+ #spec{font-size:12px}
+}
+</style>
+</head>
+<body>
+<main id="top">
+<header>
+ <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 0C20 13 23 16 36 18C23 20 20 23 18 36C16 23 13 20 0 18C13 16 16 13 18 0Z"/><circle cx="29" cy="6" r="3"/></svg>星途影集</div>
+ <nav><a href="#edits">商品改图 ↓</a><a href="../gallery/index.html">作品选 · 11 张 →</a></nav>
+</header>
+<div class="intro">
+ <div><h1><i>Sunburst</i>宣传片同款</h1>
+ <p class="small">点开镜头看大图和实测提示词。离线浏览、复制免费，发送生成指令后按账户计费。</p></div>
+ <span class="reel mono">01 — 12</span>
+</div>
+<section id="shots" aria-label="宣传片 12 个镜头"></section>
+<section id="edits" aria-labelledby="edit-title">
+ <h2 id="edit-title">用自己的商品改图</h2>
+ <p class="small">选一种拍法，复制指令后把商品原图一起发给 Codex。请使用有权上传的原图，别把画册预览当作商品原图。</p>
+ <div class="pair">
+  <article>
+   <div class="samples">
+    <img alt="格纹裙平铺" src="../gallery/previews/09-flatlay.jpg">
+    <img alt="格纹裙挂拍" src="../gallery/previews/10-hanging.jpg">
+    <img alt="格纹裙模特上身" src="../gallery/previews/11-model.jpg">
+   </div>
+   <div class="edit-head"><h3>服装三拍 · 3 张</h3><button class="copy" data-copy="dress">复制服装指令</button></div>
+   <p class="small" id="dress">用星途 AI，按宣传片服装三拍，给我附的服装原图做平铺、挂拍、成年模特上身各一张，共 3 张。Sunburst max，2400×3456，按账户计费。</p>
+   <div role="status"></div>
+  </article>
+  <article>
+   <div class="samples">
+    <img alt="香水原片" src="../gallery/previews/01-tide.jpg">
+    <img alt="同瓶香水的四种场景" src="../gallery/previews/05-campaign.jpg">
+   </div>
+   <div class="edit-head"><h3>香水四格 · 1 张</h3><button class="copy" data-copy="perfume">复制香水指令</button></div>
+   <p class="small" id="perfume">用星途 AI，按宣传片香水四格，为我附的商品换四种场景，排成一张四宫格。Sunburst max，2400×3456，按账户计费。</p>
+   <div role="status"></div>
+  </article>
+ </div>
+</section>
+<footer><a href="../gallery/index.html">到作品选对照格纹裙和香水的原图与成片 →</a><a href="#top">回到顶部 ↑</a></footer>
+</main>
+<dialog id="panel" aria-labelledby="title">
+ <div class="controls">
+  <span class="mono" id="counter"></span>
+  <button id="prev">← 上一镜</button><button id="next">下一镜 →</button><button id="close" autofocus>关闭 ×</button>
+ </div>
+ <div class="detail">
+  <a id="view" target="_blank" rel="noopener" aria-label="在新标签页查看大图"><img id="art" alt=""></a>
+  <aside>
+   <div class="mono" id="category"></div><h2 id="title"></h2>
+   <p id="spec" class="small"></p><p id="method"></p>
+   <div class="actions">
+    <button class="copy primary" data-copy="instruction">复制同款指令</button>
+    <button class="copy" data-copy="prompt">复制原提示词</button>
+   </div>
+   <div role="status"></div>
+   <p id="billing" class="small">复制不会提交或上传。发给 Codex 生成时按账户计费，成图不保证逐像素一致。</p>
+   <p id="instruction"></p>
+   <details id="swap"><summary>换成自己的商品</summary>
+    <div class="small">把有权上传的商品原图和这条指令一起发给 Codex，注明不能改动的细节。只想看方案时，请单独说“先看提示词和费用，暂不上传或生成”。</div>
+    <button class="copy" data-copy="transfer">复制换商品指令</button>
+    <div role="status"></div>
+    <p id="transfer"></p>
+   </details>
+   <h3>实测原提示词</h3><pre id="prompt"></pre>
+  </aside>
+ </div>
+</dialog>
+<script src="shots.js"></script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const shots=window.promoShots;
+const panel=el('panel');
+let active=0,copyRequest=0;
+function clearStatus(container){
+ for(const note of container.querySelectorAll('[role=status]'))note.textContent='';
+}
+function select(index){
+ active=(index+shots.length)%shots.length;
+ const shot=shots[active];
+ el('counter').textContent=shot.id+' / '+shots.length;
+ el('art').src=el('view').href=shot.preview;
+ el('art').alt=shot.title;
+ el('spec').textContent=shot.model+' · '+shot.quality+' · '+shot.size.replace('x',' × ')+' px';
+ for(const key of ['category','title','method','instruction','transfer','prompt'])el(key).textContent=shot[key];
+ el('swap').open=false;
+ ++copyRequest;
+ clearStatus(panel);
+ if(!panel.open)panel.showModal();
+ panel.scrollTop=0;
+ panel.querySelector('aside').scrollTop=0;
+}
+if(!Array.isArray(shots)||shots.length!==12){
+ el('shots').textContent='镜头清单不完整，请解压完整安装包后重新打开画册。';
+}else shots.forEach((shot,index)=>{
+ const button=document.createElement('button');
+ const [width,height]=shot.size.split('x').map(Number);
+ button.className='shot';
+ button.style.flexGrow=100*width/height;
+ button.setAttribute('aria-haspopup','dialog');
+ const image=document.createElement('img');
+ image.width=width;
+ image.height=height;
+ image.alt='';
+ image.src=shot.preview;
+ const caption=document.createElement('span');
+ caption.className='caption';
+ const number=document.createElement('span'),name=document.createElement('b');
+ number.className='num';
+ number.textContent=shot.id;
+ name.textContent=shot.title;
+ caption.append(number,name);
+ button.append(image,caption);
+ button.onclick=()=>select(index);
+ el('shots').append(button);
+});
+el('prev').onclick=()=>select(active-1);
+el('next').onclick=()=>select(active+1);
+el('close').onclick=()=>panel.close();
+panel.onclose=()=>{++copyRequest};
+panel.onkeydown=event=>{
+ if(event.key==='ArrowLeft')select(active-1);
+ if(event.key==='ArrowRight')select(active+1);
+};
+for(const button of document.querySelectorAll('[data-copy]'))button.onclick=async()=>{
+ const target=el(button.dataset.copy);
+ const note=button.closest('details,aside,article').querySelector('[role=status]');
+ const request=++copyRequest;
+ clearStatus(button.closest('aside,article'));
+ try{
+  await navigator.clipboard.writeText(target.textContent);
+  if(request===copyRequest)note.textContent=button.dataset.copy==='prompt'?'已复制原提示词。':'已复制指令，尚未提交。';
+ }catch{
+  if(request!==copyRequest)return;
+  const selection=window.getSelection(),range=document.createRange();
+  range.selectNodeContents(target);
+  selection.removeAllRanges();
+  selection.addRange(range);
+  note.textContent='已选中文字，请手动复制。';
+  note.scrollIntoView({block:'start'});
+ }
+};
+</script>
+</body>
+</html>

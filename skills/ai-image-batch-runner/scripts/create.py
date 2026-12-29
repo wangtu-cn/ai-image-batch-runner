@@ -36,7 +36,13 @@ def parse(argv):
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--generate", action="store_true", help="Submit this explicit image request")
     mode.add_argument("--preview", action="store_true", help="Offline only, no login or uploads")
+    mode.add_argument("--check", action="store_true", help="Plan and check the local credential source only, no API call")
     mode.add_argument("--resume", action="store_true", help="Reconcile existing orders without resubmitting")
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--existing-only", dest="connection", action="store_const", const="existing",
+                       help="Use an existing model connection only, never start browser authorization")
+    scope.add_argument("--config-only", dest="connection", action="store_const", const="config",
+                       help="Use only the selected model's dedicated local config file, no environment or vault fallback")
     parser.add_argument("--out-dir", type=Path)
     parser.add_argument("--model", choices=image_login.PREFIX)
     parser.add_argument("--size")
@@ -45,16 +51,24 @@ def parse(argv):
     parser.add_argument("--image", type=Path)
     parser.add_argument("--max-uploads", type=int, help="Stop before login if the reference transfer count exceeds this limit")
     parser.add_argument("--apparel", action="store_true", help="One flatlay, hanging, adult model and lifestyle shot")
-    parser.add_argument("--brief", help="Visible product details and styling for the apparel set")
+    parser.add_argument("--promo", action="append", help="One film shot (01–12), 服装三拍 or 香水四格")
+    parser.add_argument("--brief", help="Describe the new subject for --promo or the garment for --apparel")
     parser.add_argument("--prompt", action="append", help="One prompt per requested image")
     args = parser.parse_args(argv)
+    if args.connection and not (args.check or args.generate):
+        parser.error("本机连接限制只用于 --check 或 --generate。")
+    if args.check:
+        if args.out_dir:
+            parser.error("--check 只核对本机配置和新任务参数，不使用任务目录。")
+        args.preview = True
     if not args.preview and not args.out_dir:
         parser.error("请指定本次任务目录 --out-dir")
     if args.resume:
         if args.max_uploads is not None or any(v for k, v in vars(args).items() if k not in ("out_dir", "resume")):
             parser.error("恢复只使用原任务目录。")
         return args
-    if bool(args.prompt) == args.apparel or (args.apparel and not args.image) or (args.brief and not args.apparel):
+    if args.promo is None and (bool(args.prompt) == args.apparel or (args.apparel and not args.image)
+                               or (args.brief is not None and not args.apparel)):
         parser.error("服装套图使用 --apparel --image，可附加 --brief。其他任务每张用一个 --prompt。")
     args.model = args.model or image_login.SUN
     if args.model == image_login.SUN:
@@ -68,6 +82,9 @@ def parse(argv):
         parser.error("尺寸和服装描述不能为空。")
     if args.image:
         args.image = local_input(args.image, EXTENSIONS)
+    if args.promo is not None:
+        import promo
+        promo.configure(args)
     return args
 
 
@@ -96,8 +113,11 @@ def reusable(data, fmt):
 def prepare(args, root):
     nano = args.model == image_login.NANO
     ext = "jpg" if nano else "png"
-    shots = ([(name, IDENTITY + scene + (args.brief or "")) for name, scene in SHOTS.items()]
-             if args.apparel else [(f"image-{i:02d}", text) for i, text in enumerate(args.prompt, 1)])
+    if args.apparel:
+        names = ("flatlay", "hanging", "model") if args.promo else SHOTS
+        shots = [(name, IDENTITY + SHOTS[name] + (args.brief or "")) for name in names]
+    else:
+        shots = [(f"image-{i:02d}", text) for i, text in enumerate(args.prompt, 1)]
     rows = []
     for name, text in shots:
         validate_fields({"prompt": text}, ["prompt"])
@@ -117,6 +137,9 @@ def prepare(args, root):
     spec = dict(model=args.model, edit=bool(args.image), size=args.size, quality=args.quality,
                 ratio=args.aspect_ratio or ("2:3" if nano and args.apparel else None),
                 reuse=reuse, reference=reference)
+    if args.connection:
+        # Bind the restriction to both waiting and accepted orders.
+        spec["connection"] = args.connection
     files = {name + ".txt": text.encode() for name, text in shots}
     files["images.tsv"] = ("\n".join(rows) + "\n").encode()
     if not args.preview:
@@ -150,6 +173,7 @@ def run(argv=None):
                 raise RuntimeError("上次停在连接步骤，未提交生图。用户要求继续生成时可按原参数执行。")
             spec = json.loads((root / "request.json").read_text(encoding="utf-8"))
             if (not isinstance(spec, dict) or spec.get("model") not in image_login.PREFIX
+                    or spec.get("connection") not in (None, "existing", "config")
                     or not all(type(spec.get(k)) is bool for k in ("edit", "reuse"))
                     or not all(spec.get(k) is None or isinstance(spec[k], str) for k in ("size", "quality", "ratio"))):
                 raise RuntimeError("任务参数不完整，请核对原目录。")
@@ -171,22 +195,36 @@ def run(argv=None):
             flags.extend(["--resume", "--results", "resume-results.json"])
         options = batch_runner.parse_args(spec["edit"], flags)
 
+        policy = spec.get("connection")
+
+        def check_connection(model, path):
+            return image_login.local_source(model, path, config_only=policy == "config")
+
+        def resolve_key(model, path, *, login):
+            if policy == "config":
+                return image_login.configured(model, path, config_only=True)[1]
+            return image_login.connect(model, path, login=login and policy != "existing")
+
         def connect(model, path, *, login):
             # Called once under the runner lock. Consume the marker before any
             # journal or upload. A competing process can never start a second batch.
             if not login:
-                return image_login.connect(model, path, login=False)
+                return resolve_key(model, path, login=False)
             marker = root / "waiting.json"
             if not marker.is_file() or marker.is_symlink() or (root / "request.json").exists():
                 raise RuntimeError("请先核对原订单，不要重复提交。")
             if args.image and digest(args.image.read_bytes()) != spec["reference"]:
                 raise RuntimeError("参考图内容已变化，未提交。")
-            key = image_login.connect(model, path)
+            key = resolve_key(model, path, login=True)
+            if not key:
+                reason = "指定模型的专用配置文件中没有生图凭据" if policy == "config" else "本机未找到该模型的已有生图凭据"
+                raise RuntimeError(reason + "，未发起新授权，未上传、未提交。")
             write_atomic(root / "request.json", json.dumps(spec, sort_keys=True).encode(), force=False)
             marker.unlink()
             return key
 
-        return batch_runner.execute(options, connect=connect, started_at=start)
+        return batch_runner.execute(options, connect=connect, started_at=start,
+                                    check_connection=check_connection if args.check else None)
 
 
 if __name__ == "__main__":

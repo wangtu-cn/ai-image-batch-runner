@@ -79,6 +79,7 @@ pre{white-space:pre-wrap;font:14px/1.95 system-ui;overflow-wrap:anywhere;color:#
  footer{font-size:12px}.overline{font-size:11px}
 }
 .intro{display:flex;justify-content:space-between;color:var(--gray);margin:-5px 0 16px;font-size:14px}
+.intro div{display:flex;gap:18px}
 .intro a,#pack summary{color:var(--gold)}
 #pack p{margin-top:12px;color:var(--gray);max-width:76ch}
 [hidden]{display:none!important}
@@ -109,7 +110,7 @@ nav{flex-wrap:wrap}
 <main>
 <header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 0C20 13 23 16 36 18C23 20 20 23 18 36C16 23 13 20 0 18C13 16 16 13 18 0Z"/><circle cx="29" cy="6" r="3"/></svg>星途影集</div><span class="small">gpt-image-2.6-sunburst　·　max</span></header>
 <div class="bar"><h1><span>Sunburst</span>　作品选</h1><nav aria-label="分类"><button data-group="all" aria-pressed="true">全部</button><button data-group="dress">服装</button><button data-group="brand">商业</button><button data-group="film">人物</button><button data-group="art">图文</button></nav></div>
-<div class="intro"><span>11 张实测作品　·　离线预览</span><a href="#pack" id="hd">高清原图包 ↓</a></div>
+<div class="intro"><span>11 张实测作品　·　离线预览</span><div><a href="../promo/index.html" id="promo" hidden>宣传片同款 · 12 镜</a><a href="#pack" id="hd">高清原图包 ↓</a></div></div>
 <section id="feature" aria-label="服装专题">
 <div class="feature-head"><div><div class="overline">服装专题　 /　 09 — 11</div>
 <h2>同一条格纹裙，三种拍法</h2>
@@ -326,6 +327,7 @@ const items=JSON.parse(document.getElementById("catalog").textContent);
 const el=id=>document.getElementById(id),panel=el('panel'),all=el('works');
 let group='all',active,refShown;
 const hd=false;
+el('promo').hidden=hd;
 const reference={id:'tartan-dress',title:'格纹裙参考图',chest:[50,30,2.35],bow:[61,54,2.05]};
 const isDress=item=>item.group==='dress';
 const path=item=>item===reference?'tartan-dress.webp':hd?'images/'+item.id+'.png':'previews/'+item.id+'.jpg';

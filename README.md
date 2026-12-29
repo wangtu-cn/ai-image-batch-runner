@@ -1,4 +1,4 @@
-# 星途批量生图 · AI Image Batch Runner v1.6.0
+# 星途批量生图 · AI Image Batch Runner v1.6.1
 
 [官网安装与升级](https://image.xingtudeep.cloud/skill/) · [安装指南与文件校验](https://image.xingtudeep.cloud/install.md)
 
@@ -8,6 +8,8 @@
 |---|---|
 | 「做一套服装电商图」并附一张原图 | 直接做平铺、挂拍、成年模特上身、生活场景各一张，默认 Sunburst，2048×3072、high、PNG |
 | 「先试一张挂拍」 | 只做这一张 |
+| 「按刚才的方案做一张，只用已有连接，原图最多传一次」 | 直接按限定范围执行。缺少对应模型的连接就停止，不弹出新的授权页 |
+| 「帮我查本机能不能用这个模型，做这套要传几次原图，先不生成」 | 只核对本机凭据来源、出图张数和传图次数，不联网验证账户或额度 |
 | 「做一张 Nano Banana 3 的 4K 竖版春茶海报，2:3」 | 用指定模型和画幅做一张 JPEG |
 | 「先看提示词和价格」「先不上传」 | 只提供建议或本机预览，不启动网页登录或生成 |
 | 「刚才断了，帮我找回来」 | 先查原单和本地记录，不重新生成 |
@@ -15,6 +17,26 @@
 **计费与管理**　授权本身免费。实际生图、改图按星途账户价格结算，改图会上传指定参考图。同模型的设备连接有效期为 90 天。在[星途密钥管理](https://www.xingtudeep.cloud/keys)按设备和短码可调整额度、停用或删除。额度用完后暂停新单，单笔和在途任务可能超额。授权不会复用 dyops 的凭据。撤销可阻止新的模型调用，已受理的订单仍需核对结果和账单。
 
 [Skill 使用方法](skills/ai-image-batch-runner/SKILL.md) · [进阶指南和旧任务恢复](skills/ai-image-batch-runner/ADVANCED.md) · [GitHub 历史版本](https://github.com/wangtu-cn/ai-image-batch-runner/releases)
+
+## 把宣传片里的镜头换成你的创意
+
+先对 Codex 说「打开星途宣传片画册」。也可在安装目录打开 `examples/promo/index.html`。点一张图就能看大图、复制同款指令、换商品指令或原提示词。离线查看和复制免费。将生成指令发给 Codex 后按账户计费，使用自己的商品图时会上传这张原图。
+
+| 想看到的效果 | 可以直接说 |
+|---|---|
+| 免费看改图案例 | 香水四格和服装三拍各出几张？先给我看案例 |
+| 先看汽车广告 | 只看宣传片第 03 镜的提示词和规格，不生成 |
+| 珠宝同款 | 按宣传片《一束祖母绿》原提示词做一张同款 |
+| 换成我的产品 | 参考宣传片第 06 镜的布光，给我附的红宝石项链做一张，别加字 |
+| 换主题 | 用宣传片《柠檬海港》的微缩手法，做一张云南咖啡庄园广告，画面不要文字 |
+| 三张独立商品照 | 按宣传片服装三拍，给这件风衣做平铺、挂拍、模特上身各一张 |
+| 一张四宫格 | 按宣传片香水四格，保留我附的瓶子，换四个场景排成一张图 |
+
+| 03 · 潮线追光 | 06 · 一束祖母绿 | 08 · 天光之庭 | 11 · 纸鹤入云 |
+|---|---|---|---|
+| ![汽车](skills/ai-image-batch-runner/examples/promo/previews/03.webp) | ![珠宝](skills/ai-image-batch-runner/examples/promo/previews/06.webp) | ![建筑](skills/ai-image-batch-runner/examples/promo/previews/08.webp) | ![纸雕](skills/ai-image-batch-runner/examples/promo/previews/11.webp) |
+
+宣传片 12 镜按片中顺序独立编号，与原画册文件名分开。明确做同款时沿用 Sunburst max，以上四镜 2160×3840，其余 2400×3456。未指定其他要求时，开场每个镜头只出一张。画册以预览图展示实测作品，相同的提示词不能保证每次得到相同的图。普通文生图和四张服装套图仍沿用原有默认设置。
 
 ## 说一句需求，先看创意稿
 
@@ -170,7 +192,7 @@ python3 -B scripts/scene_compare.py --scene poster --prepare /path/to/workspace/
 
 把这句话发给 Codex。安装时只需从星途官网获取一个完整的 ZIP 文件。
 
-> 请按 https://image.xingtudeep.cloud/install.md 安装或升级星途 AI 批量生图 Skill 至 v1.6.0，保留原配置和作品，装好后自检，先不生图。
+> 请按 https://image.xingtudeep.cloud/install.md 安装或升级星途 AI 批量生图 Skill 至官网正式版，保留原配置和作品，装好后自检，先不生图。
 
 安装后重新加载 Skill。若新版功能没有出现，请让 Codex 从当前加载的目录运行 `python3 -B scripts/runner_info.py --project .`，核对实际版本和其他同名安装。优先明确指定可信目录，保留旧版直至确认无误。要试试自己的商品，附上原图后直接说。
 

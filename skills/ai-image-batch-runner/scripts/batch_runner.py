@@ -384,7 +384,7 @@ def schedule(items, concurrency, worker):
         yield row
 
 
-def execute(args, *, on_planned=None, connect=None, started_at=None):
+def execute(args, *, on_planned=None, connect=None, started_at=None, check_connection=None):
     started = time.monotonic() if started_at is None else started_at
     if not args.preview and on_planned is None and any(
             (base / ".commerce-shot").exists() for base in (args.manifest.parent, args.out_dir.parent)):
@@ -432,11 +432,21 @@ def execute(args, *, on_planned=None, connect=None, started_at=None):
         shared = {k for k, n in counts.items() if n > 1}
         if any(i.reference_digest in shared and i.reference_size > MAX_REFERENCE for i in items):
             raise RuntimeError("Repeated reference exceeds 8 MiB. Remove --reuse-references for multipart.")
+        if connect is not None:
+            uploads = len(shared) + sum(bool(i.reference) and i.reference_digest not in shared
+                                        for i in items if i.action == "submit")
         if args.preview:
             data = preview(args, base, items, report, shared)
             if connect is not None:
                 # Quick previews use disposable input paths and cannot be executed by plan ID.
                 data.pop("plan_id")
+                data["reference_transfers"] = uploads
+                if uploads:
+                    data["message"] += f"正式执行时原图传输 {uploads} 次。"
+                if check_connection is not None:
+                    source = check_connection(args.model, args.env_file)
+                    data.update(credential_source=source, has_local_credential=bool(source), online_verified=False)
+                    data["message"] += ("已找到本机生图凭据，未联网验证有效性。" if source else "本机未找到符合条件的生图凭据。")
                 for row in data["items"]:
                     row.pop("signature")
             print(json.dumps(data, ensure_ascii=getattr(sys.stdout, "encoding", None) != "utf-8", indent=2))
@@ -452,8 +462,6 @@ def execute(args, *, on_planned=None, connect=None, started_at=None):
             args.direct_start = started
             pending = sum(i.action == "submit" for i in items)
             if pending:
-                uploads = len(shared) + sum(bool(i.reference) and i.reference_digest not in shared
-                                            for i in items if i.action == "submit")
                 note = f"，原片传输 {uploads} 次" if uploads else ""
                 print(f"准备生成 {pending} 张 · {args.model} · {args.size} · {args.quality or args.aspect_ratio}{note}，按星途账户计费。", flush=True)
             if pending or any(i.action == "recover" for i in items):

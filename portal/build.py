@@ -9,9 +9,9 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent / "skills/ai-image-batch-runner"
-VERSION = "1.6.0"
+VERSION = "1.6.1"
 NAME = f"ai-image-batch-runner-v{VERSION}.zip"
-SHA = "0565ec7dce6c97b767536804c4790bef4dd6104af53ad42a628b966fab8f49df"
+SHA = "aa9cd0aec2383f8a6b5d8b7fff577a87b2f9d40d76630da838a634fc75fd8c36"
 MIRROR = "https://xt-web-sh-59bc75ec-1300704296.cos.ap-shanghai.myqcloud.com"
 HOME = "https://image.xingtudeep.cloud"
 

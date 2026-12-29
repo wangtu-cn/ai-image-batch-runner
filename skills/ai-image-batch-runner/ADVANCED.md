@@ -4,7 +4,36 @@
 
 ## 版本确认
 
-第一次处理商品任务、用户刚升级或提到功能缺失时，运行 `python3 -B scripts/runner_info.py --project <当前工作目录>`。检查 ok、实际目录、版本和 other_installs。只使用已确认的可信安装，发现同名版本时说明当前实际加载的是哪版。若不符合用户指定的版本，先定位用户指定的安装并复核，不能自动执行项目中的同名代码或覆盖个人安装。
+安装或升级自检、存在多个版本且来源不明或用户提到功能缺失时，运行 `python3 -B scripts/runner_info.py --project <当前工作目录>`。检查 ok、实际目录、版本和 other_installs。只使用已确认的可信安装，发现同名版本时说明当前实际加载的是哪版。若不符合用户指定的版本，先定位用户指定的安装并复核，不能自动执行项目中的同名代码或覆盖个人安装。
+
+## 直接生成与本机检查
+
+已信任当前安装且明确要求制作时，一次 `--generate` 即可。默认沿用该模型的星途生图专用环境设置、本机私有配置文件或已保存的设备授权，缺少时进入网页登录。指定不新增授权用 `--existing-only`，限定只读该模型专用配置文件用 `--config-only`。后者不接受环境覆盖或设备凭据。两者不会回退到其他登录流程，恢复沿用原任务记录的限制。不能凭来源推断账户身份、价格或可用额度。
+
+只在用户要求核对本机连接与任务参数时使用以下方式。检查可能读取系统凭据库，不打开网页，不调用 API，不上传，不写订单。返回 `has_local_credential`、`credential_source`（`config_file`、`environment`、`device` 或 `null`）和 `online_verified=false`。只看费用、案例或方案时无需检查账户。
+
+```bash
+python3 -B scripts/create.py --check --config-only --promo 06 --image "/work/bottle.png" --max-uploads 1
+```
+
+## 宣传片同款与换商品
+
+宣传片 01–12 是文生图编号。其中 10 是《潮汐 03》，与「香水四格」改图独立。片中 12 使用 Windows 录屏中生成的春茶海报，沿用画册的原词，成图与旧画册有差异。使用 `--promo` 加镜头号或名称，脚本不会下载或上传预览图。`--brief` 用完整的新主题和事实替换案例内容，保留独立的构图与光线描述。用户提供原图且允许上传才加 `--image`。不要在同一指令混用 `--promo` 与 `--prompt` 或 `--apparel`。
+
+```bash
+python3 -B scripts/welcome.py --promo 第六镜 --json
+python3 -B scripts/welcome.py --promo 香水四格 --json
+python3 -B scripts/welcome.py --promo 服装三拍 --json
+python3 -B scripts/create.py --preview --promo 06 --image "/work/necklace.jpg" --brief "红宝石项链，保留吊坠和链节，不加文字"
+python3 -B scripts/create.py --preview --promo 服装三拍 --image "/work/coat.jpg" --max-uploads 1
+python3 -B scripts/create.py --preview --promo 香水四格 --image "/work/bottle.jpg"
+```
+
+画册查询无需原图。`count` 是交付张数，`scene_count` 是场景数，`requires_image` 表示制作时是否需要原图。香水四格有四个场景，交付一张四宫格。服装三拍交付三张独立图片。
+
+`create.py` 的预览和本机检查用 `reference_transfers` 表示正式执行时原图的计划传输次数，含随请求直接发送的原图。`temporary_uploads` 只统计计划复用的临时上传。有上传限制时使用 `--max-uploads`。
+
+只在用户明确要求实际制作时把 `--preview` 换为 `--generate` 并指定新的 `--out-dir`。若用户明确指定 Nano Banana 3，使用该模型对应的规格，不传 quality，未指定分辨率时沿用 1K，画幅默认按镜头选 9:16 或 2:3。原镜头参数只验证过 Sunburst。中断按原目录 `--resume`，不重发。修改已有版本只做用户要求的张数。
 
 ## 一句话做创意图
 

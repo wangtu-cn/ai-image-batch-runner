@@ -28,6 +28,12 @@ def save(path, data):
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(SCRIPTS))
+    import promo
+
+    # File URLs cannot fetch neighboring prompt files. Ship a derived offline copy.
+    catalog = json.dumps([shot.card() for shot in promo.SHOTS], ensure_ascii=False, indent=2)
+    (promo.ROOT / "shots.js").write_text("window.promoShots = " + catalog + ";\n", encoding="utf-8")
     version, = re.findall(r'^VERSION = "([^"]+)"$', (SCRIPTS / "runner_info.py").read_text(), re.M)
     files = subprocess.check_output(["git", "ls-files", "-z", "."], cwd=ROOT).decode().strip("\0").split("\0")
     save(SCRIPTS / "checksums.json", {Path(k).name: checksum(ROOT / k)

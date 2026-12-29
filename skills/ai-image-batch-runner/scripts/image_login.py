@@ -59,14 +59,40 @@ def post(route, body, timeout=12):
     raise RuntimeError(UNCERTAIN if route == "token" else "星途授权服务暂时不可用。")
 
 
-def manual(model, path):
+LOCAL_MISMATCH = "本机生图凭据格式异常或与所选模型不匹配，请检查该模型的专用配置。"
+
+
+def configured(model, path, *, config_only=False):
+    """Use the selected model's dedicated setting, never a generic API key."""
     name = GEMINI_KEY if model == NANO else XINGTU_KEY
-    return os.environ.get(name) or read_private_config(path).get(name)
+    key = None if config_only else os.environ.get(name)
+    source = "environment" if key else "config_file"
+    key = key or read_private_config(path).get(name)
+    if not key:
+        return None, None
+    # Legacy keys do not identify a model. Enforce device format only for known prefixes.
+    if not re.fullmatch(r"[!-~]+", key):
+        raise RuntimeError(LOCAL_MISMATCH)
+    if key.startswith(tuple(PREFIX.values())):
+        check_key(model, key, error=LOCAL_MISMATCH)
+    return source, key
 
 
-def check_key(model, value):
+def manual(model, path):
+    return configured(model, path)[1]
+
+
+def local_source(model, path, *, config_only=False):
+    """Local inspection only. Do not acquire a persistent login lock or start consent."""
+    source, _ = configured(model, path, config_only=config_only)
+    if source or config_only:
+        return source
+    return "device" if saved_key(model) else None
+
+
+def check_key(model, value, *, error=UNCERTAIN):
     if not isinstance(value, str) or not re.fullmatch(PREFIX[model] + r"[0-9a-f]{64}", value):
-        raise RuntimeError(UNCERTAIN)
+        raise RuntimeError(error)
     return value
 
 
@@ -132,7 +158,7 @@ def directory(model):
 
 def saved_key(model):
     key = image_vault.access(model, "read")
-    return check_key(model, key) if key else None
+    return check_key(model, key, error=LOCAL_MISMATCH) if key else None
 
 
 def connect(model, path, *, login=True):
