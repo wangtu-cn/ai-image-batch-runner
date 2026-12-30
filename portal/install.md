@@ -1,6 +1,6 @@
 # 星途 AI 批量生图 Skill · Codex 安装指南
 
-当前正式版为 **v1.7.0**。安装和升级只做文件检查与替换。不要读取密钥、发起授权、上传图片或提交生图。请在用户指定的电脑上操作。只查询使用方法时无需安装。
+当前正式版为 **v1.8.0**。安装和升级只做文件检查与替换。不要读取密钥、发起授权、上传图片或提交生图。请在用户指定的电脑上操作。只查询使用方法时无需安装。
 
 ## 安装前
 
@@ -11,15 +11,15 @@
 
 ## 整包下载
 
-[下载 v1.7.0 安装包](https://image.xingtudeep.cloud/skill/ai-image-batch-runner-v1.7.0.zip)（6,620,213 字节）。该地址通过 HTTPS 跳转到星途的上海腾讯云 COS 静态资源域名 `xt-web-sh-59bc75ec-1300704296.cos.ap-shanghai.myqcloud.com`。无需登录、Cookie 或鉴权头。只下载这一个 ZIP，不要逐文件获取，不需要 GitHub、高清作品包或旧版更新器。
+[下载 v1.8.0 安装包](https://image.xingtudeep.cloud/skill/ai-image-batch-runner-v1.8.0.zip)（6,625,111 字节）。该地址通过 HTTPS 跳转到星途的上海腾讯云 COS 静态资源域名 `xt-web-sh-59bc75ec-1300704296.cos.ap-shanghai.myqcloud.com`。无需登录、Cookie 或鉴权头。只下载这一个 ZIP，不要逐文件获取，不需要 GitHub、高清作品包或旧版更新器。
 
 预期 ZIP 的 SHA-256
 
 ```text
-fe9110b335c69335eb6709a61efe5a7bc47b7b926654074f90084fda7a8310fc
+596ff1745544a015777280091e2e10ce8dad40583b47e35327283e9fa0ba2c24
 ```
 
-1. 使用新建的临时目录。可以用 `curl -fL --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 90 -o skill.zip https://image.xingtudeep.cloud/skill/ai-image-batch-runner-v1.7.0.zip`。Windows 使用 `curl.exe`。如用户已提供相同 ZIP，可直接校验本地包。
+1. 使用新建的临时目录。可以用 `curl -fL --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 90 -o skill.zip https://image.xingtudeep.cloud/skill/ai-image-batch-runner-v1.8.0.zip`。Windows 使用 `curl.exe`。如用户已提供相同 ZIP，可直接校验本地包。
 2. 解压或运行任何包内脚本前，用 PowerShell 的 `Get-FileHash -Algorithm SHA256`、macOS 的 `shasum -a 256` 或 Linux 的 `sha256sum` 校验 ZIP。下载失败或摘要不一致就停止，说明原因，保留原安装。不要跳过校验或反复尝试。
 3. 解压到一个空的暂存目录，进入其中的 `ai-image-batch-runner`，确认能看到 `SKILL.md`。按下方命令自检，未通过不能安装，不能跳过画册预览文件。
 4. 若要替换，先把原目录完整备份到同一文件系统中、技能搜索路径之外的唯一位置，不覆盖备份。确认备份成功后将验证通过的目录整体放到目标位置。避免嵌套或合并文件。不要删除用户数据。
