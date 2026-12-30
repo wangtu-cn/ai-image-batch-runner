@@ -64,6 +64,8 @@ class CommerceTests(unittest.TestCase):
 
     def test_same_sku_three_evidence_photos_shared_detail_and_confirmed_spec(self):
         self.info["spec"] = dict(state="confirmed", value="S · 72 cm", source="本款尺码表 A")
+        self.info["locked_text"] = ["TARTAN", "S"]
+        self.info["forbidden_changes"] = ["不要改变格纹比例"]
         sku = self.info["sku"]
         d = self.run_plan("--photo", "front", sku, self.ref, "--photo", "angle", sku,
                           self.shots[0], "--photo", "detail", sku, self.shots[1])
@@ -72,6 +74,7 @@ class CommerceTests(unittest.TestCase):
                          [["front"], ["angle"], ["detail"], ["detail"], ["spec"]])
         self.assertEqual(self.html.count("查看实拍"), 4)
         self.assertIn("本款尺码表 A", self.html)
+        self.assertEqual(d["identity_card"]["locked_text"], ["TARTAN", "S"])
 
     def test_spec_conflict_is_local_to_spec(self):
         self.info["spec"] = dict(state="conflict", reason="标牌与表格不一致")
@@ -288,6 +291,8 @@ class CommerceTests(unittest.TestCase):
         self.info["features"] = [dict(item, name="<img>", keep="细节 & 款式")]
         result = self.run_plan("--marketing", "hanging")
         self.assertEqual(result["product"]["features"], self.info["features"])
+        self.assertEqual(result["identity_card"]["sku"], result["product"]["sku"])
+        self.assertEqual(result["identity_card"]["references"][0]["sha256"], result["assets"]["reference"]["sha256"])
         self.assertIn("&lt;img&gt;", self.html)
         self.assertIn("细节 &amp; 款式", self.html)
 

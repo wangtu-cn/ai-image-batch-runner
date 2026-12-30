@@ -3,7 +3,7 @@ name: ai-image-batch-runner
 description: 星途 AI 商业摄影、商品主图与局部特写、保存风格、批量上新、商品文件夹改图、只补新品、宣传片同款、按镜头编号做图、换商品、一句话生图、批量生图、参考图改图、电商套图、服装平铺挂拍与上身、广告与中文海报、提示词优化、免费案例、费用预览、网页登录、补下载、耗时排查和版本升级。Use for Xingtu Sunburst and Nano Banana 3 image requests, previews and recovery.
 ---
 
-# 星途批量生图 v1.8.0
+# 星途批量生图 v1.9.0
 
 先判断用户要的是成图、建议还是原单恢复。用用户的语言回复。只在本次加载的可信 Skill 目录运行脚本。示例以该目录为起点，Windows 用 `py -3 -X utf8 -B` 替换 `python3 -B`。素材和任务目录放在安装目录外，传绝对路径。
 
