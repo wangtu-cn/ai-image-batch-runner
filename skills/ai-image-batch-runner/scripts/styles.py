@@ -62,8 +62,21 @@ def _validate(style):
         raise ValueError("风格字段或规格有误。")
 
 
-def prompt(style):
+def prompt(style, *, whole=False):
     _validate(style)
+    if whole:
+        from prompt_review import frame_instruction
+        layout = dict(view="whole", position="center", extension=None, edges="商品最左端、最右端、最高点和底部")
+        margin = 12
+        frame, _ = frame_instruction(layout, margin, [])
+        return ("以当前所附原片为唯一商品参考，拍一张独立的电商全貌远景。" + frame[0] + "。"
+                f"将商品整体等比缩小放进画面中央，主体宽度和高度均不超过画幅对应方向的 {100 - 2 * margin}%。"
+                "横长物件按宽度取景，上下多出的空间自然延展场景，不要放大主体填满竖幅。\n"
+                f"仅复用以下拍法和画面风格：{style['look']}\n"
+                "按原片保留件数、朝向、开合状态、结构、比例、颜色、材质、图案、文字和标识。"
+                "用指定光向表现原有表面起伏，浅色处留细节，亮面反光避开标识，暗部与背景分开。"
+                "实际接触面下留贴底的软影。不得虚构孔眼、拼缝或配件，不添加其他商品、文案、水印或拼图。")
+    # The exact prompt is part of the order signature of existing projects.
     return ("以当前所附原片为唯一商品参考，拍摄一张独立的电商广告图。"
             f"仅复用以下拍法和画面风格：{style['look']}\n"
             "让布光和构图适应当前商品，准确保留原片中商品的颜色、材质、结构、比例、图案、文字和标识。"

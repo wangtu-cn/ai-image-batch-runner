@@ -1,5 +1,6 @@
 """Run the merchant commands through the batch runner with an offline image gateway."""
 import base64
+import hashlib
 from contextlib import ExitStack, redirect_stderr, redirect_stdout
 from email import policy
 from email.parser import BytesParser
@@ -131,6 +132,77 @@ class CatalogFlowTests(unittest.TestCase):
         for call in self.configured.call_args_list:
             self.assertTrue(call.kwargs["config_only"])
         self.assertEqual((self.out / "腕表/腕表.png").read_bytes(), sample(101))
+
+    def test_whole_preview_upload_and_additions_keep_the_same_framing(self):
+        styles.save(styles.make("黑金奢华", self.look))
+        (self.source / "A.png").write_bytes(sample(1))
+        first = json.loads(self.invoke(["--preview", "--whole", *self.args]))
+        self.assertTrue(first["catalog"]["whole"])
+        self.assertEqual((first["submitted"], first["reference_transfers"]), (0, 1))
+        self.assertFalse(self.out.exists())
+        for service in self.services:
+            service.assert_not_called()
+        prompt = first["catalog"]["prompt"].encode()
+        # Prompt bytes participate in the order signature. A wording change needs
+        # a new revision or a way to recover orders from this exact revision.
+        self.assertEqual(hashlib.sha256(prompt).hexdigest(),
+                         "501b789cb51d868f0716a0c9f95a60feba984ff8cda492d212cf48a24b5c886e")
+        self.http.side_effect = [done(1), done(2)]
+        self.invoke(["--generate", "--whole", *self.args])
+        (self.source / "B.png").write_bytes(sample(2))
+        more = ["--input-dir", str(self.source), "--out-dir", str(self.out)]
+        plan = json.loads(self.invoke(["--preview", *more]))
+        self.assertEqual((plan["skipped"], plan["new_submissions"], plan["reference_transfers"]), (1, 1, 1))
+        self.invoke(["--generate", *more, "--max-images", "1", "--max-uploads", "1"])
+        self.assertEqual([fields(c.args[0])["prompt"] for c in self.http.call_args_list], [prompt, prompt])
+        self.assertEqual(json.loads(self.invoke(["--preview", *more]))["new_submissions"], 0)
+        self.assertEqual(styles.load("黑金奢华")["look"], self.look)
+
+    def test_whole_recovery_uses_original_order_without_flag(self):
+        styles.save(styles.make("黑金奢华", self.look))
+        (self.source / "A.png").write_bytes(sample(1))
+        self.http.side_effect = [TimeoutError(), done(1)]
+        self.invoke(["--generate", "--whole", "--config-only", *self.args], code=1)
+        self.invoke(self.resume)
+        post, lookup = [c.args[0] for c in self.http.call_args_list]
+        self.assertEqual((post.get_method(), lookup.get_method(), order(lookup)), ("POST", "GET", order(post)))
+        self.assertTrue(order(post))
+        self.connect.assert_not_called()
+        self.assertTrue((self.out / "A/A.png").is_file())
+
+    def test_legacy_project_preserves_prompt_and_cannot_switch_modes(self):
+        styles.save(styles.make("黑金奢华", self.look))
+        (self.source / "A.png").write_bytes(sample(1))
+        self.http.side_effect = [done(1)]
+        self.invoke(["--generate", *self.args])
+        prompt = fields(self.http.call_args.args[0])["prompt"]
+        self.assertEqual(hashlib.sha256(prompt).hexdigest(),
+                         "046c92051a3c0a0ba39790a39edd7a8fc7cc9ca4f5ea75c6714e22dfe2f2f8f9")
+        idx = self.out / ".catalog/project.json"
+        before = idx.read_bytes()
+        self.assertEqual(json.loads(before)["project"]["version"], 1)
+        (self.source / "B.png").write_bytes(sample(2))
+        with self.assertRaises(RuntimeError):
+            self.invoke(["--generate", "--whole", *self.args])
+        self.assertEqual(idx.read_bytes(), before)
+        self.http.assert_called_once()
+        plan = json.loads(self.invoke(["--preview", *self.args]))
+        self.assertFalse(plan["catalog"]["whole"])
+        self.assertEqual(plan["catalog"]["prompt"].encode(), prompt)
+        self.assertEqual((plan["skipped"], plan["new_submissions"]), (1, 1))
+
+    def test_nano_whole_keeps_model_and_transfer_count(self):
+        styles.save(styles.make("黑金奢华", self.look, styles.NANO, size="4K", aspect_ratio="2:3"))
+        (self.source / "A.png").write_bytes(sample(1))
+        self.http.side_effect = [response(IMAGE)]
+        plan = json.loads(self.invoke(["--preview", "--whole", *self.args]))
+        self.invoke(["--generate", "--whole", *self.args, "--max-uploads", "1"])
+        self.http.assert_called_once()
+        body = json.loads(self.http.call_args.args[0].data)
+        self.assertEqual(body["generationConfig"]["imageConfig"], {"imageSize": "4K", "aspectRatio": "2:3"})
+        prompt, photo = body["contents"][0]["parts"]
+        self.assertEqual(prompt["text"], plan["catalog"]["prompt"])
+        self.assertEqual(base64.b64decode(photo["inlineData"]["data"]), sample(1))
 
     def test_nano_uses_saved_spec_and_current_product(self):
         styles.save(styles.make("黑金奢华", self.look, styles.NANO, size="2K", aspect_ratio="3:2"))

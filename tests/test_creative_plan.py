@@ -249,6 +249,17 @@ class CreativePlanTests(unittest.TestCase):
             self.assertNotIn(self.brief["unknowns"], prompt)
         self.assertEqual(self.source.read_bytes(), JPEG)
 
+    def test_brand_is_only_required_in_shots_showing_the_label(self):
+        _, previews = self.plan()
+        self.assertEqual(previews["series"]["plan"]["count"], 5)
+        prompts = [(self.folder / f"prompts/{n:02d}.txt").read_text(encoding="utf-8") for n in range(1, 6)]
+        for index, prompt in enumerate(prompts):
+            for detail in ("TIDRA", "03"):
+                self.assertEqual(detail in prompt, index != 1)
+            self.assertNotIn(self.brief["shots"][index]["check"], prompt)
+        self.assertIn("金环", prompts[1])
+        self.assertNotIn("厚底", prompts[1])
+
     def test_async_first_then_only_remaining(self):
         doc, v = self.plan()
         with patch("urllib.request.urlopen", side_effect=lambda *a, **k: receipt("succeeded")), \

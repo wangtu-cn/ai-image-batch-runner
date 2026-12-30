@@ -29,6 +29,8 @@ def parse(argv):
     src = parser.add_mutually_exclusive_group()
     src.add_argument("--input-dir", type=Path)
     src.add_argument("--image", type=Path, help="Try one product first in the same project")
+    parser.add_argument("--whole", action="store_true", default=None,
+                        help="Frame the complete product with space on every side in a new catalog")
     style = parser.add_mutually_exclusive_group()
     style.add_argument("--style", help="Saved style name")
     style.add_argument("--look", help="One-off direction, stored only in this project")
@@ -76,8 +78,9 @@ def product_name(stem):
     return comparable(Path(stem))
 
 
-def project_data(style, products, policy):
-    return dict(version=1, style=style, products=products, policy=policy)
+def project_data(style, products, policy, version):
+    # v1.7 must reject, not silently extend, a catalog with a different order prompt.
+    return dict(version=version, style=style, products=products, policy=policy)
 
 
 def checksum(project):
@@ -88,13 +91,14 @@ def read_project(file):
     try:
         record = json.loads(file.read_bytes())
         project = record["project"]
-        if (project["version"] != 1 or record["sha256"] != checksum(project)
+        if (type(project["version"]) is not int or project["version"] not in (1, 2)
+                or record["sha256"] != checksum(project)
                 or project["policy"] not in (None, "existing", "config")
                 or not isinstance(project["products"], dict)):
             raise ValueError
         if not project["products"] and project["style"] is None:
             return project  # Preserve connection limits until the first handoff.
-        styles.prompt(project["style"])
+        styles.prompt(project["style"], whole=project["version"] == 2)
         for fingerprint, row in project["products"].items():
             product_name(row["stem"])
             if not isinstance(row["names"], list) or row["stem"] not in row["names"]:
@@ -191,6 +195,11 @@ def run(argv=None):
         project = read_project(index) if index.exists() else None
         if args.resume and (not project or not project["products"]):
             raise RuntimeError("未记录商品订单。请先核对上次是否停在连接或准备步骤。")
+        # A guard written before plan validation only binds the connection policy.
+        bound = project is not None and project["style"] is not None
+        version = project["version"] if bound else (2 if args.whole else 1)
+        if args.whole and version != 2:
+            raise RuntimeError("原商品项目已绑定普通拍法，不能切换为全貌拍法。请保留原目录，未提交。")
         style = choose_style(args, project and project["style"])
         previous = project["products"] if project else {}
         products, duplicates, ignored = scan(args, source, previous)
@@ -207,11 +216,11 @@ def run(argv=None):
         policy = args.policy
         if project and (project["policy"] == "config" or policy is None):
             policy = project["policy"]
-        spec = project_data(style, {**previous, **products}, policy)
+        spec = project_data(style, {**previous, **products}, policy, version)
         # A failed login or interrupted handoff must never relax an existing
         # connection restriction. Bind the actual look only after planning.
         if not args.preview and (not project or policy != project["policy"]):
-            initial = project_data(project and project["style"], previous, policy)
+            initial = project_data(project and project["style"], previous, policy, version if bound else 1)
             write_json(index, dict(project=initial, sha256=checksum(initial)))
         with (tempfile.TemporaryDirectory() if args.preview else nullcontext()) as temp:
             folder = Path(temp).resolve() if temp else meta / uuid.uuid4().hex
@@ -221,7 +230,8 @@ def run(argv=None):
 def execute(args, root, folder, spec, products, previous, duplicates, ignored, started):
     style = spec["style"]
     extension = suffix(style)
-    prompt = styles.prompt(style)
+    whole = spec["version"] == 2
+    prompt = styles.prompt(style, whole=whole)
     manifest = folder / "images.tsv"
     rows = []
     for row in products.values():
@@ -271,7 +281,7 @@ def execute(args, root, folder, spec, products, previous, duplicates, ignored, s
                    f"另有 {len(duplicates)} 份重复原图合并，忽略 {ignored} 个目录或其他条目。")
         if not args.preview:
             print(message, flush=True)
-        return {"catalog": dict(style=style, prompt=prompt, message=message, duplicates=duplicates, ignored=ignored,
+        return {"catalog": dict(style=style, whole=whole, prompt=prompt, message=message, duplicates=duplicates, ignored=ignored,
                                 new_submissions=count, reference_transfers=count,
                                 products=[dict(file=Path(r["source"]).name, product=r["stem"])
                                           for r in products.values()])}

@@ -120,6 +120,27 @@ class CatalogFailureTests(unittest.TestCase):
         self.http.assert_called_once()
         self.assertEqual(flow.fields(self.http.call_args.args[0])["quality"], b"max")
 
+    def test_limit_rejection_keeps_connection_policy_but_not_the_frame(self):
+        self.rejected([*self.generate, "--config-only", "--max-images", "0"])
+        for service in self.services:
+            service.assert_not_called()
+        self.invoke([*self.generate, "--whole"])
+        self.connect.assert_not_called()
+        self.configured.assert_called_once()
+        self.assertTrue(self.configured.call_args.kwargs["config_only"])
+        self.assertEqual(flow.fields(self.http.call_args.args[0])["prompt"].decode(),
+                         flow.styles.prompt(flow.styles.load("黑金奢华"), whole=True))
+
+    def test_failed_first_connection_never_forces_whole_on_a_later_ordinary_request(self):
+        self.configured.return_value = (None, None)
+        self.rejected([*self.generate, "--config-only", "--whole"])
+        self.configured.return_value = ("config_file", flow.KEY)
+        self.invoke(self.generate)
+        self.connect.assert_not_called()
+        self.http.assert_called_once()
+        self.assertEqual(flow.fields(self.http.call_args.args[0])["prompt"].decode(),
+                         flow.styles.prompt(flow.styles.load("黑金奢华")))
+
     def test_nested_output_rejected_without_touching_source(self):
         self.rejected(["--generate", "--input-dir", str(self.source), "--out-dir",
                        str(self.source / "nested"), "--look", self.look])

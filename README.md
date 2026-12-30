@@ -1,4 +1,4 @@
-# 星途批量生图 · AI Image Batch Runner v1.7.0
+# 星途批量生图 · AI Image Batch Runner v1.8.0
 
 [官网安装与升级](https://image.xingtudeep.cloud/skill/) · [安装指南与文件校验](https://image.xingtudeep.cloud/install.md)
 
@@ -17,6 +17,14 @@
 **计费与管理**　授权本身免费。实际生图、改图按星途账户价格结算，改图会上传指定参考图。同模型的设备连接有效期为 90 天。在[星途密钥管理](https://www.xingtudeep.cloud/keys)按设备和短码可调整额度、停用或删除。额度用完后暂停新单，单笔和在途任务可能超额。授权不会复用 dyops 的凭据。撤销可阻止新的模型调用，已受理的订单仍需核对结果和账单。
 
 [Skill 使用方法](skills/ai-image-batch-runner/SKILL.md) · [进阶指南和旧任务恢复](skills/ai-image-batch-runner/ADVANCED.md) · [GitHub 历史版本](https://github.com/wangtu-cn/ai-image-batch-runner/releases)
+
+## AI 商业摄影师
+
+把原片交给 Codex，说明想让人看清什么。比如「用同一束晨光拍两张，第一张拍整只包，第二张只看提手左端的缝线，先给方案」。第一张需要看清轮廓、颜色和标识，第二张会保留针脚与提手的连接关系，画外的标识无需再画。可以只要一张，也可以逐张指定不同要求。
+
+[拍法示例](skills/ai-image-batch-runner/examples/creative/photography.md)说明怎样借用样片灯光、按可见表面安排反光和留白。参考图改图仍需核对原片，尤其是商标、结构、文字和真实色差。拍摄示意不能代替实物证明。
+
+「这批新品每款做一张，居中拍全，四周留背景」可以在新批次启用全貌拍法。后续补新品保持同一构图。留白是拍摄目标，实际比例以成片为准。原有批次不切换拍法，全貌批次需要支持该格式的 v1.8.0 或后续版本才能继续处理。
 
 ## 把满意的拍法用到下一批新品
 
