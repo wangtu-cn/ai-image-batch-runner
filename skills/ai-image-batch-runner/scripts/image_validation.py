@@ -26,6 +26,16 @@ def valid_png(data: bytes) -> bool:
     return False
 
 
+def png_dimensions(data: bytes):
+    if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) < 24:
+        return None
+    if data[12:16] != b"IHDR":
+        return None
+    width = int.from_bytes(data[16:20], "big")
+    height = int.from_bytes(data[20:24], "big")
+    return (width, height) if width and height else None
+
+
 JPEG_FRAME_MARKERS = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
 
 
@@ -83,6 +93,28 @@ def valid_webp(data: bytes, *, static: bool = False) -> bool:
         if kind == b"ANMF" and length >= 24:
             found_image_data = True
     return found_image_data and offset == len(data)
+
+
+def webp_dimensions(data: bytes):
+    if not data.startswith(b"RIFF") or data[8:12] != b"WEBP" or len(data) < 30:
+        return None
+    kind = data[12:16]
+    size = int.from_bytes(data[16:20], "little")
+    if kind == b"VP8X" and size >= 10 and len(data) >= 30:
+        width = 1 + int.from_bytes(data[24:27], "little")
+        height = 1 + int.from_bytes(data[27:30], "little")
+        return width, height
+    return None
+
+
+def image_dimensions(data: bytes, output_format: str):
+    if output_format == "png":
+        return png_dimensions(data)
+    if output_format == "jpeg":
+        return jpeg_dimensions(data)
+    if output_format == "webp":
+        return webp_dimensions(data)
+    raise ValueError("unsupported image format")
 
 
 IMAGE_VALIDATORS = {"png": valid_png, "jpeg": valid_jpeg, "webp": valid_webp}

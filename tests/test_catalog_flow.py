@@ -158,6 +158,15 @@ class CatalogFlowTests(unittest.TestCase):
         self.assertEqual(json.loads(self.invoke(["--preview", *more]))["new_submissions"], 0)
         self.assertEqual(styles.load("黑金奢华")["look"], self.look)
 
+    def test_new_whole_catalog_auto_selects_reference_orientation(self):
+        (self.source / "A.png").write_bytes(sample(1))
+        plan = json.loads(self.invoke(["--preview", "--whole", "--image",
+                                       str(self.source / "A.png"), "--look", self.look,
+                                       "--out-dir", str(self.out)]))
+        self.assertTrue(plan["catalog"]["whole"])
+        self.assertEqual(plan["catalog"]["style"]["size"], "2400x2400")
+        self.assertEqual(plan["catalog"]["style"]["quality"], "high")
+
     def test_whole_recovery_uses_original_order_without_flag(self):
         styles.save(styles.make("黑金奢华", self.look))
         (self.source / "A.png").write_bytes(sample(1))

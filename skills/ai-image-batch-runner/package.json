@@ -1,7 +1,7 @@
 {
   "files": {
-    "ADVANCED.md": "8013ec41cc565224ce84de3139395683542c64a6f1d50aea01bf5d6ab05fe60e",
-    "SKILL.md": "1caee0cfc1e86a4fd4e279289a6617f2da4f1c3ebf6f994ac817d991aa2bd7f9",
+    "ADVANCED.md": "36140ad3cddbbc9f032715a63c3e06b0d08e0510b1f901b87365e25d97db0485",
+    "SKILL.md": "3fef480019abaa10ee4dc0c24116a2060b722b4eb1526d5360331a87929524f4",
     "agents/openai.yaml": "71368e2425723e540edb3059acf5b99b722db9adde0c824b3860adc6a0526777",
     "examples/campaign.tsv": "1726da8c206618afcc84e1eccb1bbd043d610d30f486db8ec4fcb8f0bd29b3d4",
     "examples/commerce/dress.json": "4a580b8688919d3c7d4e356beef51aac1af720080d316e11aceb56075878d054",
@@ -90,8 +90,8 @@
     "scripts/batch_runner.py": "13daf9c99e207fd8afc072cd82e8be00a2ef18f32125b07d7d5c38271baa0b3a",
     "scripts/batch_state.py": "85772a12919000ae9e634faa0a632e48d8e937b3064920f95347071dcbf67e01",
     "scripts/batch_timing.py": "de3451a6d6c73f6a8f31df64b18f625e9f06383439364df31241077b64c45955",
-    "scripts/catalog.py": "b88b57c93cef733953b863a90f5406a147bc3253d9d4ffe95c6f7ffbe76acc1f",
-    "scripts/checksums.json": "d11d2173414a4fe6d2d9f9cd4431952f6b728147dd63d491ee94a3f661ace878",
+    "scripts/catalog.py": "2bc9218098f222b064d7476726f74bd44baf4c912dac0dae405771a335ee3871",
+    "scripts/checksums.json": "8d32b452dc5f6015a717820e19213641101ad01ddb40e6331e15900c71fe20ef",
     "scripts/commerce_delivery.py": "3b7d8416b8970f339e2b2b22a4396bedf4c926f39db9c986582e35a081aeb3d0",
     "scripts/commerce_details.py": "4ffdb7e8e4f226819c3b7952aecf16abc674213aa3ac09c65aecf78d901896e2",
     "scripts/commerce_plan.html": "7721bd55e6762090e519302cf9bd22ac1bd490581c4ff096e0ead23d10056cd4",
@@ -108,7 +108,7 @@
     "scripts/gemini_image.py": "b85b27a86fa16aed62779bebde759f36de6051291611844526ad3b842f4fa84d",
     "scripts/image_delivery.py": "34ac0b3a049263d3edd3fe3605cd93ab17e2b66d0126dab3e4027893d200cb9b",
     "scripts/image_login.py": "517ca48a3072b50bd767d28be2433610dfa30edfd7732987c2fc4e1c70c2e721",
-    "scripts/image_validation.py": "7732015a2cd636e40626413d1c779351b4897f7674f86add7705297b4d50c1c2",
+    "scripts/image_validation.py": "0b96c0dda0a7d9698c41822d478c20658aae5bfa1b59a696c7e012bcf42389f2",
     "scripts/image_vault.py": "013db4ad667e10c09382783aad3933dabd86a3da7db9ecbedb900db27f930d28",
     "scripts/layout_slots.py": "5dc61d287fbcef454bb318829764b8b0ac6cc7905d6d2df020ce8a8681851138",
     "scripts/product_identity.py": "3625f2780c47f8b06ad8c8cd45bef4daabb9799162eee114b44bdfdf5ac85e0d",
@@ -122,7 +122,7 @@
     "scripts/runner_info.py": "70baec5ce19dce38dd12f12446b18762821aff789848f813c28ff7a854a1f601",
     "scripts/scene_compare.py": "f42738e82821ff2b88e19943437354c2ecb59d4d96fbc6916def439fd9c306c4",
     "scripts/studio.html": "76f6c56c8cf4c107dd170905532dfe1a195af4b3e73ea2652f6c3793cd9b23b0",
-    "scripts/styles.py": "231f1250fc114227d58dc8bc3480687a9736aa38574a0b0aaaf19cd812c07d08",
+    "scripts/styles.py": "a55d4c77b40ec3072d6c9f0d356d86805622370548569a1ee9920c215c8bbb58",
     "scripts/update.py": "97133adf78d0eeb66c50993550cff6cb7f8ccee193da0a69a89aacef4e7ecc6a",
     "scripts/welcome.py": "6582ce0b9d0256eb773feadfdddb8d7faba0bde9829158d917f1fd05886d7ee2"
   },
