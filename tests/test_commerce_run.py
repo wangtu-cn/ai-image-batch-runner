@@ -710,10 +710,31 @@ class CommerceRunTests(unittest.TestCase):
         self.assertNotIn("商家私有意见", prompt)
         self.assertEqual(next_order["next"]["selected"], ["C1"])
         self.assertEqual(self.methods(), ["POST"])
+
         result = self.submit(next_order, OTHER_PNG)
         self.cli("review", "C1", "approve", "--note", "两处相符",
                  "--expect-image", result["current"][0]["sha256"], "--checks", "match", "match")
         self.assertEqual(self.cli("preview")["next"]["selected"], ["C2", "C3"])
+
+    def test_cross_image_consistency_action_is_bound_to_current_shots(self):
+        self.with_features()
+        self.plan()
+        draft = self.cli("prepare", "--select", "C1", "C2")
+        done = self.submit(draft, PNG)
+        self.review(done, 0)
+        remaining = self.cli("preview")
+        done = self.submit(remaining, OTHER_PNG)
+        target = next(shot for shot in done["current"] if shot["id"] == "C2")
+        self.cli("review", "C2", "approve", "--note", "第二张已核对",
+                 "--expect-image", target["sha256"], "--checks", "match", "match")
+        dimensions = ["match"] * 7
+        self.cli("consistency", "--score", "5", "--dimensions", *dimensions,
+                 "--features", "match", "match", "--decision", "approve", "--note", "低分不能选用", code=2)
+        result = self.cli("consistency", "--score", "7", "--dimensions", *dimensions,
+                          "--features", "match", "match", "--decision", "approve", "--note", "逐张及跨图均已核对")
+        self.assertEqual(result["consistency"]["decision"], "approve")
+        self.assertEqual(result["consistency"]["shots"][0]["sha256"], digest(PNG))
+        self.assertIn("当前 7 分", (self.work / "execution/review.html").read_text(encoding="utf-8"))
 
     def test_approval_requires_complete_checks_or_explicit_sample(self):
         self.with_features()

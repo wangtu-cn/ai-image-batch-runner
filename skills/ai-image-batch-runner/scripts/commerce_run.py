@@ -17,9 +17,11 @@ from string import Template
 import batch_runner
 import commerce_quality as quality
 import commerce_details as details
+import consistency_review
 from commerce_delivery import deliver
 import commerce_plan as commerce
 import creative_plan as creative
+import product_identity
 from batch_state import (check_path, digest, journal_path, load_state, locked,
                          safe_path, write_atomic, write_json)
 from image_validation import validate_image_bytes
@@ -137,6 +139,12 @@ class Campaign:
         require(plan["preview"] is True and plan["local_only"] is False and self.cfg
                 and not self.info.get("identity_conflict"), "本方案没有可执行的展示项，请先核实计划与授权范围。")
         require(self.ref_sha == plan["assets"]["reference"]["sha256"], "原片与策划时不同，请核对原工作区。")
+        self.identity_card = plan.get("identity_card")
+        if self.identity_card is not None:
+            product_identity.bind(self.identity_card, plan["assets"])
+            self.identity_lock = product_identity.lock_prompt(self.identity_card)
+        else:
+            self.identity_lock = ""
         self.sources = {asset["sha256"] for asset in plan["assets"].values()}
         self.pose = plan.get("keep_pose")
         garment = self.info["category"] == "garment"
@@ -247,6 +255,8 @@ class Campaign:
             previous = versions[-1]["review"].get("framing") if versions else None
             shot["visual"] = quality.direction(view, margin, previous) + direction
             shot["visual"] += "\n" + fidelity_prompt(self.features, prior) + "\n"
+            if self.identity_lock:
+                shot["visual"] += self.identity_lock + "\n"
             shot["visual"] += "单张完整商品摄影，不拼图，不增加商品、文字、水印或配件。"
         else:
             comp = self.data["composition"]
@@ -672,6 +682,32 @@ class Campaign:
         version["review"] = review
         self.save()
 
+    def consistency(self, args):
+        require(self.identity_card is not None, "当前计划没有身份卡，不能写入跨图一致性审看。")
+        shots = []
+        for key in self.data["selected"]:
+            shot = self.latest[key]
+            require(shot["state"] in ("approve", "review"), "请先逐张核对当前成片，再提交跨图一致性审看。")
+            shots.append(dict(id=key, sha256=shot["sha256"]))
+        names = [feature["name"] for feature in self.identity_card["locked_features"]]
+        require(len(args.features) == len(names), "跨图审看须按身份卡顺序逐项填写锁定特征。")
+        review = consistency_review.build(
+            self.identity_card, shots, args.score,
+            dict(zip(consistency_review.DIMENSIONS, args.dimensions)),
+            dict(zip(names, args.features)), args.decision, args.note,
+            self.identity_card["style"]["sha256"] if self.identity_card["style"] else None)
+        path = safe_path(self.folder, "consistency.json")
+        if path.exists():
+            previous = consistency_review.validate(self.identity_card, read(path))
+            if previous != review:
+                archive = safe_path(self.folder, "consistency-" + previous["sha256"][:12] + ".json")
+                if not archive.exists():
+                    write_json(archive, previous)
+                write_json(path, review)
+        else:
+            write_json(path, review)
+        return review
+
     def repair(self, args):
         shot = self.latest[args.item]
         require(shot["state"] == "reject" and shot["sha256"] == args.expect_image,
@@ -686,16 +722,26 @@ class Campaign:
 
     def report(self, args):
         self.scan(framing=True)
+        consistency = None
+        consistency_path = safe_path(self.folder, "consistency.json")
+        if consistency_path.exists():
+            require(self.identity_card is not None, "跨图一致性记录缺少身份卡绑定。")
+            consistency = consistency_review.validate(self.identity_card, read(consistency_path))
+            current = [{"id": key, "sha256": self.latest[key]["sha256"]}
+                       for key in self.data["selected"] if "sha256" in self.latest[key]]
+            require(current == consistency["shots"], "跨图一致性记录与当前成片摘要不一致，请重新审看。")
         packing = args.action == "pack"
         proposal, _ = self.proposal(packing=packing)
         delivery = problem = None
         complete = proposal["phase"] == "done"
-        if packing or complete or (args.action == "preview" and any(
+        if packing and consistency and consistency["decision"] != "approve":
+            problem = "跨图一致性审看尚未批准，暂不打包。"
+        elif packing or (complete and args.action != "consistency") or (args.action == "preview" and any(
                 shot["state"] == "approve" for shot in self.latest.values())):
             try:
                 delivery = deliver(self.folder, self.latest, self.rows, self.sources,
                                    create=packing or args.action == "review",
-                                   partial=not packing or args.selected_only)
+                                   partial=not packing or getattr(args, "selected_only", False))
             except (OSError, ValueError, RuntimeError) as exc:
                 problem = "请检查存储空间和交付目录权限。" if isinstance(exc, OSError) else str(exc)
         risks = delivery_checks(self.latest)
@@ -749,8 +795,16 @@ class Campaign:
         names = "、".join(f'{key} {self.latest[key]["title"]}' for key in actions)
         features = "".join(f'<li><b>{escape(row["name"])}</b> · {escape(row["keep"])}</li>'
                            for row in self.features)
+        identity_lock = (f"身份卡已绑定 · {self.identity_card['sha256']} · 视觉一致性评分需人工填写，"
+                         f"当前 {consistency['consistency_score']} 分，状态 {consistency['decision']}。"
+                         if consistency else
+                         ("身份卡已绑定 · 视觉一致性评分需人工填写，7 分为最佳，6 分以上才可选用。"
+                          if self.identity_card else
+                         "旧版计划没有身份卡，仍按原有逐项人工审看。")
+                        )
         page = template.substitute(product=escape(self.info["product"]), sku=escape(self.info["sku"]),
                                    features=f'<ol>{features}</ol>' if features else "请依次核对" + "、".join(self.names) + "。",
+                                   identity_lock=escape(identity_lock),
                                    nonce=secrets.token_urlsafe(20),
                                    detail_data=details.comparison(self.latest, self.ref_sha, self.names, self.features, self.ref),
                                    photo=escape(self.ref.as_uri()), identity=escape(self.info["identity"]),
@@ -762,7 +816,10 @@ class Campaign:
         write_atomic(review, page.encode("utf-8"))
         return dict(next=proposal, current=list(self.latest.values()), review=str(review),
                     delivery=delivery, delivery_error=problem, delivery_warnings=risks,
-                    features=self.features, check_names=self.names, layout_advice=advice, reference_sha256=self.ref_sha)
+                    features=self.features, check_names=self.names, layout_advice=advice,
+                    reference_sha256=self.ref_sha,
+                    identity_card_sha256=self.identity_card["sha256"] if self.identity_card else None,
+                    consistency=consistency)
 
 
 def main():
@@ -778,6 +835,13 @@ def main():
     init.add_argument("--min-margin", type=int, metavar="PERCENT")
     command("preview").add_argument("--regions", type=Path, help="在本机标出原片与成片对应的细节区域")
     command("pack").add_argument("--selected-only", action="store_true")
+    consistency = command("consistency")
+    consistency.add_argument("--score", type=int, required=True)
+    consistency.add_argument("--dimensions", nargs=len(consistency_review.DIMENSIONS),
+                             choices=tuple(consistency_review.VERDICTS), required=True)
+    consistency.add_argument("--features", nargs="*", choices=tuple(consistency_review.VERDICTS), default=[])
+    consistency.add_argument("--decision", choices=tuple(consistency_review.DECISIONS), required=True)
+    consistency.add_argument("--note", required=True)
     paid = command("run")
     paid.add_argument("--expect-plan", required=True)
     paid.add_argument("--confirm-submit", action="store_true", required=True)
@@ -839,6 +903,8 @@ def main():
                     campaign.reframe(args)
                 elif args.action == "review":
                     campaign.review(args)
+                elif args.action == "consistency":
+                    campaign.consistency(args)
                 elif args.action == "repair":
                     campaign.repair(args)
             report = campaign.report(args)

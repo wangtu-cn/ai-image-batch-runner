@@ -20,7 +20,24 @@ python3 -B scripts/create.py --check --config-only --promo 06 --image "/work/bot
 
 **保存的内容**　风格库放在用户主目录下的 `.config/ai-image-batch-runner/styles`，与安装目录分离。同名、同内容可再次保存。拍法或参数不同须另取名称，原记录不覆盖。保存的是文字拍法和模型规格，无法保证每次生成完全一致。只有用户说要保存时才写个人风格库。若无历史作品可用，让用户描述想要的光线或构图即可。
 
-**全貌拍法**　新项目可用 `catalog.py --preview --whole --input-dir "/work/原图" --look "深灰台面，左侧柔光" --out-dir "/work/整件"`。也可配合已保存的风格，先确认它允许居中远景、保留原朝向和四周留白。预览和首次生成使用同样的开关，预览结果的 `catalog.whole` 和 `catalog.prompt` 显示实际拍法。目标是四边各留至少 12%，不保证精确像素。成片查看最外沿是否裁切、实际留白及细节变化。本机不自动裁图、不增加订单。全貌项目的索引为版本 2，恢复或扩批使用 v1.8.0 或支持该格式的版本。回退到 v1.7.0 仍可查看已保存图片，不能处理新版全貌项目。旧目录及普通项目保留原拍法和索引，个人风格文件格式不变。
+## 商品与品牌一致性 v1.9
+
+商品计划现在会把 SKU、身份声明、锁定特征、可选的逐字文案、禁止改动项和参考图 SHA-256 摘要写入 `plan.json` 的 `identity_card`。它是商家声明和文件绑定记录，不是图像识别结果。旧版计划没有身份卡时仍按原有流程审看。
+
+需要跨图对照时，用 `commerce_run.py consistency` 或 `scripts/consistency_review.py` 校验一份本机审看记录。记录必须绑定身份卡、每张成片摘要、轮廓、颜色、字标、部件、材质、光线和构图七项人工判断，以及 0 到 7 的一致性评分。7 分是最佳，评分低于 6 分或存在待核实项时不能标记为选用。若已创建这份记录，`pack` 会阻止 `review` 或 `redo` 状态的跨图记录。未创建跨图记录时，旧版逐张审看流程继续有效。
+
+严格文案、Logo 和二维码不要交给模型排版。用 `scripts/layout_slots.py` 先固定 0 到 1000 的安全槽位，再把已核验的本机资产或短文案在成片后合成。Logo 和二维码槽位必须带 SHA-256 摘要，槽位不能越界或互相重叠。后合成只保证文件和位置可复核，仍需人工检查清晰度、裁切和平台安全区。
+
+```bash
+python3 -B scripts/product_identity.py /work/商品/plan.json
+python3 -B scripts/consistency_review.py --card /work/商品/plan.json --create-input /work/商品/review-input.json --output /work/商品/consistency.json
+python3 -B scripts/consistency_review.py --card /work/商品/plan.json --review /work/商品/consistency.json
+python3 -B scripts/layout_slots.py --slots /work/商品/slots.json --source /work/商品/candidate.png --output /work/商品/final.png --asset logo=/work/商品/logo.png --asset qr=/work/商品/qr.png
+```
+
+本版本没有新增 OCR、Logo 识别、商品 embedding 或自动审美判断。模型输出的文字、细小孔位、车线、包装标签和跨图视觉身份仍须人工复核，不能据此宣称与外部生图 Skill 等效。
+
+**全貌拍法**　新项目可用 `catalog.py --preview --whole --input-dir "/work/原图" --look "深灰台面，左侧柔光" --out-dir "/work/整件"`。也可配合已保存的风格，先确认它允许居中远景、保留原朝向和四周留白。未指定保存风格、画幅或比例时，目录会按原片方向自动选择横向、竖向或方形规格，横向鞋、包等商品优先 Sunburst 3456x2400 或 Nano 3:2。混合横竖商品需要拆成多个全貌项目。预览和首次生成使用同样的开关，预览结果的 `catalog.whole`、`catalog.style` 和 `catalog.prompt` 显示实际拍法与规格。目标是四边各留至少 12%，不保证精确像素。成片查看最外沿是否裁切、实际留白及细节变化。本机不自动裁图、不增加订单。全貌项目的索引为版本 2，恢复或扩批使用 v1.9.0 或支持该格式的版本。回退到 v1.7.0 仍可查看已保存图片，不能处理新版全貌项目。旧目录及普通项目保留原拍法和索引，个人风格文件格式不变。
 
 **同一项目**　最初用 `--style` 或 `--look` 指定拍法。已有风格可在新项目明确覆盖模型、尺寸、质量或比例，切模型时按新模型的参数规则设置。扩批时沿用原成品目录和规格。目录中有项目索引 `.catalog/project.json`、每轮清单及结果，商品目录有成片和 `.image-batch` 订单记录。备份、迁移须保留这些隐藏目录及原图。记录里包含本机路径，分享时只交付选中的图片。旧版普通生图目录不会自动并入商品项目。
 

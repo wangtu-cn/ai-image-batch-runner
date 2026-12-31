@@ -15,7 +15,7 @@ import batch_runner
 from batch_state import check_path, comparable, digest, journal_path, load_state, locked, write_atomic, write_json
 from create import EXTENSIONS, resolve_key
 from creative_plan import ROOT, local_input, local_path, options
-from image_validation import validate_image_bytes
+from image_validation import image_dimensions, validate_image_bytes
 from provider_config import die
 import styles
 
@@ -131,6 +131,23 @@ def choose_style(args, saved):
     return selected
 
 
+def reference_orientation(products):
+    """Return one reference orientation, rejecting mixed whole-product batches."""
+    directions = set()
+    first = None
+    for product in products.values():
+        path = Path(product["source"])
+        data = path.read_bytes()
+        dimensions = image_dimensions(data, batch_runner.normalize(path.suffix[1:]))
+        if dimensions:
+            direction = styles.whole_orientation(dimensions)
+            directions.add(direction)
+            first = first or dimensions
+    if len(directions) > 1:
+        raise RuntimeError("全貌批次中的商品横竖方向不一致，请拆成多个项目后再生成。")
+    return first
+
+
 def scan(args, folder, previous):
     if args.resume:
         # Only the original order set, never new files added since the last run.
@@ -200,9 +217,14 @@ def run(argv=None):
         version = project["version"] if bound else (2 if args.whole else 1)
         if args.whole and version != 2:
             raise RuntimeError("原商品项目已绑定普通拍法，不能切换为全貌拍法。请保留原目录，未提交。")
-        style = choose_style(args, project and project["style"])
         previous = project["products"] if project else {}
         products, duplicates, ignored = scan(args, source, previous)
+        style = choose_style(args, project and project["style"])
+        if (args.whole and not project and args.style is None and args.size is None
+                and args.aspect_ratio is None and products):
+            dimensions = reference_orientation(products)
+            if dimensions:
+                style = styles.orient_whole(style, dimensions)
         # A different source folder cannot bypass a lost or uncertain order.
         extension = suffix(style)
         for key in previous.keys() - products.keys():

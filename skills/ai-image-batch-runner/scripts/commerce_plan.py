@@ -12,6 +12,7 @@ from string import Template
 import batch_preview
 from batch_state import digest, write_atomic
 import creative_plan as creative
+import product_identity as identity_card
 from image_validation import valid_webp, validate_image_bytes
 from provider_config import XINGTU_BASE_URL
 
@@ -91,9 +92,15 @@ def read_brief(path):
     if "features" in info:
         features = info.pop("features")
         validate_features(features)
+    locked_text = info.pop("locked_text", None)
+    forbidden_changes = info.pop("forbidden_changes", None)
     creative.validate_fields(info, ("product", "sku", "category", "channel", "identity"),
                              ("style", "unknowns", "identity_conflict", "focus", "source_pose",
                               "garment_part", "hanging_support"))
+    # v1.9 declarations are validated before any workspace is created. They are
+    # merchant-provided locks, never claims inferred from pixels.
+    info["locked_text"] = identity_card.declarations(locked_text, "locked_text")
+    info["forbidden_changes"] = identity_card.declarations(forbidden_changes, "forbidden_changes")
     if "source_pose" in info and (info["category"] != "garment"
                                   or info["source_pose"] not in (*KEEP_POSES, "model", "unknown")):
         raise ValueError("服装原片姿态应为 flatlay、hanging、display、model 或 unknown。")
@@ -309,11 +316,12 @@ def render(plan, links, prices):
 def prepare(args):
     info, spec = read_brief(args.brief)
     assets, links = collect(args, info["sku"])
+    card = identity_card.build(info, assets)
     items = listing(info, spec, assets)
     pose = resolve_pose(info, args.keep_pose, args.marketing)
     extra = marketing(args, info, pose)
     estimate, prices = budget(args, extra)
-    plan = dict(product=info, spec=spec, assets=assets, items=items + extra, next=next_step(info, items),
+    plan = dict(product=info, identity_card=card, spec=spec, assets=assets, items=items + extra, next=next_step(info, items),
                 ready=sum(r["state"] in ("review", "layout") for r in items), estimate=estimate,
                 keep_pose=pose,
                 local_only=args.local_only, no_upload=bool(args.no_upload or args.local_only or pose),

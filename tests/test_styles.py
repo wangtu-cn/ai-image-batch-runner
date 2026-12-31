@@ -64,6 +64,19 @@ class StyleTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 styles.make("暖光", "低角度", **bad)
 
+    def test_whole_orientation_matches_reference_direction(self):
+        sun = styles.make("全貌", "浅灰棚拍", styles.SUN, size="2048x3072", quality="high")
+        self.assertEqual(styles.orient_whole(sun, (1600, 900))["size"], "3456x2400")
+        self.assertEqual(styles.orient_whole(sun, (900, 1600))["size"], "2400x3456")
+        self.assertEqual(styles.orient_whole(sun, (1000, 980))["size"], "2400x2400")
+        nano = styles.make("全貌", "浅灰棚拍", styles.NANO, size="4K", aspect_ratio="2:3")
+        self.assertEqual(styles.orient_whole(nano, (1600, 900))["aspect_ratio"], "3:2")
+        self.assertEqual(styles.orient_whole(nano, (900, 1600))["aspect_ratio"], "2:3")
+
+    def test_whole_orientation_rejects_invalid_dimensions(self):
+        with self.assertRaises(ValueError):
+            styles.whole_orientation((0, 100))
+
     def test_normalized_duplicates_never_overwrite(self):
         first = styles.save(styles.make("  Ｗarm　 光 ", "柔光"))
         self.assertEqual(first["name"], "Warm 光")
