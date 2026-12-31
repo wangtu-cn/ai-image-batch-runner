@@ -57,9 +57,7 @@ def make(name, look, model=None, size=None, quality=None, aspect_ratio=None):
     return dict(name=_text("name", name), look=_text("look", look), **spec)
 
 
-def orient_whole(style, dimensions):
-    """Choose a model-native whole-product frame from the reference orientation."""
-    _validate(style)
+def whole_orientation(dimensions):
     if (not isinstance(dimensions, tuple) or len(dimensions) != 2
             or not all(type(n) is int and n > 0 for n in dimensions)):
         raise ValueError("商品原片尺寸无效，无法选择全貌画幅。")
@@ -71,6 +69,13 @@ def orient_whole(style, dimensions):
         orientation = "portrait"
     else:
         orientation = "square"
+    return orientation
+
+
+def orient_whole(style, dimensions):
+    """Choose a model-native whole-product frame from the reference orientation."""
+    _validate(style)
+    orientation = whole_orientation(dimensions)
     if style["model"] == SUN:
         size = {"landscape": "3456x2400", "portrait": "2400x3456", "square": "2400x2400"}[orientation]
         return make(style["name"], style["look"], SUN, size=size, quality=style["quality"])

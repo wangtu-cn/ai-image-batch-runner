@@ -132,14 +132,20 @@ def choose_style(args, saved):
 
 
 def reference_orientation(products):
-    """Return the first reference orientation used for a new whole catalog."""
+    """Return one reference orientation, rejecting mixed whole-product batches."""
+    directions = set()
+    first = None
     for product in products.values():
         path = Path(product["source"])
         data = path.read_bytes()
         dimensions = image_dimensions(data, batch_runner.normalize(path.suffix[1:]))
         if dimensions:
-            return dimensions
-    return None
+            direction = styles.whole_orientation(dimensions)
+            directions.add(direction)
+            first = first or dimensions
+    if len(directions) > 1:
+        raise RuntimeError("全貌批次中的商品横竖方向不一致，请拆成多个项目后再生成。")
+    return first
 
 
 def scan(args, folder, previous):

@@ -27,6 +27,15 @@ def sample(shade):
     return PNG[:33] + len(data).to_bytes(4, "big") + chunk + zlib.crc32(chunk).to_bytes(4, "big") + PNG[-12:]
 
 
+def sized_sample(width, height, shade=1):
+    data = zlib.compress(bytes([0, shade, 255]))
+    ihdr = (b"IHDR" + width.to_bytes(4, "big") + height.to_bytes(4, "big")
+            + PNG[24:29])
+    idat = b"IDAT" + data
+    return (PNG[:8] + len(ihdr).to_bytes(4, "big") + ihdr + zlib.crc32(ihdr).to_bytes(4, "big")
+            + len(data).to_bytes(4, "big") + idat + zlib.crc32(idat).to_bytes(4, "big") + PNG[-12:])
+
+
 def fields(request):
     header = ("Content-Type: " + request.get_header("Content-type") + "\r\n\r\n").encode()
     message = BytesParser(policy=policy.default).parsebytes(header + request.data)
@@ -166,6 +175,13 @@ class CatalogFlowTests(unittest.TestCase):
         self.assertTrue(plan["catalog"]["whole"])
         self.assertEqual(plan["catalog"]["style"]["size"], "2400x2400")
         self.assertEqual(plan["catalog"]["style"]["quality"], "high")
+
+    def test_new_whole_catalog_rejects_mixed_reference_orientation(self):
+        (self.source / "A.png").write_bytes(sized_sample(1600, 900))
+        (self.source / "B.png").write_bytes(sized_sample(900, 1600))
+        with self.assertRaises(RuntimeError):
+            self.invoke(["--preview", "--whole", "--input-dir", str(self.source),
+                         "--look", self.look, "--out-dir", str(self.out)])
 
     def test_whole_recovery_uses_original_order_without_flag(self):
         styles.save(styles.make("黑金奢华", self.look))

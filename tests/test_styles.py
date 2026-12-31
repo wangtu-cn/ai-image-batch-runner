@@ -73,6 +73,10 @@ class StyleTests(unittest.TestCase):
         self.assertEqual(styles.orient_whole(nano, (1600, 900))["aspect_ratio"], "3:2")
         self.assertEqual(styles.orient_whole(nano, (900, 1600))["aspect_ratio"], "2:3")
 
+    def test_whole_orientation_rejects_invalid_dimensions(self):
+        with self.assertRaises(ValueError):
+            styles.whole_orientation((0, 100))
+
     def test_normalized_duplicates_never_overwrite(self):
         first = styles.save(styles.make("  Ｗarm　 光 ", "柔光"))
         self.assertEqual(first["name"], "Warm 光")
