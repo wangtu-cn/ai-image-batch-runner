@@ -15,6 +15,8 @@ import creative_plan as creative
 import product_identity as identity_card
 from image_validation import valid_webp, validate_image_bytes
 from provider_config import XINGTU_BASE_URL
+from apparel_constraints import (model_constraint, normalize_garment_gender,
+                                 require_model_gender, single_frame_constraint)
 
 # Text here describes what to collect and check, never asserts a product fact.
 PROFILES = {
@@ -80,6 +82,9 @@ def shot_direction(info, view):
             direction += HANGING_SUPPORTS[support]
         elif part == "lower":
             direction += "从腰头承托，避免遮挡腰头细节。"
+    if view == "model":
+        direction += model_constraint(require_model_gender(info.get("garment_gender")))
+        direction += single_frame_constraint()
     return direction + GARMENT_PARTS.get(part, "")
 
 
@@ -96,7 +101,7 @@ def read_brief(path):
     forbidden_changes = info.pop("forbidden_changes", None)
     creative.validate_fields(info, ("product", "sku", "category", "channel", "identity"),
                              ("style", "unknowns", "identity_conflict", "focus", "source_pose",
-                              "garment_part", "hanging_support"))
+                              "garment_part", "hanging_support", "garment_gender"))
     # v1.9 declarations are validated before any workspace is created. They are
     # merchant-provided locks, never claims inferred from pixels.
     info["locked_text"] = identity_card.declarations(locked_text, "locked_text")
@@ -105,6 +110,10 @@ def read_brief(path):
                                   or info["source_pose"] not in (*KEEP_POSES, "model", "unknown")):
         raise ValueError("服装原片姿态应为 flatlay、hanging、display、model 或 unknown。")
     part, support = info.get("garment_part"), info.get("hanging_support")
+    if "garment_gender" in info:
+        if info["category"] != "garment":
+            raise ValueError("garment_gender 只适用于服装。")
+        info["garment_gender"] = normalize_garment_gender(info["garment_gender"])
     if part and (info["category"] != "garment" or part not in GARMENT_PARTS):
         raise ValueError("服装结构可选 upper、lower 或 onepiece，无法确认时省略。")
     if support and (info["category"] != "garment" or support not in HANGING_SUPPORTS):

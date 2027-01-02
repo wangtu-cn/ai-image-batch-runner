@@ -17,6 +17,8 @@ import image_login
 from image_validation import jpeg_dimensions, validate_image_bytes, valid_webp
 from provider_config import die
 from reference_upload import MAX_REFERENCE
+from apparel_constraints import (model_constraint, require_model_gender,
+                                 resolve_garment_gender, single_frame_constraint)
 
 SHOTS = {
     "flatlay": ("垂直俯拍平铺。衣物自然展开，只呈现原图可见的结构和接缝。"
@@ -27,7 +29,7 @@ SHOTS = {
 }
 IDENTITY = ("为参考图中的同一件服装拍摄一张独立电商成片。准确保留可见颜色、材质、纹样位置、剪裁、"
             "比例及扣件数量。禁止增添标识、文字、水印、拼图或新装饰。完整呈现衣物，四周留白，"
-            "柔和自然侧光，真实织物细节和接触阴影。")
+            "柔和自然侧光，真实织物细节和接触阴影。" + single_frame_constraint())
 EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
 
 
@@ -51,6 +53,8 @@ def parse(argv):
     parser.add_argument("--image", type=Path)
     parser.add_argument("--max-uploads", type=int, help="Stop before login if the reference transfer count exceeds this limit")
     parser.add_argument("--apparel", action="store_true", help="One flatlay, hanging, adult model and lifestyle shot")
+    parser.add_argument("--garment-gender", choices=("male", "female", "unisex", "unknown"),
+                        help="Explicit apparel audience for model shots")
     parser.add_argument("--promo", action="append", help="One film shot (01–12), 服装三拍 or 香水四格")
     parser.add_argument("--brief", help="Describe the new subject for --promo or the garment for --apparel")
     parser.add_argument("--prompt", action="append", help="One prompt per requested image")
@@ -85,6 +89,8 @@ def parse(argv):
     if args.promo is not None:
         import promo
         promo.configure(args)
+    if args.garment_gender and not args.apparel:
+        parser.error("--garment-gender 只能和服装套图一起使用。")
     return args
 
 
@@ -115,7 +121,14 @@ def prepare(args, root):
     ext = "jpg" if nano else "png"
     if args.apparel:
         names = ("flatlay", "hanging", "model") if args.promo else SHOTS
-        shots = [(name, IDENTITY + SHOTS[name] + (args.brief or "")) for name in names]
+        gender = require_model_gender(resolve_garment_gender(args.brief, args.garment_gender))
+        constraint = model_constraint(gender)
+        shots = []
+        for name in names:
+            prompt = IDENTITY + SHOTS[name]
+            if name in ("model", "lifestyle") and constraint:
+                prompt += "\n" + constraint
+            shots.append((name, prompt + (args.brief or "")))
     else:
         shots = [(f"image-{i:02d}", text) for i, text in enumerate(args.prompt, 1)]
     rows = []
@@ -136,7 +149,9 @@ def prepare(args, root):
             raise RuntimeError(f"当前方案需要传输原片 {uploads} 次，超出限定次数，未提交。")
     spec = dict(model=args.model, edit=bool(args.image), size=args.size, quality=args.quality,
                 ratio=args.aspect_ratio or ("2:3" if nano and args.apparel else None),
-                reuse=reuse, reference=reference)
+                reuse=reuse, reference=reference,
+                garment_gender=resolve_garment_gender(args.brief, args.garment_gender)
+                if args.apparel else None)
     if args.connection:
         # Bind the restriction to both waiting and accepted orders.
         spec["connection"] = args.connection
