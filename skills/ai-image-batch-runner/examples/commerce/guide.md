@@ -15,7 +15,7 @@
 
 | category | 优先核对 | 展示图选项 |
 |---|---|---|
-| garment 服装 | 前后差异、腰线、纹样、尺码 | flatlay 平铺、hanging 挂拍、model 通用成年模特 |
+| garment 服装 | 前后差异、腰线、纹样、尺码和服装性别 | flatlay 平铺、hanging 挂拍、model 成年男性或成年女性模特 |
 | digital 数码 | 型号、铭牌、接口数量与方向 | scene 保留原片换景 |
 | beauty 美妆 | 色号、净含量、标签与泵嘴 | scene |
 | food 食品 | 包装数量、规格、配料 | scene |
@@ -26,7 +26,7 @@
 
 ## 先分清保留姿态与改姿态
 
-服装看图后可在简报注明结构 garment_part（上装 upper、下装 lower、连身 onepiece）及挂拍承托 hanging_support（肩部 shoulders、腰夹 waist_clips、吊带 straps）。例如牛仔裤写 `"garment_part":"lower","hanging_support":"waist_clips"`。裤夹只用于挂拍，平铺和上身另看腰头、裤腿和裤脚。无法确认时省略，由 Codex 整理，无需商家填写字段。
+服装看图后可在简报注明结构 garment_part（上装 upper、下装 lower、连身 onepiece）、服装性别 garment_gender（male、female、unisex、unknown）及挂拍承托 hanging_support（肩部 shoulders、腰夹 waist_clips、吊带 straps）。例如男士风衣写 `"garment_gender":"male"`，牛仔裤写 `"garment_part":"lower","hanging_support":"waist_clips"`。裤夹只用于挂拍，平铺和上身另看腰头、裤腿和裤脚。无法确认性别时先核对，不让模型自行猜测。选择模特展示前必须补充 male、female 或 unisex。
 
 服装简报由 Codex 看图填写可选的 source_pose。平铺用 flatlay，有衣架的挂拍用 hanging，无人且无需改变形体的正面立体展示用 display，穿在人身上用 model，无法判断用 unknown。照片需要轮廓完整、可分离前景。姿态来自看图，脚本不会猜测。参考图不能证明商品实拍身份。
 

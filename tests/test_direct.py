@@ -51,7 +51,8 @@ class ImageDeviceTests(unittest.TestCase):
         self.key = login.PREFIX[login.SUN] + '7' * 64
         self.ticket = dict(device_code=self.device, user_code=self.code, interval=3, expires_in=600)
         self.receipt = dict(access_token=self.key, model=login.SUN, token_type="Bearer", scope="image-skill", key_id=22)
-        self.apparel = ["--image", str(self.photo), "--apparel", "--brief", "保留浅卡其色与双排扣"]
+        self.apparel = ["--image", str(self.photo), "--apparel", "--brief", "保留浅卡其色与双排扣",
+                        "--garment-gender", "male"]
         self.generate = ["--generate", "--out-dir", str(self.dest)]
         self.resume = ["--resume", "--out-dir", str(self.dest)]
 
@@ -154,7 +155,8 @@ class ImageDeviceTests(unittest.TestCase):
     def test_promo_three_shots_share_one_reference(self):
         self.vault[login.SUN] = self.key
         self.post.side_effect = [upload(PNG), done(1), done(2), done(3)]
-        flags = ["--promo", "服装三拍", "--image", str(self.photo), "--max-uploads", "1"]
+        flags = ["--promo", "服装三拍", "--image", str(self.photo), "--max-uploads", "1",
+                 "--garment-gender", "male"]
         self.assertEqual(create.run(self.generate + flags), 0)
         transfer, *orders = [c.args[0] for c in self.post.call_args_list]
         self.assertEqual((transfer.full_url, transfer.data), (BASE + "uploads", PNG))
@@ -222,7 +224,7 @@ class ImageDeviceTests(unittest.TestCase):
             (["--promo", "第 06 镜《一束祖母绿》"], 1, 0, 0),
             (["--promo", "06", *image], 1, 1, 0),
             (["--promo", "香水四格", *image], 1, 1, 0),
-            (["--promo", "服装三拍", *image], 3, 1, 1),
+            (["--promo", "服装三拍", *image, "--garment-gender", "male"], 3, 1, 1),
             (self.apparel, 4, 1, 1),
         ):
             with self.subTest(flags=flags):
@@ -231,7 +233,8 @@ class ImageDeviceTests(unittest.TestCase):
                 self.assertEqual(report["credential_source"], "device")
                 self.assertEqual((report["count"], report["reference_transfers"], report["temporary_uploads"]),
                                  (count, transfers, shared))
-        nano = self.check_locally("--model", login.NANO, "--promo", "服装三拍", *image)
+        nano = self.check_locally("--model", login.NANO, "--promo", "服装三拍", *image,
+                                  "--garment-gender", "male")
         self.assertFalse(nano["has_local_credential"])
         self.assertIsNone(nano["credential_source"])
         self.assertEqual((nano["count"], nano["reference_transfers"], nano["temporary_uploads"]), (3, 3, 0))
@@ -315,7 +318,8 @@ class ImageDeviceTests(unittest.TestCase):
 
     def test_restricted_generate_stops_on_missing_key_and_cannot_relax_on_retry(self):
         os.environ["OPENAI_API_KEY"] = "unrelated"
-        args = self.generate + ["--promo", "服装三拍", "--image", str(self.photo)]
+        args = self.generate + ["--promo", "服装三拍", "--image", str(self.photo),
+                                "--garment-gender", "male"]
         with self.assertRaisesRegex(RuntimeError, "未上传、未提交"):
             create.run(args + ["--existing-only"])
         with self.assertRaisesRegex(RuntimeError, "目录已存在"):
@@ -360,7 +364,8 @@ class ImageDeviceTests(unittest.TestCase):
         for i, brief in enumerate(("黑白灰格纹无袖连衣裙", "浅蓝色阔腿裤", "浅卡其色双排扣风衣")):
             dest = self.home / f"试样-{i}"
             args = create.parse(["--generate", "--out-dir", str(dest), "--apparel",
-                                 "--image", str(self.photo), "--brief", brief])
+                                 "--image", str(self.photo), "--brief", brief,
+                                 "--garment-gender", "male"])
             create.prepare(args, dest)
             prompt = (dest / "flatlay.txt").read_text(encoding="utf-8")
             self.assertIn(brief, prompt)
@@ -368,6 +373,33 @@ class ImageDeviceTests(unittest.TestCase):
             self.assertIn("四边", prompt)
             self.assertNotRegex(prompt, "门襟|袖型|领口|下摆")
             self.assertNotIn("最宽处", (dest / "model.txt").read_text(encoding="utf-8"))
+        self.storage.assert_not_called()
+        self.post.assert_not_called()
+
+    def test_apparel_gender_and_single_frame_constraints_propagate_to_model_shots(self):
+        for gender, phrase in (("male", "成年男性模特"), ("female", "成年女性模特")):
+            dest = self.home / gender
+            args = create.parse(["--preview", "--out-dir", str(dest), "--apparel",
+                                 "--image", str(self.photo), "--brief", "保留双排扣风衣",
+                                 "--garment-gender", gender])
+            create.prepare(args, dest)
+            for name in ("model", "lifestyle"):
+                prompt = (dest / (name + ".txt")).read_text(encoding="utf-8")
+                self.assertIn(phrase, prompt)
+                self.assertIn("禁止四格", prompt)
+        inferred = self.home / "inferred"
+        args = create.parse(["--preview", "--out-dir", str(inferred), "--apparel",
+                             "--image", str(self.photo), "--brief", "男士双排扣风衣"])
+        create.prepare(args, inferred)
+        self.assertIn("成年男性模特", (inferred / "model.txt").read_text(encoding="utf-8"))
+        self.storage.assert_not_called()
+        self.post.assert_not_called()
+
+    def test_apparel_without_gender_stops_before_prepare_or_network(self):
+        args = ["--preview", "--out-dir", str(self.dest), "--apparel", "--image", str(self.photo),
+                "--brief", "保留双排扣风衣"]
+        with self.assertRaisesRegex(ValueError, "必须明确"):
+            create.run(args)
         self.storage.assert_not_called()
         self.post.assert_not_called()
 
@@ -472,7 +504,7 @@ class ImageDeviceTests(unittest.TestCase):
         self.assertFalse(create.reusable(bytes(data), "jpeg"))
         phone = self.home / "phone.jpg"
         phone.write_bytes(data)
-        flags = ["--image", str(phone), "--apparel"]
+        flags = ["--image", str(phone), "--apparel", "--garment-gender", "male"]
         for limit in (0, 1, 3):
             with self.assertRaisesRegex(RuntimeError, "超出限定"):
                 create.run(self.generate + flags + ["--max-uploads", str(limit)])

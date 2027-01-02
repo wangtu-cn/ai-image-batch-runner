@@ -115,7 +115,8 @@ class FilmTests(unittest.TestCase):
                     create.parse(["--preview", "--promo", name])
                 with self.assertRaisesRegex(ValueError, "内置示例"):
                     create.parse(["--preview", "--promo", name, "--image", data["preview"]])
-                plan = self.preview("--promo", name, *self.image)
+                extra = ["--garment-gender", "male"] if name == "服装三拍" else []
+                plan = self.preview("--promo", name, *self.image, *extra)
                 for key in ("count", "model", "quality", "size", "operation"):
                     self.assertEqual(data[key], plan[key])
         self.assertFalse(list(empty.iterdir()))
@@ -158,12 +159,14 @@ class FilmTests(unittest.TestCase):
         self.assertEqual((report["size"], report["aspect_ratio"]), ("4K", "16:9"))
         report = self.preview("--prompt", "汽车广告")
         self.assertEqual((report["size"], report["quality"]), ("1024x1536", "low"))
-        report = self.preview("--apparel", *self.image)
+        report = self.preview("--apparel", *self.image, "--garment-gender", "male")
         self.assertEqual((report["count"], report["size"], report["quality"]), (4, "2048x3072", "high"))
 
     def test_edit_outputs_and_upload_limits(self):
         for name, count in (("香水四格", 1), ("服装三拍", 3), ("香水单瓶", 1)):
             argv = ["--promo", name, *self.image]
+            if name == "服装三拍":
+                argv += ["--garment-gender", "male"]
             data = self.preview(*argv, "--max-uploads", "1")
             self.assertEqual((data["operation"], data["count"], data["new_submissions"]), ("edit", count, count))
             with self.assertRaisesRegex(RuntimeError, "超出限定次数"):
@@ -172,7 +175,8 @@ class FilmTests(unittest.TestCase):
         self.assertIn("一张两行两列", grid)
         self.assertNotIn("TIDRA", grid)
         with self.assertRaisesRegex(RuntimeError, "3 次"):
-            self.preview("--promo", "服装三拍", *self.image, "--model", image_login.NANO, "--max-uploads", "1")
+            self.preview("--promo", "服装三拍", *self.image, "--garment-gender", "male",
+                         "--model", image_login.NANO, "--max-uploads", "1")
 
     def test_reject_invalid_modes_before_connecting(self):
         dest = self.root / "unsafe"

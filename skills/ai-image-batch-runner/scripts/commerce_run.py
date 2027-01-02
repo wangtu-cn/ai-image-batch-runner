@@ -15,6 +15,7 @@ import uuid
 from string import Template
 
 import batch_runner
+from apparel_constraints import single_frame_constraint
 import commerce_quality as quality
 import commerce_details as details
 import consistency_review
@@ -257,7 +258,7 @@ class Campaign:
             shot["visual"] += "\n" + fidelity_prompt(self.features, prior) + "\n"
             if self.identity_lock:
                 shot["visual"] += self.identity_lock + "\n"
-            shot["visual"] += "单张完整商品摄影，不拼图，不增加商品、文字、水印或配件。"
+            shot["visual"] += "单张完整商品摄影，不增加商品、文字、水印或配件。" + single_frame_constraint()
         else:
             comp = self.data["composition"]
             brief.update(cutout=comp["cutout"], protect=comp["protect"], presentation=self.pose or "tabletop")

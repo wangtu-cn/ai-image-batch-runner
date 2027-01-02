@@ -19,6 +19,7 @@ class CommerceTests(unittest.TestCase):
         self.root = Path(tmp.name).resolve()
         sample = SCRIPTS.parent / "examples"
         self.info = json.loads((sample / "commerce/dress.json").read_text(encoding="utf-8"))
+        self.info["garment_gender"] = "female"
         self.ref = sample / "gallery/tartan-dress.webp"
         self.brief = self.root / "产品.json"
         self.folder = self.root / "方案 01"
@@ -125,10 +126,38 @@ class CommerceTests(unittest.TestCase):
         self.assertIsNone(q["live_quote"])
         self.assertIn("样本", q["total"]["note"])
 
+    def test_garment_gender_propagates_to_model_direction(self):
+        self.info["garment_gender"] = "male"
+        plan = self.run_plan("--marketing", "model")
+        note = plan["items"][-1]["note"]
+        self.assertIn("成年男性模特", note)
+        self.assertIn("禁止四格", note)
+        self.assertNotIn("成年女性模特", note)
+
+        self.folder = self.root / "female"
+        self.info["garment_gender"] = "female"
+        plan = self.run_plan("--marketing", "model")
+        self.assertIn("成年女性模特", plan["items"][-1]["note"])
+
+    def test_garment_gender_rejects_non_garments_and_unknown_values(self):
+        for value in ("other", "男士男款"):
+            with self.subTest(value=value), patch.dict(self.info, {"garment_gender": value}):
+                self.run_plan(invalid=True)
+                self.assertFalse(self.folder.exists())
+        with patch.dict(self.info, {"category": "digital", "garment_gender": "male"}):
+            self.run_plan(invalid=True)
+            self.assertFalse(self.folder.exists())
+
+    def test_model_shot_without_garment_gender_is_rejected(self):
+        self.info.pop("garment_gender", None)
+        self.run_plan("--marketing", "model", invalid=True)
+        self.assertFalse(self.folder.exists())
+
     def test_lower_clip_support_only_affects_changed_hanging_pose(self):
         self.info = dict(product="裤装", sku="A", category="garment", channel="通用电商",
                          source_pose="flatlay", identity="深色翻边，前袋有弧线",
-                         garment_part="lower", hanging_support="waist_clips")
+                         garment_part="lower", hanging_support="waist_clips",
+                         garment_gender="male")
         plan = self.run_plan("--marketing", "hanging", "model")
         self.assertEqual(plan["review_version"], 2)
         self.assertEqual(plan["product"]["hanging_support"], "waist_clips")
@@ -229,6 +258,7 @@ class CommerceTests(unittest.TestCase):
         for name, text in [("beauty","色号"),("food","配料"),("digital","铭牌"),("accessory","鞋底"),("home","承重")]:
             self.folder = self.root / name
             self.info.pop("focus", None)
+            self.info.pop("garment_gender", None)
             self.info.update(category=name, product="示例单品")
             d = self.run_plan("--marketing", "scene", "--no-upload", "--unit-price-usd", "0.35")
             self.assertIn(text, self.html)
@@ -237,6 +267,7 @@ class CommerceTests(unittest.TestCase):
             self.assertEqual(d["estimate"]["total"]["estimated_total_usd"], "0.35")
 
     def test_local_only_blocks_background(self):
+        self.info.pop("garment_gender", None)
         self.info.update(category="digital", product="相机")
         d = self.run_plan("--marketing", "scene", "--local-only")
         self.assertEqual(d["estimate"]["count"], 0)
@@ -247,12 +278,14 @@ class CommerceTests(unittest.TestCase):
                       ("--unit-price-usd","-1"),("--model",commerce.creative.NANO,"--quality","max"),
                       ("--submit",),("--yes",)]:
             self.run_plan(*flags,invalid=True)
+        self.info.pop("garment_gender", None)
         self.info.update(category="digital", product="相机")
         self.run_plan("--marketing","model",invalid=True)
         self.run_plan("--marketing","scene","--model",commerce.creative.NANO,"--size","8K",invalid=True)
         self.assertFalse(self.folder.exists())
 
     def test_background_limits_match_creative_plan(self):
+        self.info.pop("garment_gender", None)
         self.info.update(category="digital", product="相机")
         for size in ("9000x9000", "16385x1000", "10001x5000"):
             self.run_plan("--marketing", "scene", "--size", size, invalid=True)
@@ -310,6 +343,7 @@ class CommerceTests(unittest.TestCase):
             self.assertEqual(result["estimate"]["count"], 1)
         self.folder = self.root / "blocked"
         self.assertEqual(self.run_plan("--keep-pose", "flatlay", "--local-only")["estimate"]["count"], 0)
+        self.info.pop("garment_gender", None)
         self.info.update(category="home")
         self.folder = self.root / "invalid"
         self.run_plan("--keep-pose", "flatlay", invalid=True)

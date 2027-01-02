@@ -28,7 +28,9 @@ class CommerceRunTests(unittest.TestCase):
         self.root = Path(tmp.name).resolve()
         self.work = self.root / "商家 1"
         self.brief = self.root / "brief.json"
-        self.brief.write_bytes((EXAMPLES / "commerce/dress.json").read_bytes())
+        brief = json.loads((EXAMPLES / "commerce/dress.json").read_text(encoding="utf-8"))
+        brief["garment_gender"] = "female"
+        self.brief.write_text(json.dumps(brief), encoding="utf-8")
         self.ref = self.root / "原片.webp"
         self.ref.write_bytes((EXAMPLES / "gallery/tartan-dress.webp").read_bytes())
         env = {key: os.environ[key] for key in ("PATH", "SystemRoot", "TEMP", "TMP") if key in os.environ}
@@ -124,7 +126,8 @@ class CommerceRunTests(unittest.TestCase):
 
     def test_structured_lower_hanging_prompt(self):
         self.brief.write_text(json.dumps(dict(product="下装", sku="商品A", identity="侧边袋", category="garment",
-                                              channel="商品图", garment_part="lower", hanging_support="waist_clips")))
+                                              channel="商品图", garment_part="lower", hanging_support="waist_clips",
+                                              garment_gender="male")))
         self.plan()
         shots = self.cli("prepare", "--select", "C2", "C1", "C3")["current"]
         self.assertIn("裤夹", shots[0]["prompt"])
